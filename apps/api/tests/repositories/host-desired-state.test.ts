@@ -106,7 +106,7 @@ test('a standby host receives no apps, volumes or exports', async () => {
   });
 });
 
-test('a stored OCI image reaches its assigned host as the deployed artifact', async () => {
+test('a stored OCI image and its export reach the assigned host', async () => {
   const hostId = await registerHost({ sql, originId: 'image-host' });
   const app = await createDeployedApp({ sql, name: 'image-app', hostId });
   const image = ociImage();
@@ -124,16 +124,17 @@ test('a stored OCI image reaches its assigned host as the deployed artifact', as
     onlyOne: false,
   });
   expect(deployed.outcome).toBe('created');
-  await expect(
-    new ExportsRepository(typed).request({
-      ...app,
-      expiresAt: new Date(Date.now() + DATABASE_START_TIMEOUT_MS),
-    }),
-  ).rejects.toThrow('Exports are not available for OCI image deployments yet.');
+  await new ExportsRepository(typed).request({
+    ...app,
+    expiresAt: new Date(Date.now() + DATABASE_START_TIMEOUT_MS),
+  });
 
   const desired = await repository().desiredState({ hostId, retainedDeploymentsPerApp: 2 });
   expect(desired.instances[0]?.artifact).toEqual(image);
-  expect(desired.exports).toEqual([]);
+  expect(desired.exports[0]).toMatchObject({
+    artifact: image,
+    config: { args: [], httpPort: desired.instances[0]?.config.httpPort },
+  });
 });
 
 test('health reports leave the serialized desired state unchanged', async function stableDesiredState() {
