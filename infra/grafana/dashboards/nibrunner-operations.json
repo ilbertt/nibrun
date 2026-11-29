@@ -678,6 +678,43 @@
         "sortBy": [{ "displayName": "App", "desc": false }]
       },
       "gridPos": { "h": 5, "w": 12, "x": 12, "y": 51 }
+    },
+    {
+      "id": 17,
+      "title": "KVM entry failures in the last hour",
+      "description": "Estimated number of Firecracker KVM_EXIT_FAIL_ENTRY failures per host over the preceding hour. Each affected microVM counts separately, including when recovery succeeds.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nibrunner-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "increase(nibrunner_vm_kvm_entry_failures_total{job=\"nibrunner\"}[1h])",
+          "legendFormat": "{{instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "spanNulls": false
+          }
+        }
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 56
+      }
     }
   ]
 }
