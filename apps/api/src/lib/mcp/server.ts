@@ -1,9 +1,9 @@
 import { createMcpHandler, McpServer } from '@modelcontextprotocol/server';
 import { MCP_TOOL_NAMES } from '@repo/api-constants';
-import { DASHBOARD_SITE, PRODUCT_NAME, WWW_SITE } from '@repo/global-constants';
 import { Value } from '@sinclair/typebox/value';
 import { OAuthClientIdSchema, OwnerIdSchema } from '#lib/api/identifiers.ts';
 import { createLogger } from '#lib/logger.ts';
+import { MCP_SERVER_INFO } from '#lib/mcp/server-info.ts';
 import { DEPLOY_TO_NIBRUN_SKILL_URI, registerSkills } from '#lib/mcp/skills.ts';
 import { registerDeployAppTool } from '#lib/mcp/tools/deploy-app.ts';
 import { registerGetAppTool } from '#lib/mcp/tools/get-app.ts';
@@ -39,22 +39,9 @@ export function createMcpServerHandler({
 }) {
   return createMcpHandler(
     function createServer(context) {
-      const server = new McpServer(
-        {
-          name: PRODUCT_NAME,
-          version: '0.1.0',
-          title: `${PRODUCT_NAME} app hosting`,
-          description:
-            'Deploy Linux binaries as HTTPS services, manage app settings, inspect logs and files, and query SQLite databases on persistent app volumes.',
-          websiteUrl: WWW_SITE.url,
-          icons: [
-            { src: `${DASHBOARD_SITE.url}/favicon.svg`, mimeType: 'image/svg+xml', sizes: ['any'] },
-          ],
-        },
-        {
-          instructions: `Use ${MCP_TOOL_NAMES.listApps} to find an existing app and its ID. Before deploying, read ${DEPLOY_TO_NIBRUN_SKILL_URI} via resources/read. After requesting a deployment, check its state with ${MCP_TOOL_NAMES.getApp} and inspect startup output with ${MCP_TOOL_NAMES.readLogs}.`,
-        },
-      );
+      const server = new McpServer(MCP_SERVER_INFO, {
+        instructions: `Use ${MCP_TOOL_NAMES.listApps} to find an existing app and its ID. Before deploying, read ${DEPLOY_TO_NIBRUN_SKILL_URI} via resources/read. After requesting a deployment, check its state with ${MCP_TOOL_NAMES.getApp} and inspect startup output with ${MCP_TOOL_NAMES.readLogs}.`,
+      });
       const ownerId = Value.Parse(OwnerIdSchema, context.authInfo?.extra?.ownerId);
       const clientId = Value.Parse(OAuthClientIdSchema, context.authInfo?.clientId);
       registerSkills({ server });

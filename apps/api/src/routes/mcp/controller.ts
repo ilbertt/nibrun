@@ -9,6 +9,7 @@ import { OAUTH_ISSUER, OAUTH_JWKS_URL } from '#lib/auth/oauth-issuer.ts';
 import { env } from '#lib/env.ts';
 import { MCP_RESOURCE, MCP_SCOPE, McpAccessTokenClaimsSchema } from '#lib/mcp/auth.ts';
 import { createMcpServerHandler } from '#lib/mcp/server.ts';
+import { MCP_SETUP_HTML, requestsSetupPage } from '#lib/mcp/setup-page.ts';
 import { RoutePrefix } from '#lib/routes/prefixes.ts';
 import {
   AppsServicePlugin,
@@ -50,13 +51,21 @@ function createMcpController() {
 
   return controller.all(
     RoutePrefix.Mcp,
-    async function mcpRequest({ request }) {
+    async function mcpRequest({ request, set }) {
       const allowedHostnames = [env.BASE_URL.hostname];
       const rejected =
         hostHeaderValidationResponse(request, allowedHostnames) ??
         originValidationResponse(request, allowedHostnames);
       if (rejected) {
         return rejected;
+      }
+      if (request.method === 'GET') {
+        set.headers.vary = [set.headers.vary, 'Accept'].filter(Boolean).join(', ');
+        if (requestsSetupPage(request.headers.get('accept') ?? '')) {
+          return new Response(MCP_SETUP_HTML, {
+            headers: { 'Content-Type': 'text/html; charset=utf-8' },
+          });
+        }
       }
       const { internalAdapter } = await auth.$context;
       // requireMcpAuth does not expose jwtVerifyOptions for the token type and required claims.
