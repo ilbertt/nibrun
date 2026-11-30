@@ -11,6 +11,15 @@ export {
 } from '#github.ts';
 export { LLMS_TXT_PATH } from '#llms.ts';
 export {
+  AI_CATALOG_HEADERS,
+  AI_CATALOG_PATH,
+  aiCatalog,
+  MCP_PATH,
+  MCP_SERVER_CARD_MEDIA_TYPE,
+  MCP_SERVER_CARD_PATH,
+  MCP_SERVER_TITLE,
+} from '#mcp.ts';
+export {
   NIBRUNNER_EXPORTS_DIRECTORY,
   NIBRUNNER_FILESYSTEM_SOCKET,
   NIBRUNNER_GUEST_CONNECTIONS_SOCKET,

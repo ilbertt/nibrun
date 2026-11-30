@@ -258,6 +258,63 @@ test('protected-resource discovery is public and names the existing OAuth issuer
   });
 });
 
+test('the public AI catalog links to a server card for the configured MCP endpoint', async () => {
+  const catalog = await send({
+    url: `${ORIGIN}/.well-known/ai-catalog.json`,
+    headers: { accept: 'application/ai-catalog+json, application/json' },
+  });
+  expect(catalog.status).toBe(StatusMap.OK);
+  expect(catalog.headers.get('content-type')).toStartWith('application/ai-catalog+json');
+  const entry = {
+    identifier: 'urn:air:nibrun.com:mcp:nibrun',
+    displayName: 'nibrun app hosting',
+    type: 'application/mcp-server-card+json',
+    url: `${MCP_RESOURCE.href}/server-card`,
+  };
+  expect(await catalog.json()).toEqual({ specVersion: '1.0', entries: [entry] });
+  const card = await send({
+    url: entry.url,
+    headers: { accept: `${entry.type}, application/json` },
+  });
+  expect(card.status).toBe(StatusMap.OK);
+  expect(card.headers.get('content-type')).toStartWith(entry.type);
+  expect(card.headers.get('access-control-allow-origin')).toBe('*');
+  expect(await card.json()).toMatchObject({
+    name: 'com.nibrun/nibrun',
+    version: advertisedServerInfo.version,
+    title: entry.displayName,
+    remotes: [{ type: 'streamable-http', url: MCP_RESOURCE.href }],
+  });
+});
+
+test.each(['text/html', 'text/html,application/xhtml+xml,*/*;q=0.8'])(
+  'GET %s serves setup instructions before sign-in',
+  async (accept) => {
+    const response = await send({ url: MCP_URL, headers: { ...HEADERS, accept } });
+    expect(response.status).toBe(StatusMap.OK);
+    expect(response.headers.get('content-type')).toStartWith('text/html');
+    expect(response.headers.get('vary')).toContain('Accept');
+    const html = await response.text();
+    expect(html).toContain('Model Context Protocol');
+    expect(html).toContain(
+      `<code>claude mcp add --transport http nibrun ${MCP_RESOURCE.href}</code>`,
+    );
+  },
+);
+
+test.each([
+  { method: 'POST', accept: 'text/html' },
+  { method: 'GET', accept: 'application/json' },
+  { method: 'GET', accept: 'text/event-stream' },
+  { method: 'GET', accept: 'text/html, application/json' },
+  { method: 'GET', accept: 'text/html;q=0, */*' },
+  { method: 'GET', accept: '*/*' },
+])('$method $accept preserves the MCP OAuth challenge', async ({ method, accept }) => {
+  const response = await send({ method, url: MCP_URL, headers: { ...HEADERS, accept } });
+  expect(response.status).toBe(StatusMap.Unauthorized);
+  expect(response.headers.get('www-authenticate')).toContain(MCP_RESOURCE_METADATA_URL);
+});
+
 test('shared tool registration keeps extension metadata and server-owned authorization metadata', () => {
   const server = new McpServer({ name: 'metadata-test', version: '1.0.0' });
   const schema = fromTypeBox(Type.Object({}));

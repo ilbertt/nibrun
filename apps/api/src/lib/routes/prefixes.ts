@@ -1,13 +1,17 @@
-export enum RoutePrefix {
+import { MCP_PATH } from '@repo/global-constants';
+
+export const RoutePrefix = {
   // Must reflect the routes dir layout
-  Root = '/',
-  Api = '/api',
-  Mcp = '/mcp',
-  WellKnown = '/.well-known',
+  Root: '/',
+  Api: '/api',
+  Mcp: MCP_PATH,
+  WellKnown: '/.well-known',
   // Answered by the edge with 404 and reached by agents over the VPC, so a
   // route added here is unreachable from the internet the moment it is written.
-  Internal = '/internal',
-}
+  Internal: '/internal',
+} as const;
+
+export type RoutePrefix = (typeof RoutePrefix)[keyof typeof RoutePrefix];
 
 type PathBelow<
   Path extends string,
