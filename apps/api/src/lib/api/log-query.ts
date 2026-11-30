@@ -1,4 +1,4 @@
-import { LOG_TIMERANGE_PATTERN } from '@repo/api-constants';
+import { DEFAULT_LOG_TIMERANGE, LOG_TIMERANGE_PATTERN } from '@repo/api-constants';
 import { stringEnum } from '@repo/typebox-extensions';
 import { Type } from '@sinclair/typebox';
 
@@ -25,7 +25,7 @@ export type LogSource = (typeof LOG_SOURCES)[number];
 const MAX_LOG_TIMERANGE_LENGTH = 5;
 
 export const LogTimerangeSchema = Type.String({
-  description: 'How far back to look for log records, for example 5m for the last five minutes.',
+  description: `How far back to look for log records. Omit to read records from the last ${DEFAULT_LOG_TIMERANGE}.`,
   pattern: LOG_TIMERANGE_PATTERN,
   maxLength: MAX_LOG_TIMERANGE_LENGTH,
 });

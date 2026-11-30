@@ -71,10 +71,20 @@ const ownedConfig = {
   httpPort: Type.Optional(AppConfigSchema.properties.httpPort),
 };
 
-export const RuntimeSettingsPatchSchema = Type.Partial(Type.Object(ownedConfig), {
-  additionalProperties: false,
-  minProperties: 1,
-});
+export const RuntimeSettingsPatchSchema = Type.Partial(
+  Type.Object<typeof ownedConfig>({
+    ...ownedConfig,
+    args: {
+      ...ownedConfig.args,
+      description:
+        'Startup arguments for the new deployment. Omit to keep the current arguments, or pass [] to clear them.',
+    },
+  }),
+  {
+    additionalProperties: false,
+    minProperties: 1,
+  },
+);
 
 export type RuntimeSettingsPatch = typeof RuntimeSettingsPatchSchema.static;
 

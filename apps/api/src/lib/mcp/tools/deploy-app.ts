@@ -30,11 +30,12 @@ const ChatGptFileInputSchema = Type.Object(
   {
     download_url: {
       ...FetchedBinarySchema.properties.url,
-      description: 'Download location supplied by the client for the attached binary.',
+      description:
+        'Use the download link from the client’s file reference so nibrun can fetch the attached binary.',
     },
     file_id: Type.String({
       minLength: 1,
-      description: 'File ID supplied by the client for the selected attachment.',
+      description: 'Copy the identifier from the selected attachment’s file reference.',
     }),
     mime_type: Type.Optional(
       Type.String({

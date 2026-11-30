@@ -11,7 +11,10 @@ import { remoteUrlSchema } from '#lib/remote-url.ts';
 // The size is answered before anything is signed, and then signed into the url: the store holds
 // the upload to exactly it.
 const UploadedBinarySchema = t.Object({
-  filename: FilenameSchema,
+  filename: {
+    ...FilenameSchema,
+    description: 'Name of the local binary being uploaded, retained as its filename in an export.',
+  },
   sizeBytes: {
     ...ByteSizeSchema,
     description: 'Size of the local binary in bytes, used to sign the upload request.',
@@ -26,7 +29,9 @@ const UploadedBinarySchema = t.Object({
 // about it. Over the file the url serves, which for an archive is the archive: that is what a
 // release publishes a checksum for, and the only form one is ever written down in.
 const FetchedBinarySchema = t.Object({
-  url: remoteUrlSchema('Public download location from which nibrun can fetch the binary.'),
+  url: remoteUrlSchema(
+    'Direct download link for a hosted binary or release archive. nibrun fetches the file from this location.',
+  ),
   sha256: t.Optional({
     ...Sha256DigestSchema,
     description:
@@ -39,8 +44,15 @@ const FetchedBinarySchema = t.Object({
 export const CreateArtifactBodySchema = t.Union([UploadedBinarySchema, FetchedBinarySchema]);
 
 const StagedUploadSchema = t.Object({
-  artifactId: ArtifactIdSchema,
-  url: t.String({ description: 'Where to PUT the binary, as the whole request body.' }),
+  artifactId: {
+    ...ArtifactIdSchema,
+    description:
+      'Identifies this staged upload for the target app. Use it to finalize the artifact after the upload succeeds.',
+  },
+  url: t.String({
+    description:
+      'Signed upload destination. Send the binary bytes as the entire body of an HTTP PUT request.',
+  }),
 });
 
 // Somewhere to send bytes, or the artifact those bytes already made. A caller knows which it is

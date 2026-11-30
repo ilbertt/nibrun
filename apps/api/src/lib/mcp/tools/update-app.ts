@@ -41,7 +41,7 @@ export function registerUpdateAppTool({
     config: {
       title: 'Update application settings and redeploy',
       description:
-        'Update startup arguments, HTTP port or HTTP access for an existing app and redeploy its latest binary. Supply only the settings to change. An empty args array clears startup arguments. Public access allows unauthenticated requests. Returns the new deployment, which may still be pending.',
+        'Update startup arguments, HTTP port or HTTP access for an existing app and redeploy its latest binary. Supply only the settings to change. Public access allows unauthenticated requests. Returns the new deployment, which may still be pending.',
       inputSchema,
       outputSchema,
       annotations: {

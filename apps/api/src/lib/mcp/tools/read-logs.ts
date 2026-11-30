@@ -49,8 +49,9 @@ export function registerReadLogsTool({
     server,
     name: MCP_TOOL_NAMES.readLogs,
     config: {
-      title: 'Read nibrun logs',
-      description: `Read stored stdout and stderr for the newest deployment, including pending, stopped or failed releases. The lookback defaults to ${DEFAULT_LOG_TIMERANGE}. Returns a snapshot in logs, ordered chronologically and empty before the first deployment.`,
+      title: 'Read deployment logs',
+      description:
+        'Read stored stdout and stderr for the newest deployment, including pending, stopped or failed releases. Returns a snapshot in logs, ordered chronologically and empty before the first deployment.',
       inputSchema,
       outputSchema,
       annotations: {
