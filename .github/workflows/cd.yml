@@ -251,3 +251,18 @@ jobs:
         env:
           AGENT_AWS_REGION: ${{ env.AWS_REGION }}
         run: bun run --filter @repo/internal-scripts ssm-deploy-nibrunner-host
+
+  post-deploy:
+    if: github.event_name == 'push'
+    needs: [deploy-api, deploy-nibrunner-host]
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 15
+    steps:
+      - name: Manufact Leaderboard
+        uses: mcp-use/manufact-leaderboard@7be8df6cf631942674bdd3affb26bf234e86f67b # v1.0.0
+        with:
+          api-key: ${{ secrets.MANUFACT_API_KEY }}
+          url: https://app.nibrun.com/mcp
+          api-url: https://cloud.manufact.com
+          site-url: https://manufact.com
