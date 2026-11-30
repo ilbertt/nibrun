@@ -2,7 +2,7 @@ import { SignInProvider } from '@repo/api-constants';
 import { Button } from '@repo/ui/components/button';
 import { Field, FieldError } from '@repo/ui/components/field';
 import { GithubMark } from '@repo/ui/custom/github-mark';
-import googleMark from '#icons/google-mark.png';
+import { GoogleMark } from '@repo/ui/custom/google-mark';
 import { useSignIn } from '#lib/hooks/use-sign-in.ts';
 import { Route as LoginRoute } from '#routes/(auth)/login.tsx';
 import { Route as IndexRoute } from '#routes/(dashboard)/index.tsx';
@@ -22,11 +22,7 @@ export function SocialSignInButtons() {
           onClick={() => signIn.mutate(provider)}
           disabled={signIn.isPending}
         >
-          {provider === SignInProvider.GitHub ? (
-            <GithubMark />
-          ) : (
-            <img className="size-4 object-contain" alt="" src={googleMark} />
-          )}
+          {provider === SignInProvider.GitHub ? <GithubMark /> : <GoogleMark />}
           {signIn.isPending && signIn.variables === provider
             ? 'Redirecting…'
             : `Continue with ${name}`}
