@@ -296,6 +296,8 @@ test.each(['text/html', 'text/html,application/xhtml+xml,*/*;q=0.8'])(
     expect(response.headers.get('vary')).toContain('Accept');
     const html = await response.text();
     expect(html).toContain('Model Context Protocol');
+    expect(html).toContain(`<code>${MCP_RESOURCE.href}</code>`);
+    expect(html).toContain('href="/mcp/server-card"');
     expect(html).toContain(
       `<code>claude mcp add --transport http nibrun ${MCP_RESOURCE.href}</code>`,
     );

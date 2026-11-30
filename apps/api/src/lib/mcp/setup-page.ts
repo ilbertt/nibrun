@@ -1,5 +1,6 @@
 import { MCP_SERVER_CARD_PATH } from '@repo/global-constants';
 import { MCP_RESOURCE } from '#lib/mcp/auth.ts';
+import setupTemplate from '#lib/mcp/setup-page.html' with { type: 'text' };
 
 export function requestsSetupPage(accept: string) {
   const mediaTypes = new Set(
@@ -16,32 +17,15 @@ export function requestsSetupPage(accept: string) {
   );
 }
 
-export const MCP_SETUP_HTML = `<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Connect to nibrun with MCP</title>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <style>
-    :root { color-scheme: light dark; font: 100%/1.55 system-ui, sans-serif; }
-    body { max-width: 42rem; margin: 8vh auto; padding: 0 1.5rem; }
-    h1, h2 { line-height: 1.2; }
-    h2 { margin-top: 2rem; font-size: 1.25rem; }
-    pre { background: light-dark(#f1f3f5, #26282d); padding: 1rem; border-radius: .4rem; white-space: pre-wrap; overflow-wrap: anywhere; }
-  </style>
-</head>
-<body><main>
-  <img src="/favicon.svg" width="40" height="40" alt="nibrun">
-  <h1>Connect to nibrun with MCP</h1>
-  <p>Use the Model Context Protocol to deploy apps and inspect their logs, files and SQLite databases from your AI client.</p>
-  <h2>Claude Code</h2>
-  <p>Run this command in your terminal:</p>
-  <pre><code>claude mcp add --transport http nibrun ${MCP_RESOURCE.href}</code></pre>
-  <p>Open <code>/mcp</code> in Claude Code, select nibrun and follow the sign-in prompt.</p>
-  <h2>Other MCP clients</h2>
-  <p>Add a remote HTTP server using this endpoint, then authorize the connection with your nibrun account.</p>
-  <pre><code>${MCP_RESOURCE.href}</code></pre>
-  <p><a href="${MCP_SERVER_CARD_PATH}">View the MCP server card</a></p>
-</main></body>
-</html>`;
+export const MCP_SETUP_HTML = new HTMLRewriter()
+  .on('[data-mcp-endpoint]', {
+    element(span) {
+      span.replace(MCP_RESOURCE.href);
+    },
+  })
+  .on('a[href="{{serverCardPath}}"]', {
+    element(link) {
+      link.setAttribute('href', MCP_SERVER_CARD_PATH);
+    },
+  })
+  .transform(setupTemplate);
