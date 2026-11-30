@@ -10,7 +10,7 @@ import {
   SERVER_INFO_META_KEY,
 } from '@modelcontextprotocol/server';
 import { DEFAULT_LOG_TIMERANGE, MCP_TOOL_NAMES } from '@repo/api-constants';
-import { DirectoryListingSchema, TenantLogRecordSchema } from '@repo/protocol';
+import { AppIdSchema, DirectoryListingSchema, TenantLogRecordSchema } from '@repo/protocol';
 import { HranaStmtResultSchema, HranaStmtSchema } from '@repo/sqlite';
 import { Type } from '@sinclair/typebox';
 import { Value } from '@sinclair/typebox/value';
@@ -834,9 +834,16 @@ describe.each(PROTOCOL_VERSIONS)('MCP %s', (protocolVersion) => {
       },
       _meta: { securitySchemes: [{ type: 'oauth2', scopes: [MCP_SCOPE] }] },
     });
-    expect(tool.inputSchema.properties.path).toEqual(
-      JSON.parse(JSON.stringify(ReadDirectoryQuerySchema.properties.path)),
-    );
+    expect(tool.inputSchema.properties).toEqual({
+      appId: {
+        ...JSON.parse(JSON.stringify(AppIdSchema)),
+        description: expect.stringContaining(MCP_TOOL_NAMES.listApps),
+      },
+      path: {
+        ...JSON.parse(JSON.stringify(ReadDirectoryQuerySchema.properties.path)),
+        description: expect.stringContaining('pass /uploads'),
+      },
+    });
     expect(tool.inputSchema.properties.deploymentId).toBeUndefined();
     expect(tool.outputSchema.type).toBe(DirectoryListingSchema.type);
     expect(tool.outputSchema.required).toEqual(DirectoryListingSchema.required);

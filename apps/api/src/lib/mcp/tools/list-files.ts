@@ -1,12 +1,11 @@
 import type { McpServer, StandardSchemaWithJSON, ToolCallback } from '@modelcontextprotocol/server';
 import { MCP_TOOL_NAMES } from '@repo/api-constants';
-import { DirectoryListingSchema, GUEST_PATH_ROOT } from '@repo/protocol';
+import { AppIdSchema, DirectoryListingSchema, GUEST_PATH_ROOT } from '@repo/protocol';
 import { Type } from '@sinclair/typebox';
 import type { OwnerId } from '#lib/api/identifiers.ts';
 import { NotFoundError } from '#lib/errors.ts';
 import { DIRECTORY_READ_TIMEOUT_MS } from '#lib/filesystem/timeouts.ts';
 import { fromTypeBox } from '#lib/mcp/schema.ts';
-import { ExistingAppIdSchema } from '#lib/mcp/tools/shared/app-id.ts';
 import { handleToolResult } from '#lib/mcp/tools/shared/handle-tool-result.ts';
 import { registerTool } from '#lib/mcp/tools/shared/register-tool.ts';
 import { ReadDirectoryQuerySchema } from '#routes/api/apps/[appId]/deployments/[deploymentId]/filesystem/model.ts';
@@ -17,8 +16,14 @@ import type { FilesystemService } from '#services/filesystem.service.ts';
 const inputSchema = fromTypeBox(
   Type.Object(
     {
-      appId: ExistingAppIdSchema,
-      ...ReadDirectoryQuerySchema.properties,
+      appId: {
+        ...AppIdSchema,
+        description: `Choose the app whose volume you want to browse from ${MCP_TOOL_NAMES.listApps} and pass its id value unchanged.`,
+      },
+      path: {
+        ...ReadDirectoryQuerySchema.properties.path,
+        description: `Use a path from the root of the app’s persistent volume. For example, pass /uploads to list the app’s data/uploads directory. Omit path to list the volume root (${GUEST_PATH_ROOT}).`,
+      },
     },
     { additionalProperties: false },
   ),
