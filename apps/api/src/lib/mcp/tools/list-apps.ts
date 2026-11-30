@@ -27,7 +27,8 @@ export function registerListAppsTool({
     name: MCP_TOOL_NAMES.listApps,
     config: {
       title: 'List nibrun apps',
-      description: 'List the apps owned by your connected nibrun account.',
+      description:
+        'List apps owned by the connected account. Each entry in apps includes the app ID, name, state, hostnames, runtime configuration and latest available usage measurements. Environment values are redacted.',
       inputSchema,
       outputSchema,
       annotations: {

@@ -28,10 +28,24 @@ const FetchedBinarySchema = Type.Extract(
 );
 const ChatGptFileInputSchema = Type.Object(
   {
-    download_url: FetchedBinarySchema.properties.url,
-    file_id: Type.String({ minLength: 1 }),
-    mime_type: Type.Optional(Type.String()),
-    file_name: Type.Optional(Type.String()),
+    download_url: {
+      ...FetchedBinarySchema.properties.url,
+      description: 'Download location supplied by the client for the attached binary.',
+    },
+    file_id: Type.String({
+      minLength: 1,
+      description: 'File ID supplied by the client for the selected attachment.',
+    }),
+    mime_type: Type.Optional(
+      Type.String({
+        description: 'Media type reported by the client for the attachment, when available.',
+      }),
+    ),
+    file_name: Type.Optional(
+      Type.String({
+        description: 'Original filename supplied by the client for the attached binary.',
+      }),
+    ),
   },
   { additionalProperties: false },
 );
@@ -39,10 +53,20 @@ const DEFAULT_BINARY_FILENAME = Value.Parse(FilenameSchema, 'app');
 const DeployAppInputSchema = Type.Object(
   {
     ...DeploymentTargetSchema.properties,
-    chatId: McpDeploymentSchema.properties.chatId,
-    artifactId: Type.Optional(ArtifactIdSchema),
+    chatId: {
+      ...McpDeploymentSchema.properties.chatId,
+      description:
+        'Use the current chat ID supplied by your client, if available. If omitted, nibrun can record the client session ID, which may be anonymous and may not resolve to a chat URL.',
+    },
+    artifactId: Type.Optional({
+      ...ArtifactIdSchema,
+      description: `Use upload.artifactId from ${MCP_TOOL_NAMES.prepareDeploy} after uploading the binary for that app.`,
+    }),
     url: Type.Optional(FetchedBinarySchema.properties.url),
-    binary: Type.Optional(ChatGptFileInputSchema),
+    binary: Type.Optional({
+      ...ChatGptFileInputSchema,
+      description: 'Use the file reference supplied by a client with native attachment support.',
+    }),
     sha256: FetchedBinarySchema.properties.sha256,
   },
   {
@@ -89,7 +113,7 @@ export function registerDeployAppTool({
     server,
     name: MCP_TOOL_NAMES.deployApp,
     config: {
-      title: 'Deploy nibrun app',
+      title: 'Deploy an application',
       description: `Create or redeploy an app from a Linux x86_64 binary. Redeploying replaces its current release. Include chatId if your current chat ID is available; omit it rather than guessing. For local files without native file binding, call ${MCP_TOOL_NAMES.prepareDeploy} first. Read ${DEPLOY_TO_NIBRUN_SKILL_URI} via resources/read for the workflow.`,
       inputSchema,
       outputSchema,

@@ -12,7 +12,10 @@ import { remoteUrlSchema } from '#lib/remote-url.ts';
 // the upload to exactly it.
 const UploadedBinarySchema = t.Object({
   filename: FilenameSchema,
-  sizeBytes: ByteSizeSchema,
+  sizeBytes: {
+    ...ByteSizeSchema,
+    description: 'Size of the local binary in bytes, used to sign the upload request.',
+  },
 });
 
 // Bytes the caller does not hold: no name and no size, because the api is the one fetching and so
@@ -23,8 +26,12 @@ const UploadedBinarySchema = t.Object({
 // about it. Over the file the url serves, which for an archive is the archive: that is what a
 // release publishes a checksum for, and the only form one is ever written down in.
 const FetchedBinarySchema = t.Object({
-  url: remoteUrlSchema('Public HTTPS URL the API fetches the binary from.'),
-  sha256: t.Optional(Sha256DigestSchema),
+  url: remoteUrlSchema('Public download location from which nibrun can fetch the binary.'),
+  sha256: t.Optional({
+    ...Sha256DigestSchema,
+    description:
+      'Expected SHA-256 checksum of the downloaded file. For an archive, use the checksum of the archive itself.',
+  }),
 });
 
 // Where the binary is, however that is answered. One request either way: what differs is who ends

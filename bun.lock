@@ -48,6 +48,7 @@
         "@modelcontextprotocol/server": "^2.4.0",
         "@repo/api-constants": "workspace:*",
         "@repo/app-ui": "workspace:*",
+        "@repo/global-constants": "workspace:*",
         "@repo/protocol": "workspace:*",
         "@repo/sqlite": "workspace:*",
         "@repo/typebox-extensions": "workspace:*",

@@ -1,11 +1,11 @@
 import type { McpServer, ToolCallback } from '@modelcontextprotocol/server';
 import { MCP_TOOL_NAMES } from '@repo/api-constants';
-import { AppIdSchema } from '@repo/protocol';
 import { Type } from '@sinclair/typebox';
 import { RuntimeSettingsPatchSchema } from '#lib/api/app.ts';
 import { McpDeploymentSchema } from '#lib/api/deployment.ts';
 import type { OAuthClientId, OwnerId } from '#lib/api/identifiers.ts';
 import { fromTypeBox } from '#lib/mcp/schema.ts';
+import { ExistingAppIdSchema } from '#lib/mcp/tools/shared/app-id.ts';
 import { deploymentChatId } from '#lib/mcp/tools/shared/chat-id.ts';
 import { handleToolResult } from '#lib/mcp/tools/shared/handle-tool-result.ts';
 import { registerTool } from '#lib/mcp/tools/shared/register-tool.ts';
@@ -15,7 +15,7 @@ import type { DeploymentsService } from '#services/deployments.service.ts';
 const inputSchema = fromTypeBox(
   Type.Object(
     {
-      appId: AppIdSchema,
+      appId: ExistingAppIdSchema,
       config: RuntimeSettingsPatchSchema,
       chatId: McpDeploymentSchema.properties.chatId,
     },
@@ -39,7 +39,7 @@ export function registerUpdateAppTool({
     server,
     name: MCP_TOOL_NAMES.updateApp,
     config: {
-      title: 'Update nibrun app settings',
+      title: 'Update application settings and redeploy',
       description:
         'Update startup arguments, HTTP port or HTTP access for an existing app and redeploy its latest binary. Supply only the settings to change. An empty args array clears startup arguments. Public access allows unauthenticated requests. Returns the new deployment, which may still be pending.',
       inputSchema,

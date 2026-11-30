@@ -69,6 +69,8 @@ export type TenantEnvironment = typeof TenantEnvironmentSchema.static;
 // A list rather than one string: splitting a command line means quoting rules, and the value
 // the user typed reaching exec unchanged is worth more than the convenience.
 export const TenantArgumentsSchema = Type.Array(Type.String({ maxLength: MAX_ARGUMENT_LENGTH }), {
+  description:
+    'Arguments passed to the binary at startup, in order. Supply each argument as a separate item.',
   maxItems: MAX_ARGUMENTS,
 });
 

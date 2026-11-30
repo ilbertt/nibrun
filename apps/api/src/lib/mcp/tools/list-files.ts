@@ -1,11 +1,12 @@
 import type { McpServer, StandardSchemaWithJSON, ToolCallback } from '@modelcontextprotocol/server';
 import { MCP_TOOL_NAMES } from '@repo/api-constants';
-import { AppIdSchema, DirectoryListingSchema, GUEST_PATH_ROOT } from '@repo/protocol';
+import { DirectoryListingSchema, GUEST_PATH_ROOT } from '@repo/protocol';
 import { Type } from '@sinclair/typebox';
 import type { OwnerId } from '#lib/api/identifiers.ts';
 import { NotFoundError } from '#lib/errors.ts';
 import { DIRECTORY_READ_TIMEOUT_MS } from '#lib/filesystem/timeouts.ts';
 import { fromTypeBox } from '#lib/mcp/schema.ts';
+import { ExistingAppIdSchema } from '#lib/mcp/tools/shared/app-id.ts';
 import { handleToolResult } from '#lib/mcp/tools/shared/handle-tool-result.ts';
 import { registerTool } from '#lib/mcp/tools/shared/register-tool.ts';
 import { ReadDirectoryQuerySchema } from '#routes/api/apps/[appId]/deployments/[deploymentId]/filesystem/model.ts';
@@ -16,7 +17,7 @@ import type { FilesystemService } from '#services/filesystem.service.ts';
 const inputSchema = fromTypeBox(
   Type.Object(
     {
-      appId: AppIdSchema,
+      appId: ExistingAppIdSchema,
       ...ReadDirectoryQuerySchema.properties,
     },
     { additionalProperties: false },
@@ -43,9 +44,9 @@ export function registerListFilesTool({
     server,
     name: MCP_TOOL_NAMES.listFiles,
     config: {
-      title: 'List nibrun files',
+      title: 'List application files',
       description:
-        'List one directory on an app’s persistent data volume using its newest deployment, including pending, stopped or failed releases. Supply appId for an app owned by your connected nibrun account. The optional path is absolute within the volume and defaults to /, the data/ directory seen by your app. Returns entry names, kinds, sizes and modification times; truncated indicates more entries exist. Does not read file contents or recurse. Requires a deployment and a host holding the volume to answer.',
+        'List one directory on an app’s persistent data volume using its newest deployment, including pending, stopped or failed releases. The result identifies the directory in path. Each item in entries gives a name, kind, sizeBytes and modifiedAt. When truncated is true, the listing is incomplete. Only immediate entries are listed. Requires a deployment and a response from the host holding the volume.',
       inputSchema,
       outputSchema,
       annotations: {

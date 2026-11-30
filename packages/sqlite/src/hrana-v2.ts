@@ -17,23 +17,27 @@ export const HranaCloseStreamReqSchema = Type.Object(
 export const HranaValueSchema = Type.Union(
   [
     Type.Object({
-      type: Type.Literal('null'),
+      type: Type.Literal('null', { description: 'SQL NULL, with no payload.' }),
     }),
     Type.Object({
-      type: Type.Literal('integer'),
-      value: Type.String(),
+      type: Type.Literal('integer', {
+        description: 'SQLite integer carried as decimal text to preserve precision.',
+      }),
+      value: Type.String({
+        description: 'Decimal representation of the integer, for example 42 or -7.',
+      }),
     }),
     Type.Object({
-      type: Type.Literal('float'),
-      value: Type.Number(),
+      type: Type.Literal('float', { description: 'SQLite floating-point number.' }),
+      value: Type.Number({ description: 'Numeric value of the floating-point parameter or cell.' }),
     }),
     Type.Object({
-      type: Type.Literal('text'),
-      value: Type.String(),
+      type: Type.Literal('text', { description: 'SQLite text value.' }),
+      value: Type.String({ description: 'Literal text of the parameter or cell.' }),
     }),
     Type.Object({
-      type: Type.Literal('blob'),
-      base64: Type.String(),
+      type: Type.Literal('blob', { description: 'SQLite binary data carried as base64.' }),
+      base64: Type.String({ description: 'The original bytes encoded as base64.' }),
     }),
   ],
   { $id: 'HranaValueSchema' },
@@ -41,7 +45,9 @@ export const HranaValueSchema = Type.Union(
 
 export const HranaNamedArgSchema = Type.Object(
   {
-    name: Type.String(),
+    name: Type.String({
+      description: 'SQL placeholder to bind, for example :owner in WHERE owner = :owner.',
+    }),
     value: HranaValueSchema,
   },
   { $id: 'HranaNamedArgSchema' },
@@ -51,8 +57,16 @@ export const HranaStmtSchema = Type.Object(
   {
     sql: Type.Optional(Type.Union([Type.String(), Type.Null()])),
     sql_id: Type.Optional(Type.Union([HranaInt32Schema, Type.Null()])),
-    args: Type.Optional(Type.Array(HranaValueSchema)),
-    named_args: Type.Optional(Type.Array(HranaNamedArgSchema)),
+    args: Type.Optional(
+      Type.Array(HranaValueSchema, {
+        description: 'Values for positional SQL parameters, in binding order.',
+      }),
+    ),
+    named_args: Type.Optional(
+      Type.Array(HranaNamedArgSchema, {
+        description: 'Values paired with the names of their SQL placeholders.',
+      }),
+    ),
     want_rows: Type.Optional(Type.Boolean()),
   },
   { $id: 'HranaStmtSchema' },
@@ -190,8 +204,12 @@ export const HranaColSchema = Type.Object(
 
 export const HranaStmtResultSchema = Type.Object(
   {
-    cols: Type.Array(HranaColSchema),
-    rows: Type.Array(Type.Array(HranaValueSchema)),
+    cols: Type.Array(HranaColSchema, {
+      description: 'Column names and declared types in result order.',
+    }),
+    rows: Type.Array(Type.Array(HranaValueSchema), {
+      description: 'Each row contains one typed value per column in cols order.',
+    }),
     affected_row_count: HranaInt32Schema,
     last_insert_rowid: Type.Union([Type.String(), Type.Null()]),
   },

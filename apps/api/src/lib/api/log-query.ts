@@ -25,7 +25,7 @@ export type LogSource = (typeof LOG_SOURCES)[number];
 const MAX_LOG_TIMERANGE_LENGTH = 5;
 
 export const LogTimerangeSchema = Type.String({
-  description: 'How far back a log read starts, as a duration such as 30s, 5m or 2h.',
+  description: 'How far back to look for log records, for example 5m for the last five minutes.',
   pattern: LOG_TIMERANGE_PATTERN,
   maxLength: MAX_LOG_TIMERANGE_LENGTH,
 });
