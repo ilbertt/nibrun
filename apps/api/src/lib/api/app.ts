@@ -60,6 +60,7 @@ export type AppName = Brand<string, 'AppName'>;
  * what it is served under, minted from the first name once and kept through every rename.
  */
 export const AppNameSchema = Type.String({
+  description: 'Display name for the app. Its initial name also determines its platform hostname.',
   minLength: 1,
   maxLength: MAX_APP_NAME_LENGTH,
 }) as BrandedSchema<TString, AppName>;

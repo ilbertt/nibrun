@@ -5,6 +5,7 @@ import { Type } from '@sinclair/typebox';
 import type { OwnerId } from '#lib/api/identifiers.ts';
 import { SqliteConnectionSchema } from '#lib/api/sqlite-connection.ts';
 import { fromTypeBox } from '#lib/mcp/schema.ts';
+import { ExistingAppIdSchema } from '#lib/mcp/tools/shared/app-id.ts';
 import { handleToolResult } from '#lib/mcp/tools/shared/handle-tool-result.ts';
 import { registerTool } from '#lib/mcp/tools/shared/register-tool.ts';
 import { sqliteRequestSignal } from '#lib/sqlite/http.ts';
@@ -13,8 +14,12 @@ import type { SqliteService } from '#services/sqlite.service.ts';
 const inputSchema = fromTypeBox(
   Type.Object(
     {
-      ...Type.Pick(SqliteConnectionSchema, ['appId', 'sqlite_file_path']).properties,
-      sql: Type.Extract(Type.Required(HranaStmtSchema).properties.sql, Type.String()),
+      appId: ExistingAppIdSchema,
+      sqlite_file_path: SqliteConnectionSchema.properties.sqlite_file_path,
+      sql: Type.Extract(Type.Required(HranaStmtSchema).properties.sql, Type.String(), {
+        description:
+          'Read-only SQLite statement to execute. Use placeholders for values supplied through args or named_args.',
+      }),
       ...Type.Pick(HranaStmtSchema, ['args', 'named_args']).properties,
     },
     { additionalProperties: false },
@@ -40,7 +45,7 @@ export function registerQueryDatabaseTool({
     config: {
       title: 'Query nibrun database',
       description:
-        'Execute one read-only SQL statement against a SQLite file on an app owned by your connected nibrun account. Supply appId, sqlite_file_path and sql; the running deployment and database connection are selected automatically. A saved connection is created if needed. Optional args and named_args use Hrana typed values. Returns columns, typed rows, affected row count and last insert row ID.',
+        'Execute one read-only SQL statement against a SQLite file on an app owned by your connected nibrun account. The running deployment and database connection are selected automatically. A saved connection is created if needed. result.cols describes the columns in order, and each array in result.rows contains their typed values in that order. result.affected_row_count and result.last_insert_rowid carry the affected row count and last insert row ID.',
       inputSchema,
       outputSchema,
       annotations: {

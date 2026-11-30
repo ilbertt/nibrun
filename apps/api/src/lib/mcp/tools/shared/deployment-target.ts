@@ -1,14 +1,14 @@
-import { AppIdSchema } from '@repo/protocol';
 import { Type } from '@sinclair/typebox';
 import { Value } from '@sinclair/typebox/value';
 import type { OwnerId } from '#lib/api/identifiers.ts';
+import { ExistingAppIdSchema } from '#lib/mcp/tools/shared/app-id.ts';
 import { OperationClient } from '#lib/operation-client.ts';
 import { CreateAppRequestSchema } from '#routes/api/apps/model.ts';
 import type { AppsService } from '#services/apps.service.ts';
 
 export const DeploymentTargetSchema = Type.Object(
   {
-    appId: Type.Optional(AppIdSchema),
+    appId: Type.Optional(ExistingAppIdSchema),
     name: Type.Optional(CreateAppRequestSchema.properties.name),
     config: Type.Omit(CreateAppRequestSchema.properties.config, ['environment', 'volumeStorage'], {
       additionalProperties: false,

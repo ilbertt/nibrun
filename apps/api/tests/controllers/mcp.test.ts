@@ -7,6 +7,7 @@ import {
   INVALID_PARAMS,
   McpServer,
   PROTOCOL_VERSION_META_KEY,
+  SERVER_INFO_META_KEY,
 } from '@modelcontextprotocol/server';
 import { DEFAULT_LOG_TIMERANGE, MCP_TOOL_NAMES } from '@repo/api-constants';
 import { DirectoryListingSchema, TenantLogRecordSchema } from '@repo/protocol';
@@ -22,6 +23,7 @@ import { DIRECTORY_READ_TIMEOUT_MS } from '#lib/filesystem/timeouts.ts';
 import { DeploymentTargetSchema } from '#lib/mcp/tools/shared/deployment-target.ts';
 import { REDACTED } from '#lib/redact-secrets.ts';
 import { CreateArtifactBodySchema } from '#routes/api/apps/[appId]/artifacts/model.ts';
+import { ReadDirectoryQuerySchema } from '#routes/api/apps/[appId]/deployments/[deploymentId]/filesystem/model.ts';
 import { StreamLogsQuerySchema } from '#routes/api/apps/[appId]/deployments/[deploymentId]/logs/model.ts';
 import { DeploymentResponseSchema } from '#routes/api/apps/[appId]/deployments/model.ts';
 import {
@@ -776,7 +778,7 @@ describe.each(PROTOCOL_VERSIONS)('MCP %s', (protocolVersion) => {
       _meta: { securitySchemes: [{ type: 'oauth2', scopes: [MCP_SCOPE] }] },
     });
     expect(tool.inputSchema.properties.path).toEqual(
-      JSON.parse(JSON.stringify(DirectoryListingSchema.properties.path)),
+      JSON.parse(JSON.stringify(ReadDirectoryQuerySchema.properties.path)),
     );
     expect(tool.inputSchema.properties.deploymentId).toBeUndefined();
     expect(tool.outputSchema.type).toBe(DirectoryListingSchema.type);
@@ -1114,9 +1116,10 @@ describe.each(PROTOCOL_VERSIONS)('MCP %s', (protocolVersion) => {
     });
     expect(tool.description).toContain(MCP_TOOL_NAMES.prepareDeploy);
     expect(tool.description).toContain('Include chatId');
-    expect(tool.inputSchema.properties.chatId).toEqual(
-      JSON.parse(JSON.stringify(DeploymentResponseSchema.properties.mcp.properties.chatId)),
-    );
+    expect(tool.inputSchema.properties.chatId).toEqual({
+      ...JSON.parse(JSON.stringify(DeploymentResponseSchema.properties.mcp.properties.chatId)),
+      description: expect.stringContaining('current chat ID'),
+    });
     expect(tool.description).toContain(DEPLOY_TO_NIBRUN_SKILL_URI);
     expect(tool.inputSchema.required ?? []).toEqual([]);
     expect(tool.inputSchema.properties.name).toEqual(
@@ -1139,9 +1142,10 @@ describe.each(PROTOCOL_VERSIONS)('MCP %s', (protocolVersion) => {
       'mime_type',
       'file_name',
     ]);
-    expect(tool.inputSchema.properties.binary.properties.download_url).toEqual(
-      tool.inputSchema.properties.url,
-    );
+    expect(tool.inputSchema.properties.binary.properties.download_url).toEqual({
+      ...tool.inputSchema.properties.url,
+      description: expect.stringContaining('attached binary'),
+    });
     expect(tool.outputSchema.properties.deployment.required).toEqual(
       DeploymentResponseSchema.required,
     );
@@ -2020,7 +2024,17 @@ describe.each(PROTOCOL_VERSIONS)('MCP %s', (protocolVersion) => {
   });
 });
 
-test('supports the existing initialization handshake', async () => {
+const advertisedServerInfo = {
+  name: 'nibrun',
+  version: '0.1.0',
+  title: 'nibrun app hosting',
+  description: expect.stringContaining('Deploy Linux binaries'),
+  websiteUrl: 'https://nibrun.com',
+  icons: [{ src: 'https://app.nibrun.com/favicon.svg', mimeType: 'image/svg+xml', sizes: ['any'] }],
+};
+const advertisedInstructions = expect.stringContaining(DEPLOY_TO_NIBRUN_SKILL_URI);
+
+test('advertises server metadata during legacy initialization', async () => {
   const response = await rpc({
     method: 'initialize',
     params: { protocolVersion: PROTOCOL_VERSIONS[0], clientInfo: CLIENT_INFO, capabilities: {} },
@@ -2028,7 +2042,8 @@ test('supports the existing initialization handshake', async () => {
   });
   expect((await rpcBody(response)).result).toMatchObject({
     protocolVersion: PROTOCOL_VERSIONS[0],
-    serverInfo: { name: 'nibrun' },
+    serverInfo: advertisedServerInfo,
+    instructions: advertisedInstructions,
     capabilities: {
       tools: {},
       resources: {},
@@ -2037,14 +2052,16 @@ test('supports the existing initialization handshake', async () => {
   });
 });
 
-test('advertises the skills extension through current protocol discovery', async () => {
+test('advertises server metadata and the skills extension through current discovery', async () => {
   const response = await rpc({
     method: 'server/discover',
     token: await accessToken(),
     protocolVersion: '2026-07-28',
   });
-  expect((await rpcBody(response)).result.capabilities.extensions).toEqual({
-    'io.modelcontextprotocol/skills': {},
+  expect((await rpcBody(response)).result).toMatchObject({
+    _meta: { [SERVER_INFO_META_KEY]: advertisedServerInfo },
+    instructions: advertisedInstructions,
+    capabilities: { extensions: { 'io.modelcontextprotocol/skills': {} } },
   });
 });
 

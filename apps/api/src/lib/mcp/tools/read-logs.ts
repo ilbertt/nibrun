@@ -1,9 +1,10 @@
 import type { McpServer, StandardSchemaWithJSON, ToolCallback } from '@modelcontextprotocol/server';
 import { DEFAULT_LOG_TIMERANGE, MCP_TOOL_NAMES } from '@repo/api-constants';
-import { AppIdSchema, TenantLogRecordSchema } from '@repo/protocol';
+import { TenantLogRecordSchema } from '@repo/protocol';
 import { Type } from '@sinclair/typebox';
 import type { OwnerId } from '#lib/api/identifiers.ts';
 import { fromTypeBox } from '#lib/mcp/schema.ts';
+import { ExistingAppIdSchema } from '#lib/mcp/tools/shared/app-id.ts';
 import { handleToolResult } from '#lib/mcp/tools/shared/handle-tool-result.ts';
 import { registerTool } from '#lib/mcp/tools/shared/register-tool.ts';
 import { StreamLogsQuerySchema } from '#routes/api/apps/[appId]/deployments/[deploymentId]/logs/model.ts';
@@ -14,13 +15,20 @@ import type { LogsService } from '#services/logs.service.ts';
 const inputSchema = fromTypeBox(
   Type.Object(
     {
-      appId: AppIdSchema,
+      appId: ExistingAppIdSchema,
       timerange: StreamLogsQuerySchema.properties.timerange,
     },
     { additionalProperties: false },
   ),
 );
-const outputSchema = fromTypeBox(Type.Object({ logs: Type.Array(TenantLogRecordSchema) }));
+const outputSchema = fromTypeBox(
+  Type.Object({
+    logs: Type.Array(TenantLogRecordSchema, {
+      description:
+        'Stored output in chronological order. Read _time for the timestamp, stream for the source and _msg for the text.',
+    }),
+  }),
+);
 
 type ReadLogsOutput = StandardSchemaWithJSON.InferOutput<typeof outputSchema>;
 
@@ -42,7 +50,7 @@ export function registerReadLogsTool({
     name: MCP_TOOL_NAMES.readLogs,
     config: {
       title: 'Read nibrun logs',
-      description: `Read stored stdout and stderr logs for an app's newest deployment, including pending, stopped or failed releases. Supply appId for an app owned by your connected nibrun account. Optionally set timerange to a duration such as 30s, 5m or 2h; defaults to ${DEFAULT_LOG_TIMERANGE}. Returns available records in chronological order and finishes without subscribing to new logs. Returns empty logs before the first deployment.`,
+      description: `Read stored stdout and stderr for the newest deployment, including pending, stopped or failed releases. The lookback defaults to ${DEFAULT_LOG_TIMERANGE}. Returns a snapshot in logs, ordered chronologically and empty before the first deployment.`,
       inputSchema,
       outputSchema,
       annotations: {

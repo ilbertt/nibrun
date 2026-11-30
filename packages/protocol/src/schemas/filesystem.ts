@@ -79,8 +79,14 @@ export const DIRECTORY_ENTRY_LIMIT = 1000;
 
 export const DirectoryListingSchema = Type.Object({
   path: GuestPathSchema,
-  entries: Type.Array(FilesystemEntrySchema, { maxItems: DIRECTORY_ENTRY_LIMIT }),
-  truncated: Type.Boolean(),
+  entries: Type.Array(FilesystemEntrySchema, {
+    description:
+      'Immediate children of the listed directory, with their names, kinds, sizes and modification times.',
+    maxItems: DIRECTORY_ENTRY_LIMIT,
+  }),
+  truncated: Type.Boolean({
+    description: 'True when the directory contains more entries than are listed.',
+  }),
 });
 
 export type DirectoryListing = typeof DirectoryListingSchema.static;

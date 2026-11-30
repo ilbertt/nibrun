@@ -1,10 +1,10 @@
 import type { McpServer, StandardSchemaWithJSON } from '@modelcontextprotocol/server';
 import { MCP_TOOL_NAMES } from '@repo/api-constants';
 import { appUrl } from '@repo/app-ui';
-import { AppIdSchema } from '@repo/protocol';
 import { Type } from '@sinclair/typebox';
 import type { OwnerId } from '#lib/api/identifiers.ts';
 import { fromTypeBox } from '#lib/mcp/schema.ts';
+import { ExistingAppIdSchema } from '#lib/mcp/tools/shared/app-id.ts';
 import { handleToolResult } from '#lib/mcp/tools/shared/handle-tool-result.ts';
 import { registerTool } from '#lib/mcp/tools/shared/register-tool.ts';
 import { DeploymentResponseSchema } from '#routes/api/apps/[appId]/deployments/model.ts';
@@ -13,11 +13,15 @@ import type { AppsService } from '#services/apps.service.ts';
 import type { DeploymentsService } from '#services/deployments.service.ts';
 
 const inputSchema = fromTypeBox(
-  Type.Object({ appId: AppIdSchema }, { additionalProperties: false }),
+  Type.Object({ appId: ExistingAppIdSchema }, { additionalProperties: false }),
 );
 const outputSchema = fromTypeBox(
   Type.Object({
-    app: AppResponseSchema,
+    app: {
+      ...AppResponseSchema,
+      description:
+        'App identity, hostnames, runtime settings and usage. Environment values are redacted.',
+    },
     currentDeployment: Type.Union([DeploymentResponseSchema, Type.Null()], {
       description:
         'The newest deployment, including pending, stopped or failed releases; null before the first deployment.',
@@ -50,7 +54,7 @@ export function registerGetAppTool({
     config: {
       title: 'Get nibrun app',
       description:
-        'Get an app owned by your connected nibrun account, its configuration, newest deployment and public URL. Environment values are redacted.',
+        'Inspect an app in the connected account. app contains its settings and hostnames, with environment values redacted. currentDeployment gives the newest release and its state, or null before the first deployment. url is the preferred public HTTPS address.',
       inputSchema,
       outputSchema,
       annotations: {
