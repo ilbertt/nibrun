@@ -35,6 +35,10 @@ export const MCP_SETUP_HTML = `<!doctype html>
   <img src="/favicon.svg" width="40" height="40" alt="nibrun">
   <h1>Connect to nibrun with MCP</h1>
   <p>Use the Model Context Protocol to deploy apps and inspect their logs, files and SQLite databases from your AI client.</p>
+  <h2>ChatGPT</h2>
+  <p><a href="https://chatgpt.com/plugins/plugin_asdk_app_6adb2f973720819180a2f5f120acf928">Open the official nibrun plugin in ChatGPT</a> and connect your nibrun account.</p>
+  <h2>Claude</h2>
+  <p><a href="https://claude.ai/customize/connectors?modal=add-custom-connector&amp;connectorName=nibrun&amp;connectorUrl=${encodeURIComponent(MCP_RESOURCE.href)}">Add nibrun to Claude</a>. Review the prefilled server URL, then continue to authorize the connection.</p>
   <h2>Claude Code</h2>
   <p>Run this command in your terminal:</p>
   <pre><code>claude mcp add --transport http nibrun ${MCP_RESOURCE.href}</code></pre>
