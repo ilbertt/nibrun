@@ -1,13 +1,7 @@
 import { type AppStatus, appStatus, isSettling } from '@repo/app-operations';
 import { useQuery } from '@tanstack/react-query';
-import type { AppSummary } from '#queries/apps.ts';
+import { APP_SETTLING_POLL_MS, type AppSummary } from '#queries/apps.ts';
 import { type DeploymentSummary, deploymentsQueryOptions } from '#queries/deployments.ts';
-
-/**
- * Nothing pushes a host's report to a browser, so a status that is waiting on one asks again.
- * Short enough to feel like the page is watching, and it stops the moment nothing is in motion.
- */
-const SETTLING_POLL_MS = 2_000;
 
 export type AppStatusResult = {
   /** Absent until there is an app and a release to read one from, which is what `isPending` says. */
@@ -49,7 +43,7 @@ export function useAppStatus(app: AppSummary | undefined): AppStatusResult {
     ...deploymentsQueryOptions(app && readsDeployments(app) ? app.id : undefined),
     refetchInterval: (query) =>
       app && isSettling(statusOf({ app, deployments: query.state.data }))
-        ? SETTLING_POLL_MS
+        ? APP_SETTLING_POLL_MS
         : false,
   });
 
