@@ -111,7 +111,8 @@ export const StateMessageSchema = Type.String({
 export type HttpPort = Brand<number, 'HttpPort'>;
 
 export const HttpPortSchema = Type.Integer({
-  description: 'HTTP port the tenant binary listens on inside the guest.',
+  description:
+    'Set this to the port your binary listens on so nibrun can route HTTP requests to it.',
   minimum: MIN_PORT,
   maximum: MAX_PORT,
 }) as BrandedSchema<TInteger, HttpPort>;

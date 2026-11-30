@@ -11,7 +11,8 @@ export const JwtAccessPolicySchema = Type.Object(
     token: Type.Object(
       {
         header: Type.String({
-          description: 'Request header that carries the token, for example Authorization.',
+          description:
+            'Name of the incoming HTTP header to read the caller’s token from, for example Authorization.',
           minLength: 1,
           maxLength: 256,
           pattern: "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$",
@@ -25,13 +26,15 @@ export const JwtAccessPolicySchema = Type.Object(
       strict,
     ),
     issuer: Type.String({
-      description: 'Expected issuer in the token’s iss claim.',
+      description:
+        'Issuer identifier from your identity provider. nibrun checks it against the token’s iss claim.',
       minLength: 1,
       maxLength: 2048,
       pattern: '\\S',
     }),
     audiences: Type.Array(Type.String({ minLength: 1, maxLength: 2048, pattern: '\\S' }), {
-      description: 'Accepted audience identifiers for the token’s aud claim.',
+      description:
+        'Audiences your identity provider uses for this application. nibrun checks the token’s aud claim against these identifiers.',
       minItems: 1,
       maxItems: 32,
       uniqueItems: true,

@@ -21,7 +21,8 @@ export const HranaValueSchema = Type.Union(
     }),
     Type.Object({
       type: Type.Literal('integer', {
-        description: 'SQLite integer carried as decimal text to preserve precision.',
+        description:
+          'Use for exact whole numbers, including integer keys that exceed JavaScript’s safe integer range.',
       }),
       value: Type.String({
         description: 'Decimal representation of the integer, for example 42 or -7.',
@@ -37,7 +38,10 @@ export const HranaValueSchema = Type.Union(
     }),
     Type.Object({
       type: Type.Literal('blob', { description: 'SQLite binary data carried as base64.' }),
-      base64: Type.String({ description: 'The original bytes encoded as base64.' }),
+      base64: Type.String({
+        description:
+          'Base64 representation of the SQLite BLOB payload. For example, AP8= represents the bytes 0x00 and 0xff.',
+      }),
     }),
   ],
   { $id: 'HranaValueSchema' },

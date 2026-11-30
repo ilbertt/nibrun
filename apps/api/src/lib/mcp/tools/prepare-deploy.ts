@@ -36,11 +36,13 @@ const outputSchema = fromTypeBox(
   Type.Object({
     app: {
       ...AppResponseSchema,
-      description: 'Target app. Use its id to finish deploying the uploaded binary.',
+      description:
+        'The newly created or existing application. Pass app.id as appId when deploying the uploaded binary.',
     },
     upload: {
       ...StagedUploadSchema,
-      description: 'Upload destination (url) and the artifactId to deploy after the PUT succeeds.',
+      description:
+        'Upload instructions for this binary. After the PUT to upload.url succeeds, pass upload.artifactId as artifactId in the deployment request.',
     },
   }),
 );
@@ -64,7 +66,7 @@ export function registerPrepareDeployTool({
     name: MCP_TOOL_NAMES.prepareDeploy,
     config: {
       title: 'Prepare nibrun deployment',
-      description: `Stage a binary upload for a new or existing app without starting a deployment. Requires file access and HTTP upload capability. Returns the target app and upload details. PUT the binary bytes to upload.url, then pass app.id and upload.artifactId to ${MCP_TOOL_NAMES.deployApp} to start the release. Read ${DEPLOY_TO_NIBRUN_SKILL_URI} via resources/read for upload steps.`,
+      description: `Stage a binary upload for a new or existing app without starting a deployment. Requires file access and HTTP upload capability. Returns app (the target application) and upload (a staged artifact and its signed upload URL). PUT the binary bytes to upload.url, then pass app.id as appId and upload.artifactId as artifactId to ${MCP_TOOL_NAMES.deployApp} to start the release. Read ${DEPLOY_TO_NIBRUN_SKILL_URI} via resources/read for upload steps.`,
       inputSchema,
       outputSchema,
       annotations: {
