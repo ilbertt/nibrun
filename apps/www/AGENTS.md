@@ -16,3 +16,5 @@ static assets. Keep indexable content, links, and metadata in the initial HTML.
   parsing, so the homepage does not download the Markdown renderer.
 - `src/styles/site.css` excludes dashboard-only sources from Tailwind scanning.
   Verify shared components still render correctly when changing those sources.
+- The root `ws` override supplies the security fix in 8.23.0 while the Cloudflare Vite
+  plugin and Miniflare pin older versions. Recheck both pins when upgrading Wrangler or the plugin.
