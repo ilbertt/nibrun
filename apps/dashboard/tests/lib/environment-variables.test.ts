@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { FormApi } from '@tanstack/react-form';
 import {
   askedVariables,
   type EnvironmentVariable,
@@ -9,6 +10,7 @@ import {
   withEntries,
 } from '#lib/environment-variables.ts';
 import type { AppSummary } from '#queries/apps.ts';
+import { imageSource } from '#tests/support/image-source.ts';
 
 const STORED = ['TOKEN', 'LOG_LEVEL'];
 
@@ -122,6 +124,25 @@ test('a link that carried no value asks for one, and one that did does not', () 
     { name: 'REGION', value: 'eu', waiting: false },
   ]);
   expect(unfilledAsked(asked)).toEqual(['API_KEY']);
+});
+
+test('equivalent OCI preset defaults do not reset the deploy form on rerender', () => {
+  function defaults() {
+    return {
+      binary: imageSource(),
+      environment: askedVariables([{ name: 'REGION', value: 'eu' }]),
+    };
+  }
+
+  const form = new FormApi({ defaultValues: defaults() });
+  const unmount = form.mount();
+  try {
+    const initial = form.state.values;
+    form.update({ defaultValues: defaults() });
+    expect(form.state.values).toBe(initial);
+  } finally {
+    unmount();
+  }
 });
 
 test('and stops asking once it holds something', () => {

@@ -37,13 +37,15 @@ export function blankVariable(): EnvironmentVariable {
 /**
  * What a link asked for, as rows. A name it carried no value for is asked rather than set: a link
  * is read by everyone who follows it, which makes it the wrong place for a secret and the right
- * place to say which ones the app needs.
+ * place to say which ones the app needs. The link parser makes names unique, so they can identify
+ * the rows without changing the form defaults on each render.
  */
 export function askedVariables(entries: readonly EnvironmentAssignment[]): EnvironmentVariable[] {
   return entries.map(({ name, value }) => ({
-    ...blankVariable(),
+    id: name,
     name,
     value,
+    sealed: false,
     asked: value.length === 0,
   }));
 }
