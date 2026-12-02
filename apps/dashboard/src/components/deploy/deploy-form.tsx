@@ -31,8 +31,7 @@ export function DeployForm({
 }) {
   const form = useDeployForm({ appId, binary, suggested });
   const { api, replacing, targetResolved } = form;
-  const source = useStore(api.store, (state) => state.values.binary);
-  const picked = source !== undefined;
+  const picked = useStore(api.store, (state) => state.values.binary !== undefined);
   const appName = useStore(api.store, (state) => deployedName({ values: state.values, replacing }));
   // Both views share the same form values when the owner opens advanced configuration.
   const stripped = minimal && !asksForVariables(suggested);
