@@ -1,13 +1,13 @@
 import type { AppId, OciImage } from '@repo/protocol';
 import type { ImageArtifact } from '#lib/api/artifact.ts';
 import type { ArtifactId, OwnerId } from '#lib/api/identifiers.ts';
-import { BadRequestError, ForbiddenError, NotFoundError } from '#lib/errors.ts';
+import { BadRequestError } from '#lib/errors.ts';
 import { toTimestamp } from '#lib/timestamp.ts';
 import type {
   ImageArtifactRow,
   ImageArtifactsRepositoryContract,
 } from '#repositories/image-artifacts.repository.ts';
-import type { ArtifactUploadGrant } from '#services/artifacts.service.ts';
+import { type ArtifactUploadGrant, takenPlace } from '#services/artifacts.service.ts';
 import { Service } from '#services/service.ts';
 
 const PUBLIC_REGISTRIES = new Set(['docker.io', 'ghcr.io', 'quay.io', 'public.ecr.aws']);
@@ -44,19 +44,14 @@ export class ImageArtifactsService extends Service {
     isAnonymous: boolean;
     deploymentGrant: ArtifactUploadGrant | null;
   }): Promise<ImageArtifact> {
-    if (isAnonymous) {
-      throw new ForbiddenError('Sign in to deploy an OCI image.');
-    }
     if (!PUBLIC_REGISTRIES.has(image.repository.split('/')[0] ?? '')) {
       throw new BadRequestError(
         `Supported public image registries: ${[...PUBLIC_REGISTRIES].join(', ')}.`,
       );
     }
-    const row = await this.imagesRepo.insert({ appId, ownerId, image });
-    if (row === null) {
-      throw new NotFoundError('App not found.');
-    }
-    return toImageArtifact(row);
+    return toImageArtifact(
+      takenPlace(await this.imagesRepo.insert({ appId, ownerId, image, onlyOne: isAnonymous })),
+    );
   }
 
   async find(input: OwnedApp & { artifactId: ArtifactId }): Promise<ImageArtifact | null> {

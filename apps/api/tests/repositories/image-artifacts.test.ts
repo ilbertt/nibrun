@@ -27,15 +27,19 @@ test('registry artifacts retain their source without claiming an uploaded object
   const typed = withTypes<Queries>(sql);
   const images = new ImageArtifactsRepository(typed);
   const binaries = new ArtifactsRepository(typed);
-  const row = await images.insert({ ...app, image: ociImage() });
-  expect(row?.oci_image_repository).toBe(ociImage().repository);
-  expect(row?.digest).toBe(ociImage().digest);
-  expect((await images.listByApp(app)).map((item) => item.id)).toEqual([row!.id]);
-  expect(await binaries.findById({ ...app, artifactId: row!.id })).toBeNull();
+  const inserted = await images.insert({ ...app, image: ociImage(), onlyOne: false });
+  if (inserted.outcome !== 'created') {
+    throw new Error('The image artifact was not created.');
+  }
+  const { row } = inserted;
+  expect(row.oci_image_repository).toBe(ociImage().repository);
+  expect(row.digest).toBe(ociImage().digest);
+  expect((await images.listByApp(app)).map((item) => item.id)).toEqual([row.id]);
+  expect(await binaries.findById({ ...app, artifactId: row.id })).toBeNull();
   expect(
     await images.findById({
       ...app,
-      artifactId: row!.id,
+      artifactId: row.id,
       ownerId: Value.Parse(OwnerIdSchema, 'another-owner'),
     }),
   ).toBeNull();
@@ -44,7 +48,7 @@ test('registry artifacts retain their source without claiming an uploaded object
   ).toEqual([]);
   const [stored] = await sql.unsafe(
     'SELECT size_bytes, object_key, original_file_name FROM nibrun.artifacts WHERE id = $1',
-    [row!.id],
+    [row.id],
   );
   expect(stored).toMatchObject({ size_bytes: null, object_key: null, original_file_name: null });
 });

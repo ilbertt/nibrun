@@ -321,7 +321,8 @@ nib run "$IMAGE_REF" --image --program /usr/local/bin/server --working-directory
 
 ## Docker and OCI images
 
-Sign in with an owner account. Use a public Linux amd64 image from `docker.io`, `ghcr.io`,
+In the dashboard, choose **Container image** to deploy with or without an account.
+Use a public Linux amd64 image from `docker.io`, `ghcr.io`,
 `quay.io` or `public.ecr.aws`, with its full repository path and a verified SHA256 manifest or
 index digest. Tags, private registry credentials and uploaded image archives are not supported
 by this deployment path. A multi-platform index must include Linux amd64.

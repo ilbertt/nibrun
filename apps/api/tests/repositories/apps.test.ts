@@ -35,9 +35,11 @@ import {
 } from '#repositories/apps.repository.ts';
 import { ArtifactsRepository } from '#repositories/artifacts.repository.ts';
 import { DeploymentsRepository } from '#repositories/deployments.repository.ts';
+import { ImageArtifactsRepository } from '#repositories/image-artifacts.repository.ts';
 import { CLOUDFLARE_ACCESS } from '#tests/support/cloudflare-access.ts';
 import { startTestDatabase, stopTestDatabase } from '#tests/support/database.ts';
 import { registerHost } from '#tests/support/hosts.ts';
+import { ociImage } from '#tests/support/oci-image.ts';
 import { refusedBy } from '#tests/support/postgres.ts';
 import { TEST_SECRETS_KEY } from '#tests/support/secrets.ts';
 
@@ -1252,11 +1254,11 @@ describe('every app a stranger held changes hands at once', () => {
 });
 
 /**
- * The count behind a stranger's app taking one binary and one deployment. What only the database
+ * The count behind a stranger's app taking one artifact and one deployment. What only the database
  * can show is the race: requests arriving together must not each count none and each take the
  * one place — which is what locking the app's row across the count and the insert is for.
  */
-describe("a stranger's app takes one binary and one deployment", () => {
+describe("a stranger's app takes one artifact and one deployment", () => {
   const STRANGER_ID = Value.Parse(OwnerIdSchema, 'stranger-of-one');
   const ONLY_ONE = true;
   const ANY_NUMBER = false;
@@ -1265,6 +1267,7 @@ describe("a stranger's app takes one binary and one deployment", () => {
 
   let artifacts: ArtifactsRepository;
   let deployments: DeploymentsRepository;
+  let images: ImageArtifactsRepository;
 
   beforeAll(async () => {
     await sql.unsafe(
@@ -1278,6 +1281,7 @@ describe("a stranger's app takes one binary and one deployment", () => {
     ]);
     artifacts = new ArtifactsRepository(withTypes<Queries>(sql));
     deployments = new DeploymentsRepository(withTypes<Queries>(sql));
+    images = new ImageArtifactsRepository(withTypes<Queries>(sql));
   });
 
   async function createFor(slug: string): Promise<AppId> {
@@ -1342,6 +1346,39 @@ describe("a stranger's app takes one binary and one deployment", () => {
     );
 
     expect(asked.filter((one) => one.outcome === 'created')).toHaveLength(1);
+  });
+
+  test('an image and a pending binary compete for the same artifact slot', async () => {
+    const appId = await createFor('raced-image-binary');
+    const results = await Promise.all([
+      pending({ appId, onlyOne: ONLY_ONE }),
+      images.insert({ appId, ownerId: STRANGER_ID, image: ociImage(), onlyOne: ONLY_ONE }),
+    ]);
+
+    expect(results.map((result) => result.outcome).sort()).toEqual(['created', 'held']);
+  });
+
+  test('an image can be the first artifact deployed by a stranger', async () => {
+    const appId = await createFor('first-image');
+    const input = { appId, ownerId: STRANGER_ID, image: ociImage(), onlyOne: ONLY_ONE };
+    const inserted = await images.insert(input);
+    if (inserted.outcome !== 'created') {
+      throw new Error('The first image artifact was not created.');
+    }
+    expect(await images.insert(input)).toEqual({ outcome: 'held' });
+    expect(await pending({ appId, onlyOne: ONLY_ONE })).toEqual({ outcome: 'held' });
+    expect(
+      (
+        await deployments.insert({
+          client: OperationClient.Dashboard,
+          appId,
+          ownerId: STRANGER_ID,
+          artifactId: inserted.row.id,
+          initialDataFrom: null,
+          onlyOne: ONLY_ONE,
+        })
+      ).outcome,
+    ).toBe('created');
   });
 
   test('an app that takes any number is not counted', async () => {
