@@ -1,5 +1,6 @@
 import {
   PRODUCT_NAME,
+  STATUS_PAGE_URL,
   WWW_PRIVACY_PATH,
   WWW_SUPPORT_PATH,
   WWW_TERMS_PATH,
@@ -26,6 +27,9 @@ export function SiteFooter() {
         <Link to={WWW_SUPPORT_PATH} className="transition-colors hover:text-foreground">
           Support
         </Link>
+        <a href={STATUS_PAGE_URL} className="transition-colors hover:text-foreground">
+          Status
+        </a>
         <Link to={WWW_PRIVACY_PATH} className="transition-colors hover:text-foreground">
           Privacy
         </Link>

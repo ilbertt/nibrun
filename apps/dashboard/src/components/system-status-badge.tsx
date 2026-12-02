@@ -1,3 +1,4 @@
+import { STATUS_PAGE_URL } from '@repo/global-constants';
 import { Badge } from '@repo/ui/components/badge';
 import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/components/popover';
 import { cn } from '@repo/ui/lib/utils';
@@ -55,6 +56,9 @@ export function SystemStatusBadge() {
         ) : (
           <ComponentBreakdown components={health.components} />
         )}
+        <a href={STATUS_PAGE_URL} className="text-xs underline underline-offset-4">
+          View status page
+        </a>
       </PopoverContent>
     </Popover>
   );
