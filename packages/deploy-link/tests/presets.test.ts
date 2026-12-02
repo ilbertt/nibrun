@@ -39,6 +39,23 @@ test('a preset can suggest initial data through a rewritten deployment link', ()
   expect(deploySuggestion(deployLink(defaultParseSearch(configured))).initialData).toBe(archiveUrl);
 });
 
+test('the Uptime Kuma preset prefills the pinned image and startup settings', () => {
+  const { deployLink: preset } = DEPLOY_PRESETS['uptime-kuma'];
+  const parsed = deployLink(defaultParseSearch(defaultStringifySearch(preset)));
+  expect(parsed.minimal).toBe(true);
+  expect(deploySuggestion(parsed)).toMatchObject({
+    name: 'uptime-kuma',
+    image: {
+      reference: expect.stringMatching(/^docker\.io\/louislam\/uptime-kuma@sha256:[a-f0-9]{64}$/),
+      program: '/usr/local/bin/node',
+      workingDirectory: '/app',
+    },
+    args: ['server/server.js'],
+    port: 3001,
+    binary: undefined,
+  });
+});
+
 // A member nothing is in is one a catalog would render as a filter that returns an empty page.
 test('every category has something in it', () => {
   for (const category of Object.values(DeployCategory)) {

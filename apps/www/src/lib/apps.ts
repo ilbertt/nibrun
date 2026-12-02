@@ -10,8 +10,7 @@ function cardPath(path: string): string {
 /** What the catalog says about itself, on its page and on the card it unfurls as. */
 export const CATALOG = {
   heading: 'One-click deploys',
-  description:
-    'Self-hosted apps that already ship a single binary, deployed straight from their release assets. No infra needed.',
+  description: 'Deploy self-hosted apps from a release binary or a container image.',
   cardPath: cardPath('/apps'),
   markdownPath: '/apps.md',
 };
