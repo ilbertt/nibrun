@@ -1,8 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="158" height="32" viewBox="0 0 158 32" role="img" aria-label="Deploy on nibrun">
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="158"
+  height="32"
+  viewBox="0 0 158 32"
+  role="img"
+  aria-label="Deploy on nibrun"
+>
   <title>Deploy on nibrun</title>
-<rect width="158" height="32" rx="16" fill="#30264b"/>
-<g transform="translate(8 3) scale(.4)"><path fill="#7053df" d="M3 53 12 16 28 9 17 53Z" />
-  <path fill="#ff996f" d="m12 16 16-7 24 37-16 7Z" />
-  <path fill="#7053df" d="m36 53 9-37 16-7-10 44Z" /></g>
-<text x="39" y="20.5" font-size="13" font-weight="600" font-family="system-ui, sans-serif" fill="#faf8f3">Deploy on nibrun</text>
+  <rect width="158" height="32" rx="16" fill="#30264b" />
+  <g transform="translate(8 3) scale(.4)">
+    <path fill="#7053df" d="M3 53 12 16 28 9 17 53Z" />
+    <path fill="#ff996f" d="m12 16 16-7 24 37-16 7Z" />
+    <path fill="#7053df" d="m36 53 9-37 16-7-10 44Z" />
+  </g>
+  <text
+    x="39"
+    y="20.5"
+    font-size="13"
+    font-weight="600"
+    font-family="system-ui, sans-serif"
+    fill="#faf8f3"
+  >
+    Deploy on nibrun
+  </text>
 </svg>
