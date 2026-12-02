@@ -26,6 +26,7 @@ import remark42Page from '../content/remark42.md?raw';
 import sharkordPage from '../content/sharkord.md?raw';
 import shioriPage from '../content/shiori.md?raw';
 import traggoPage from '../content/traggo.md?raw';
+import uptimeKumaPage from '../content/uptime-kuma.md?raw';
 import webdavPage from '../content/webdav.md?raw';
 import yarrPage from '../content/yarr.md?raw';
 import zeroclawPage from '../content/zeroclaw.md?raw';
@@ -447,6 +448,31 @@ export const DEPLOY_PRESETS = {
         `OPENLIST_SITE_URL=https://${interpolableRuntimeValue(RUNTIME_VALUES.HOSTNAME.name)}`,
         'GOMEMLIMIT=128MiB',
         'OPENLIST_ADMIN_PASSWORD',
+      ],
+      minimal: true,
+    },
+  },
+  'uptime-kuma': {
+    isRecommended: false,
+    projectUrl: 'https://github.com/louislam/uptime-kuma',
+    version: '2.5.12',
+    markdownContent: uptimeKumaPage,
+    title: 'Uptime Kuma',
+    subtitle: 'Monitor websites and services, send alerts, and publish status pages.',
+    category: DeployCategory.DeveloperTools,
+    deployLink: {
+      name: 'uptime-kuma',
+      image:
+        'docker.io/louislam/uptime-kuma@sha256:769dd414551fa203e97bf2667d89402b82186ea5cb0a7e5a2953cffef994bac5',
+      program: '/usr/local/bin/node',
+      'working-directory': '/app',
+      arg: ['server/server.js'],
+      port: 3001,
+      env: [
+        'UPTIME_KUMA_IS_CONTAINER=1',
+        'UPTIME_KUMA_HOST=0.0.0.0',
+        `UPTIME_KUMA_PORT=${interpolableRuntimeValue(RUNTIME_VALUES.HTTP_PORT.name)}`,
+        `DATA_DIR=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}`,
       ],
       minimal: true,
     },
