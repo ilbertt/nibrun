@@ -57,7 +57,7 @@ export function SystemStatusBadge() {
           <ComponentBreakdown components={health.components} />
         )}
         <a href={STATUS_PAGE_URL} className="text-xs underline underline-offset-4">
-          Status page
+          View status page
         </a>
       </PopoverContent>
     </Popover>
