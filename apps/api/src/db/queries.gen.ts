@@ -1223,6 +1223,45 @@ export interface ISelectHealthPingResult {
     ok: number | null;
 }
 
+/** Result of query `InsertImageArtifact`. */
+export interface IInsertImageArtifactResult {
+    id: IArtifactsColumns["id"];
+    app_id: IArtifactsColumns["app_id"];
+    /** Absent until the api has hashed the uploaded object; its presence is what makes the row an artifact. */
+    digest: NonNullable<IArtifactsColumns["digest"]>;
+    oci_image_repository: NonNullable<IArtifactsColumns["oci_image_repository"]>;
+    oci_image_program: NonNullable<IArtifactsColumns["oci_image_program"]>;
+    oci_image_working_directory: NonNullable<IArtifactsColumns["oci_image_working_directory"]>;
+    /** Derived from the uuidv7 id; the moment the row was created. */
+    created_at: Date;
+}
+
+/** Result of query `SelectImageArtifact`. */
+export interface ISelectImageArtifactResult {
+    id: IArtifactsColumns["id"];
+    app_id: IArtifactsColumns["app_id"];
+    /** Absent until the api has hashed the uploaded object; its presence is what makes the row an artifact. */
+    digest: NonNullable<IArtifactsColumns["digest"]>;
+    oci_image_repository: NonNullable<IArtifactsColumns["oci_image_repository"]>;
+    oci_image_program: NonNullable<IArtifactsColumns["oci_image_program"]>;
+    oci_image_working_directory: NonNullable<IArtifactsColumns["oci_image_working_directory"]>;
+    /** Derived from the uuidv7 id; the moment the row was created. */
+    created_at: Date;
+}
+
+/** Result of query `SelectImageArtifactsByApp`. */
+export interface ISelectImageArtifactsByAppResult {
+    id: IArtifactsColumns["id"];
+    app_id: IArtifactsColumns["app_id"];
+    /** Absent until the api has hashed the uploaded object; its presence is what makes the row an artifact. */
+    digest: NonNullable<IArtifactsColumns["digest"]>;
+    oci_image_repository: NonNullable<IArtifactsColumns["oci_image_repository"]>;
+    oci_image_program: NonNullable<IArtifactsColumns["oci_image_program"]>;
+    oci_image_working_directory: NonNullable<IArtifactsColumns["oci_image_working_directory"]>;
+    /** Derived from the uuidv7 id; the moment the row was created. */
+    created_at: Date;
+}
+
 /** Result of query `SelectImportVolumeStorage`. */
 export interface ISelectImportVolumeStorageResult {
     volume_storage_bucket: IAppConfigsColumns["volume_storage_bucket"];
@@ -1548,6 +1587,9 @@ export interface Queries {
     InsertGitHubDeploymentGrant: IInsertGitHubDeploymentGrantResult;
     SelectValidGitHubDeploymentGrant: ISelectValidGitHubDeploymentGrantResult;
     SelectHealthPing: ISelectHealthPingResult;
+    InsertImageArtifact: IInsertImageArtifactResult;
+    SelectImageArtifact: ISelectImageArtifactResult;
+    SelectImageArtifactsByApp: ISelectImageArtifactsByAppResult;
     SelectImportVolumeStorage: ISelectImportVolumeStorageResult;
     InsertPendingImport: IInsertPendingImportResult;
     CompleteImport: ICompleteImportResult;
