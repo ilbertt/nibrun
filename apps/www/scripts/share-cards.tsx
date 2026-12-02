@@ -19,13 +19,13 @@ const CLIENT_DIST_DIR = join(import.meta.dirname, '..', 'dist', 'client');
 // The site's dark palette, written out: satori reads no stylesheet and no `oklch()`, so the
 // tokens cannot be referenced — only copied, and the dark scheme is the one a card is seen in.
 const COLOR = {
-  background: '#0b1009',
-  foreground: '#f4f3f0',
-  muted: '#a7aea0',
-  dots: '#465048',
-  border: '#343c33',
-  primary: '#16a34a',
-  primaryForeground: '#fcfcf7',
+  background: '#211e28',
+  foreground: '#faf8f3',
+  muted: '#c0b9c3',
+  dots: '#544b62',
+  border: '#554f5d',
+  primary: '#c1b2ff',
+  primaryForeground: '#251d3e',
 };
 
 const MARK_SIZE = 44;

@@ -11,8 +11,6 @@ const DEPLOY_URL = `${DASHBOARD_ORIGIN}${DASHBOARD_DEPLOY_PATH}`;
 export function DeployCta() {
   return (
     <div className="flex w-full justify-center border-border/60 border-t py-16 sm:py-20">
-      {/* No brand mark beside the label: the mark is a green gradient over dark ink, and on the
-          primary green only the ink survives. The label already names nibrun. */}
       <Button size="lg" render={<a href={DEPLOY_URL} />} onClick={trackDeploy}>
         Deploy on nibrun
       </Button>

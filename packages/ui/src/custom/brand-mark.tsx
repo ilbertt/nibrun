@@ -3,9 +3,9 @@ import { NibrunMark } from '@repo/ui/custom/nibrun-mark';
 
 export function BrandMark() {
   return (
-    <div className="flex items-center gap-2 self-center font-medium">
-      <NibrunMark className="size-6" />
+    <span className="inline-flex items-center gap-1.5 self-center whitespace-nowrap font-bold text-2xl leading-none tracking-[-0.065em]">
+      <NibrunMark className="size-8" />
       {PRODUCT_NAME}
-    </div>
+    </span>
   );
 }

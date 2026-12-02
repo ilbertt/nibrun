@@ -5,7 +5,7 @@
     "build": {
       "inputs": [
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/brand/canvas.css",
+        "$TURBO_ROOT$/brand/**",
         "$TURBO_ROOT$/packages/sqlite-explorer/**"
       ]
     }
