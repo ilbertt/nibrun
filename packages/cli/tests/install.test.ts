@@ -20,8 +20,8 @@ const MACHINES = [
 
 // A release invented for the tests, so what they assert on is the script's handling of an answer
 // rather than whatever github.com happens to be serving today.
-const RELEASE = 'cli-v2026.1.1-1';
-const RELEASE_VERSION = '2026.1.1-1';
+const RELEASE_VERSION = '2026.1.0';
+const RELEASE = `cli-v${RELEASE_VERSION}`;
 const RELEASE_MACHINE = { os: 'Linux', arch: 'x86_64' };
 const RELEASE_ASSET = 'nib-linux-x64';
 
@@ -30,6 +30,10 @@ const RELEASED_BINARY = `#!/bin/sh\necho ${RELEASE_VERSION}\n`;
 const RELEASED_BINARY_SHA256 = new Bun.CryptoHasher('sha256').update(RELEASED_BINARY).digest('hex');
 const RELEASE_DOWNLOAD_URL = `https://github.com/ilbertt/nibrun/releases/download/${RELEASE}`;
 const VERSION_INPUTS = [RELEASE, `v${RELEASE_VERSION}`, RELEASE_VERSION];
+const FEED_URL = 'https://github.com/ilbertt/nibrun/releases.atom';
+const RELEASES_API_URL = 'https://api.github.com/repos/ilbertt/nibrun/releases?per_page=100';
+const LEGACY_VERSION = '2025.12.31-1';
+const RELEASE_TAGS = ['other-v1', RELEASE, `cli-v${LEGACY_VERSION}`];
 
 type InstallProps = {
   checksums: string | null;
@@ -38,6 +42,8 @@ type InstallProps = {
   machine: { os: string; arch: string };
   version: string | undefined;
   existingBinary: string | undefined;
+  feed: string;
+  releasesApi: string;
 };
 
 const INSTALL_DEFAULTS: InstallProps = {
@@ -47,6 +53,8 @@ const INSTALL_DEFAULTS: InstallProps = {
   machine: RELEASE_MACHINE,
   version: RELEASE,
   existingBinary: undefined,
+  feed: '',
+  releasesApi: '[]',
 };
 
 const WRONG_SHA256 = '0'.repeat(RELEASED_BINARY_SHA256.length);
@@ -174,16 +182,51 @@ describe('a selected version names its CLI release', () => {
     },
   );
 
+  test.each([
+    {
+      source: 'Atom feed',
+      feed: RELEASE_TAGS.map(
+        (tag) =>
+          `<entry><link href="https://github.com/ilbertt/nibrun/releases/tag/${tag}"/></entry>`,
+      ).join('\n'),
+      releasesApi: '[]',
+      lookupRequests: [FEED_URL],
+    },
+    {
+      source: 'GitHub API fallback',
+      feed: '',
+      releasesApi: JSON.stringify(RELEASE_TAGS.map((tag) => ({ tag_name: tag }))),
+      lookupRequests: [FEED_URL, RELEASES_API_URL],
+    },
+  ])(
+    'upgrades a day-based release to the monthly build found via the $source',
+    async ({ feed, releasesApi, lookupRequests }) => {
+      const installed = await runInstall({
+        ...INSTALL_DEFAULTS,
+        version: undefined,
+        existingBinary: `#!/bin/sh\necho ${LEGACY_VERSION}\n`,
+        checksums: `${RELEASED_BINARY_SHA256}  ${RELEASE_ASSET}`,
+        feed,
+        releasesApi,
+      });
+
+      expect(installed.exitCode).toBe(0);
+      expect(installed.binary).toBe(RELEASED_BINARY);
+      expect(installed.requests).toEqual([
+        ...lookupRequests,
+        `${RELEASE_DOWNLOAD_URL}/${RELEASE_ASSET}`,
+        `${RELEASE_DOWNLOAD_URL}/checksums.txt`,
+      ]);
+    },
+  );
+
   test('an unavailable latest release fails without reporting an installation', async () => {
     const installed = await runInstall({ ...INSTALL_DEFAULTS, version: undefined });
 
     expect(installed.exitCode).not.toBe(0);
     expect(installed.binary).toBeNull();
     expect(installed.entries).toEqual([]);
-    expect(installed.requests).toEqual([
-      'https://github.com/ilbertt/nibrun/releases.atom',
-      'https://api.github.com/repos/ilbertt/nibrun/releases?per_page=100',
-    ]);
+    expect(installed.requests).toEqual([FEED_URL, RELEASES_API_URL]);
     expect(installed.stderr).toContain('No cli-v* release found');
     expect(installed.stderr).not.toContain('already installed');
   });
@@ -256,10 +299,6 @@ async function resolveTarget({ os, arch }: { os: string; arch: string }) {
   return { stdout: stdout.trim(), stderr: stderr.trim(), exitCode };
 }
 
-/**
- * A whole install against a stubbed release: `curl` answers for both the asset and the checksums,
- * and `NIB_VERSION` is what keeps the script from asking github.com which release is newest.
- */
 async function runInstall({
   checksums,
   shell,
@@ -267,6 +306,8 @@ async function runInstall({
   machine,
   version,
   existingBinary,
+  feed,
+  releasesApi,
 }: InstallProps) {
   const dir = await stubDir();
   const installDir = join(dir, installName);
@@ -288,6 +329,8 @@ async function runInstall({
       NIB_VERSION: version,
       NIB_INSTALL_DIR: installDir,
       TEST_CURL_REQUESTS: requestsPath,
+      TEST_ATOM_FEED: feed,
+      TEST_RELEASES_API: releasesApi,
       SHELL: shell,
       ZDOTDIR: configDir,
     },
@@ -335,6 +378,8 @@ done
 
 printf '%s\\n' "$url" >> "$TEST_CURL_REQUESTS"
 case "$url" in
+  '${FEED_URL}') printf '%s\\n' "$TEST_ATOM_FEED" ;;
+  '${RELEASES_API_URL}') printf '%s\\n' "$TEST_RELEASES_API" ;;
   ${RELEASE_DOWNLOAD_URL}/checksums.txt) ${answer} ;;
   ${RELEASE_DOWNLOAD_URL}/nib-*)
     cat > "$out" <<'RELEASED'
