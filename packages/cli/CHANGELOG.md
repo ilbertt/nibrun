@@ -2,6 +2,32 @@
 
 All notable changes to `nib` are documented in this file.
 
+## [2026.12.0]
+
+### 🚀 Features
+
+- *(cli)* Use monthly build numbers for releases (#1367)
+- *(cli)* Deploy OCI images with GitHub OIDC (#1363)
+- *(dashboard)* Deploy public OCI images (#1251)
+- *(cli)* Deploy public OCI images with explicit startup paths (#1248)
+- *(agent)* Package OCI image exports (#1342)
+- *(api)* Register public OCI image artifacts (#1360)
+- *(mcp)* Publish server card and browser setup instructions (#1351)
+- *(api)* Improve MCP discovery and tool documentation (#1350)
+- *(auth)* Add Google sign-in (#1341)
+- *(agent)* Boot digest-pinned OCI image layers (#1246)
+- *(cli)* Configure custom bucket storage (#1328)
+- *(api)* Accept customer buckets on app creation and update (#1325)
+- *(mcp)* Update runtime settings on deployed apps (#1321)
+
+### 🐛 Bug Fixes
+
+- *(dashboard)* Show deployed startup details for every app type (#1362)
+
+### 📚 Documentation
+
+- *(api)* Clarify MCP tool inputs and deployment results (#1357)
+
 ## [2026.11.25-1]
 
 ### 🚀 Features
