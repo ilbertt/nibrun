@@ -1,17 +1,20 @@
-import { expect, test } from 'bun:test';
+import { expect, mock, test } from 'bun:test';
 import { AppIdSchema } from '@repo/protocol';
 import { Value } from '@sinclair/typebox/value';
 import { OwnerIdSchema } from '#lib/api/identifiers.ts';
 import { BadRequestError, ForbiddenError } from '#lib/errors.ts';
+import type { ImageArtifactsRepositoryContract } from '#repositories/image-artifacts.repository.ts';
 import { ImageArtifactsService } from '#services/image-artifacts.service.ts';
 import { ociImage } from '#tests/support/oci-image.ts';
 
-function service() {
+function service(
+  insert: ImageArtifactsRepositoryContract['insert'] = function refused() {
+    throw new Error('Refused image sources must not be persisted.');
+  },
+) {
   return new ImageArtifactsService({
     imagesRepo: {
-      insert() {
-        throw new Error('Refused image sources must not be persisted.');
-      },
+      insert,
       findById() {
         return Promise.resolve(null);
       },
@@ -32,10 +35,15 @@ function input() {
   };
 }
 
-test('anonymous image registration is refused before persistence', async () => {
-  await expect(service().create({ ...input(), isAnonymous: true })).rejects.toBeInstanceOf(
+test('anonymous image registration applies the one-artifact limit', async () => {
+  const insert = mock<ImageArtifactsRepositoryContract['insert']>(async () => ({
+    outcome: 'held',
+  }));
+  const { appId, ownerId, image } = input();
+  await expect(service(insert).create({ ...input(), isAnonymous: true })).rejects.toBeInstanceOf(
     ForbiddenError,
   );
+  expect(insert).toHaveBeenCalledWith({ appId, ownerId, image, onlyOne: true });
 });
 
 test.each([

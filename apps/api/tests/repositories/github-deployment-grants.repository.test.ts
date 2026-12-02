@@ -332,22 +332,23 @@ test.each(['binary', 'oci'])('%s provenance survives revocation and expiry', asy
   const appId = await configuredApp();
   const issued = await grant({ appId });
   const repository = new DeploymentsRepository(withTypes<Queries>(sql));
-  const artifact =
+  const inserted =
     kind === 'oci'
       ? await new ImageArtifactsRepository(withTypes<Queries>(sql)).insert({
           appId,
           ownerId: OWNER_ID,
           image: ociImage(),
+          onlyOne: false,
         })
-      : { id: (await deploymentInput(appId)).artifactId };
-  if (artifact === null) {
+      : { outcome: 'created' as const, row: { id: (await deploymentInput(appId)).artifactId } };
+  if (inserted.outcome !== 'created') {
     throw new Error('The deployment artifact must exist.');
   }
   const input = {
     client: OperationClient.Cli,
     appId,
     ownerId: OWNER_ID,
-    artifactId: artifact.id,
+    artifactId: inserted.row.id,
     deploymentGrantId: issued.id,
   };
   const deployed = await repository.insertWithDeploymentGrant(input);

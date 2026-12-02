@@ -35,10 +35,9 @@ import { toTimestamp } from '#lib/timestamp.ts';
 import type { AppsRepositoryContract } from '#repositories/apps.repository.ts';
 import type { ArtifactStorageRepositoryContract } from '#repositories/artifact-storage.repository.ts';
 import type {
+  ArtifactInsert,
   ArtifactRow,
   ArtifactsRepositoryContract,
-  PendingArtifactInsert,
-  PendingArtifactRow,
 } from '#repositories/artifacts.repository.ts';
 import type {
   CachedBinariesRepositoryContract,
@@ -76,9 +75,7 @@ const NOTHING_UPLOADED = 'Nothing was uploaded against that artifact.';
 const UNNAMED_BINARY =
   "The url has to end in the binary's own name, as a release download does: .../my-server";
 const NOT_AN_EXECUTABLE = 'The artifact is not a Linux executable.';
-// A stranger's app takes one binary. Not counted, because the number is one and the refusal is
-// what to do about it.
-const ONE_BINARY = 'Sign in to upload another binary to this app.';
+const ONE_ARTIFACT = 'Sign in to add another artifact to this app.';
 
 const BYTES_PER_MEBIBYTE = 1_048_576;
 const MAX_ARTIFACT_MEBIBYTES = 256;
@@ -1072,11 +1069,11 @@ async function release(body: ReadableStream<Uint8Array>): Promise<void> {
 /**
  * A place that was not taken is one of two refusals, and they are told apart by what the caller
  * can do: an app that is not theirs is one that does not exist, while an app that already holds
- * its one binary is theirs to keep by signing in.
+ * an artifact is theirs to keep by signing in.
  */
-function takenPlace(inserted: PendingArtifactInsert): PendingArtifactRow {
+export function takenPlace<Row>(inserted: ArtifactInsert<Row>): Row {
   if (inserted.outcome === 'held') {
-    throw new ForbiddenError(ONE_BINARY);
+    throw new ForbiddenError(ONE_ARTIFACT);
   }
   if (inserted.outcome === 'no-app') {
     throw new NotFoundError(NO_SUCH_APP);

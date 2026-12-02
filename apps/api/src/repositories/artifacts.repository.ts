@@ -1,3 +1,4 @@
+import type { TypedSQL } from '@ilbertt/bun-sqlgen';
 import type { AppId, Filename, ObjectKey, Sha256Digest } from '@repo/protocol';
 import type { Queries } from '#db/queries.gen.ts';
 import type { ArtifactId, OwnerId } from '#lib/api/identifiers.ts';
@@ -21,11 +22,10 @@ export type InsertPendingArtifactInput = {
   onlyOne: boolean;
 };
 
-/** `held` is an app asked to take only one artifact that already has one. */
-export type PendingArtifactInsert =
-  | { outcome: 'created'; row: PendingArtifactRow }
-  | { outcome: 'no-app' }
-  | { outcome: 'held' };
+type ArtifactInsertRefusal = { outcome: 'no-app' } | { outcome: 'held' };
+
+export type ArtifactInsert<Row> = { outcome: 'created'; row: Row } | ArtifactInsertRefusal;
+export type PendingArtifactInsert = ArtifactInsert<PendingArtifactRow>;
 
 export type CompleteArtifactInput = {
   appId: AppId;
@@ -56,20 +56,37 @@ export abstract class ArtifactsRepositoryContract {
 }
 
 /**
+ * Check after acquiring the app lock so competing binary and image registrations see each
+ * other's commits. Pending binary uploads occupy the same slot as completed artifacts.
+ */
+export async function artifactLimitRefusal({
+  tx,
+  appId,
+  ownerId,
+}: {
+  tx: TypedSQL<Queries>;
+  appId: AppId;
+  ownerId: OwnerId;
+}): Promise<ArtifactInsertRefusal | undefined> {
+  const [locked] = await tx.SelectAppForOnlyArtifact`
+    SELECT a.id FROM nibrun.live_apps a
+    WHERE a.id = ${appId} AND a.owner_id = ${ownerId}
+    FOR UPDATE
+  `;
+  if (!locked) {
+    return { outcome: 'no-app' };
+  }
+  const [held] = await tx.SelectArtifactHeldByApp`
+    SELECT ar.id FROM nibrun.artifacts ar WHERE ar.app_id = ${appId} LIMIT 1
+  `;
+  return held ? { outcome: 'held' } : undefined;
+}
+
+/**
  * `digest IS NOT NULL` is what separates an artifact from an upload still in flight, so every
  * read that returns one carries it. A row without it names bytes that may never arrive.
  */
 export class ArtifactsRepository extends Repository implements ArtifactsRepositoryContract {
-  /**
-   * An app that takes only one is counted and written in one transaction with its row locked,
-   * for the reason the app quota is: requests arriving together would otherwise each count none
-   * and each take the one place. The count is its own statement rather than a predicate on the
-   * insert, because a statement's snapshot is taken before it blocks — a predicate would count
-   * the artifacts as they were before the transaction it waited for committed.
-   *
-   * Pending rows count. An upload still in flight is the place already taken, or a stranger
-   * would start as many as they like and complete one.
-   */
   insertPending({
     appId,
     ownerId,
@@ -80,19 +97,9 @@ export class ArtifactsRepository extends Repository implements ArtifactsReposito
   }: InsertPendingArtifactInput): Promise<PendingArtifactInsert> {
     return this.sql.begin(async (tx): Promise<PendingArtifactInsert> => {
       if (onlyOne) {
-        const [locked] = await tx.SelectAppForOnlyArtifact`
-          SELECT a.id FROM nibrun.live_apps a
-          WHERE a.id = ${appId} AND a.owner_id = ${ownerId}
-          FOR UPDATE
-        `;
-        if (!locked) {
-          return { outcome: 'no-app' };
-        }
-        const [held] = await tx.SelectArtifactHeldByApp`
-          SELECT ar.id FROM nibrun.artifacts ar WHERE ar.app_id = ${appId} LIMIT 1
-        `;
-        if (held) {
-          return { outcome: 'held' };
+        const refusal = await artifactLimitRefusal({ tx, appId, ownerId });
+        if (refusal) {
+          return refusal;
         }
       }
       const [row] = await tx.InsertPendingArtifact`

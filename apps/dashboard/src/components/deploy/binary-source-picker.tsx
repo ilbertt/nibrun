@@ -1,14 +1,11 @@
 import { Input } from '@repo/ui/components/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@repo/ui/components/tabs';
-import { cn } from '@repo/ui/lib/utils';
 import { ContainerIcon, LinkIcon, UploadIcon } from 'lucide-react';
 import { useState } from 'react';
 import { BinaryDropZone } from '#components/deploy/binary-drop-zone.tsx';
 import { ImageSourceFields } from '#components/deploy/image-source-fields.tsx';
 import { type AppSource, emptyImageSource, isImageSource } from '#lib/app-source.ts';
 import { fetchedUrl, pickedFile, sourceFromUrl } from '#lib/file-source.ts';
-import { useSessionIdentity } from '#lib/hooks/use-session-identity.ts';
-import { SessionIdentity } from '#lib/session-identity.ts';
 
 export const BINARY_URL_INPUT_ID = 'deploy-binary-url';
 
@@ -34,7 +31,6 @@ export function BinarySourcePicker({
   onChange: (source: AppSource | undefined) => void;
 }) {
   const fileValue = isImageSource(value) ? undefined : value;
-  const canUseImages = useSessionIdentity() === SessionIdentity.WithAccount;
   const [chosen, setChosen] = useState<Chosen>(initialSource(value));
 
   function choose(next: string): void {
@@ -49,12 +45,7 @@ export function BinarySourcePicker({
     <Tabs value={chosen} onValueChange={choose} className="gap-3">
       {/* The list is a pill of segments by default, and these are cards: its own height comes from
           a variant-prefixed class, so undoing it takes the same variant. */}
-      <TabsList
-        className={cn(
-          'grid w-full gap-2 bg-transparent p-0 group-data-horizontal/tabs:h-auto',
-          canUseImages ? 'grid-cols-3' : 'grid-cols-2',
-        )}
-      >
+      <TabsList className="grid w-full grid-cols-3 gap-2 bg-transparent p-0 group-data-horizontal/tabs:h-auto">
         <TabsTrigger value="file" className={CARD}>
           <span className="flex items-center gap-2 font-medium">
             <UploadIcon />
@@ -69,15 +60,13 @@ export function BinarySourcePicker({
           </span>
           <span className="text-muted-foreground text-xs">nibrun fetches it.</span>
         </TabsTrigger>
-        {canUseImages && (
-          <TabsTrigger value="image" className={CARD}>
-            <span className="flex items-center gap-2 font-medium">
-              <ContainerIcon />
-              Container image
-            </span>
-            <span className="text-muted-foreground text-xs">From a public registry.</span>
-          </TabsTrigger>
-        )}
+        <TabsTrigger value="image" className={CARD}>
+          <span className="flex items-center gap-2 font-medium">
+            <ContainerIcon />
+            Container image
+          </span>
+          <span className="text-muted-foreground text-xs">From a public registry.</span>
+        </TabsTrigger>
       </TabsList>
 
       <TabsContent value="file">
