@@ -17,6 +17,15 @@ const DEPLOYMENT_ID = 'deployment-1';
 const STORAGE_URL = 'https://storage.test/upload?signature=secret';
 const OIDC_REQUEST_SECRET = 'github-request-secret';
 const TOKEN_LIFETIME_MS = 300_000;
+const SHA256_HEX_LENGTH = 64;
+const IMAGE = {
+  kind: 'oci',
+  repository: 'ghcr.io/owner/server',
+  digest: 'a'.repeat(SHA256_HEX_LENGTH),
+  program: '/bin/server',
+  workingDirectory: '/app',
+};
+const IMAGE_REF = `${IMAGE.repository}@sha256:${IMAGE.digest}`;
 const SUCCESS_STATUS = 200;
 const CREATED_STATUS = 201;
 const FORBIDDEN_STATUS = 403;
@@ -177,15 +186,21 @@ async function apiResponse(...args: Parameters<typeof fetch>): Promise<Response>
     return Response.json({ id: 'artifact-1' });
   }
   if (url.endsWith('/artifacts')) {
-    return Response.json(
-      { artifactId: 'artifact-1', url: STORAGE_URL },
-      { status: CREATED_STATUS },
-    );
+    return createdArtifact(init?.body);
   }
   if (url.endsWith('/deployments')) {
     return Response.json({ id: DEPLOYMENT_ID }, { status: CREATED_STATUS });
   }
   throw new Error(`Unexpected owner API request: ${url}`);
+}
+
+function createdArtifact(body: RequestInit['body']): Response {
+  const input = JSON.parse(String(body));
+  const artifact =
+    'image' in input
+      ? { id: 'image-1', appId: APP_ID, ...input.image }
+      : { artifactId: 'artifact-1', url: STORAGE_URL };
+  return Response.json(artifact, { status: CREATED_STATUS });
 }
 
 function trustedArguments(extra: readonly string[] = []): string[] {
@@ -467,10 +482,64 @@ test('a direct app ID cannot select an account deployment', async () => {
   expect(requests).toHaveLength(0);
 });
 
-test('image options are refused before obtaining GitHub deployment credentials', async () => {
-  const { cli } = workflowCli();
-  expect(await cli.run(trustedArguments(['--image', '--program', '/bin/busybox']))).toBe(1);
-  expect(errors.join('')).toContain('only support compiled binaries');
-  expect(identityRequests).toEqual([]);
-  expect(requests).toEqual([]);
-});
+test.each([
+  { flags: [], workingDirectory: '/app' },
+  { flags: ['--working-directory', '/srv'], workingDirectory: '/srv' },
+])(
+  'trusted deployment registers and deploys an OCI image in $workingDirectory',
+  async ({ flags, workingDirectory }) => {
+    const { cli, credentialReads } = workflowCli();
+    const args = trustedArguments(['--image', '--program', IMAGE.program, ...flags, '--json']);
+    args[1] = IMAGE_REF;
+    expect(await cli.run(args)).toBe(0);
+    expect(errors).toEqual([]);
+    expect(credentialReads).not.toHaveBeenCalled();
+    expect(identityRequests).toHaveLength(1);
+    expect(requests.map(({ method, url }) => [method, url])).toEqual([
+      ['POST', `${API_URL}/api/apps/${APP_ID}/deployment-tokens`],
+      ['POST', `${API_URL}/api/apps/${APP_ID}/artifacts`],
+      ['POST', `${API_URL}/api/apps/${APP_ID}/deployments`],
+    ]);
+    expect(requests[1]?.headers.get('authorization')).toBe('Bearer deployment-token-1');
+    expect(requests[2]?.headers.get('authorization')).toBe('Bearer deployment-token-1');
+    expect(JSON.parse(String(requests[1]?.body))).toEqual({
+      image: { ...IMAGE, workingDirectory },
+    });
+    expect(requests[2]?.body).toBe(JSON.stringify({ artifactId: 'image-1' }));
+    expect(JSON.parse(output.join(''))).toEqual({ appId: APP_ID, deploymentId: DEPLOYMENT_ID });
+  },
+);
+
+test.each<{ source: string; flags: string[]; message: string }>([
+  {
+    source: IMAGE_REF,
+    flags: ['--image'],
+    message: '--image requires --program',
+  },
+  {
+    source: IMAGE_REF,
+    flags: ['--program', IMAGE.program],
+    message: 'require --image',
+  },
+  {
+    source: `${IMAGE.repository}:latest`,
+    flags: ['--image', '--program', IMAGE.program],
+    message: 'registry/repository@sha256:digest',
+  },
+  {
+    source: `${IMAGE_REF} serve`,
+    flags: ['--image', '--program', IMAGE.program],
+    message: 'using the app startup arguments',
+  },
+])(
+  'trusted deployment refuses invalid image input before requesting credentials: $message',
+  async ({ source, flags, message }) => {
+    const { cli } = workflowCli();
+    const args = trustedArguments(flags);
+    args[1] = source;
+    expect(await cli.run(args)).toBe(1);
+    expect(errors[0]).toContain(message);
+    expect(identityRequests).toEqual([]);
+    expect(requests).toEqual([]);
+  },
+);

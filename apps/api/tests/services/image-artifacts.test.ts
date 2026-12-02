@@ -38,12 +38,6 @@ test('anonymous image registration is refused before persistence', async () => {
   );
 });
 
-test('deployment credentials cannot register image sources', async () => {
-  await expect(
-    service().create({ ...input(), deploymentGrant: { expires_at: new Date() } }),
-  ).rejects.toBeInstanceOf(ForbiddenError);
-});
-
 test.each([
   'localhost:5000/app',
   '127.0.0.1/app',

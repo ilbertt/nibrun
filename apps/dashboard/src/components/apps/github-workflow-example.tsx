@@ -24,8 +24,10 @@ export function GitHubWorkflowExample({ workflow }: { workflow: GitHubWorkflow }
   if ('kind' in deployed.artifact) {
     return (
       <p className="text-muted-foreground text-sm">
-        Deploy this image through the CLI or dashboard. GitHub OIDC deployment currently supports
-        compiled binaries.
+        Set <code>id-token: write</code> in your trusted workflow and use a CLI release with OCI
+        deployment support over GitHub OIDC. Pass the digest-pinned image reference to{' '}
+        <code>nib run</code> with <code>--image</code>, <code>--program</code>,{' '}
+        <code>--working-directory</code> and <code>--github-trusted-oidc --app-id {appId}</code>.
       </p>
     );
   }

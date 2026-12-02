@@ -77,13 +77,6 @@ export const command = defineCommand('run [command]', {
   },
   beforeHandler: ({ context, options }) => {
     if (options[GITHUB_TRUSTED_OIDC_FLAG] === true) {
-      if (
-        options.image ||
-        options.program !== undefined ||
-        options['working-directory'] !== undefined
-      ) {
-        throw new UsageError('GitHub deployment credentials only support compiled binaries.');
-      }
       return;
     }
     if (options[DEPLOYMENT_APP_ID_FLAG] !== undefined) {
@@ -92,6 +85,8 @@ export const command = defineCommand('run [command]', {
     return requireSignedIn(context);
   },
   handler: async ({ params, options, context, print, rootOptions }) => {
+    const { binarySource, args } = parseCommandLine(params.command);
+    const registryImage = runImage({ reference: binarySource, options });
     if (options[GITHUB_TRUSTED_OIDC_FLAG] === true) {
       const { emit } = createOutput({
         output: GITHUB_OIDC_DEPLOYMENT_OUTPUT,
@@ -100,7 +95,8 @@ export const command = defineCommand('run [command]', {
       });
       emit(
         await deployWithGitHubOidc({
-          commandLine: params.command,
+          source: registryImage ?? binarySource,
+          args,
           options,
           apiUrl: context.apiUrl,
         }),
@@ -114,14 +110,13 @@ export const command = defineCommand('run [command]', {
       [DEPLOYMENT_APP_ID_FLAG]: _appId,
       detach,
       sha256,
-      image,
-      program,
-      'working-directory': workingDirectory,
+      image: _image,
+      program: _program,
+      'working-directory': _workingDirectory,
       [DATA_FOLDER_FLAG]: dataFolderPath,
       ...flags
     } = options;
     const access = accessFrom(options);
-    const { binarySource, args } = parseCommandLine(params.command);
     const { api } = context;
 
     const { interactive, ui, emit } = createOutput({
@@ -133,21 +128,7 @@ export const command = defineCommand('run [command]', {
     // Before anything is asked, so a path nobody can read costs one line rather than a
     // questionnaire whose answers are then thrown away. A url is not opened here at all: the api
     // is the end that fetches it, and it is the end that says whether it could.
-    if (!image && (program !== undefined || workingDirectory !== undefined)) {
-      throw new UsageError('--program and --working-directory require --image.');
-    }
-    if (image && (program === undefined || sha256 !== undefined)) {
-      throw new UsageError(
-        '--image requires --program and a digest in the image reference; omit --sha256.',
-      );
-    }
-    const binary = image
-      ? imageFromReference({
-          reference: binarySource,
-          program: program!,
-          workingDirectory: workingDirectory ?? '/app',
-        })
-      : await binaryFrom({ source: binarySource, sha256 });
+    const binary = registryImage ?? (await binaryFrom({ source: binarySource, sha256 }));
     const dataFolder = await initialDataFrom({ path: dataFolderPath, app: flags.app });
     ui.open('nib run');
     const app =
@@ -167,3 +148,29 @@ export const command = defineCommand('run [command]', {
     emit(await deploy({ ...resolved, access, api, ui, binary, args, detach }));
   },
 });
+
+function runImage({
+  reference,
+  options: { image, program, 'working-directory': workingDirectory, sha256 },
+}: {
+  reference: string;
+  options: {
+    image: boolean | undefined;
+    program: string | undefined;
+    'working-directory': string | undefined;
+    sha256: string | undefined;
+  };
+}) {
+  if (!image) {
+    if (program !== undefined || workingDirectory !== undefined) {
+      throw new UsageError('--program and --working-directory require --image.');
+    }
+    return undefined;
+  }
+  if (program === undefined || sha256 !== undefined) {
+    throw new UsageError(
+      '--image requires --program and a digest in the image reference; omit --sha256.',
+    );
+  }
+  return imageFromReference({ reference, program, workingDirectory: workingDirectory ?? '/app' });
+}

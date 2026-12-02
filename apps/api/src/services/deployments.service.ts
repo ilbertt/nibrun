@@ -137,7 +137,7 @@ export class DeploymentsService extends Service {
       OperationAttribution & { source: DeploymentSource; deploymentGrantId: DeploymentGrantId },
   ): Promise<PublicDeployment> {
     if ('rollbackOf' in input.source || input.source.initialDataFrom !== undefined) {
-      throw new ForbiddenError('Deployment credentials can only deploy a compiled binary.');
+      throw new ForbiddenError('Deployment credentials cannot roll back or import initial data.');
     }
     return await this.created(
       this.deploymentsRepo.insertWithDeploymentGrant({

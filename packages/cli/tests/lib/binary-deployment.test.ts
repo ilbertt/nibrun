@@ -1,6 +1,6 @@
 import { afterEach, expect, mock, test } from 'bun:test';
 import { OPERATION_CLIENT_HEADER } from '@repo/api-constants';
-import { deployBinary } from '#lib/binary-deployment.ts';
+import { deployBinary } from '#lib/artifact-deployment.ts';
 import { mockFetch } from '#tests/support/fetch.ts';
 
 const ORIGIN = 'https://nibrun.test';
