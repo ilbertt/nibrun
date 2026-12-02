@@ -1,8 +1,7 @@
-import { artifactProgram } from '@repo/app-ui';
 import { Skeleton } from '@repo/ui/components/skeleton';
 import { CopyableLine } from '@repo/ui/custom/copyable-line';
 import { useDeployedArtifact } from '#lib/hooks/use-deployed-artifact.ts';
-import { runCommand } from '#lib/run-command.ts';
+import { deployedRun } from '#lib/run-command.ts';
 import type { AppSummary } from '#queries/apps.ts';
 
 /**
@@ -21,26 +20,37 @@ export function AppRunCommand({ app }: { app: AppSummary }) {
     );
   }
 
+  const launch =
+    deployed.status === 'ready'
+      ? deployedRun({ artifact: deployed.artifact, args: deployed.args })
+      : undefined;
+
   return (
-    <div className="flex flex-col gap-2">
-      <span className="text-muted-foreground">Run command</span>
-      {deployed.status === 'loading' ? (
-        <Skeleton className="h-8 w-full rounded-lg" />
-      ) : (
-        <CopyableLine
-          value={runCommand({
-            binaryName: artifactProgram(deployed.artifact),
-            args: app.config.args,
-          })}
-          prompt={false}
-        />
+    <>
+      <div className="flex flex-col gap-2">
+        <span className="text-muted-foreground">Run command</span>
+        {launch === undefined ? (
+          <Skeleton className="h-8 w-full rounded-lg" />
+        ) : (
+          <CopyableLine value={launch.command} prompt={false} />
+        )}
+      </div>
+      {launch !== undefined && (
+        <div className="flex items-center justify-between gap-4">
+          <span className="text-muted-foreground">Working directory</span>
+          <code className="wrap-anywhere">{launch.workingDirectory}</code>
+        </div>
       )}
       {deployed.status === 'ready' && 'kind' in deployed.artifact && (
-        <span className="text-muted-foreground text-sm">
-          Working directory: <code>{deployed.artifact.workingDirectory}</code>
-        </span>
+        <div className="flex flex-col gap-2">
+          <span className="text-muted-foreground">OCI image</span>
+          <CopyableLine
+            value={`${deployed.artifact.repository}@sha256:${deployed.artifact.digest}`}
+            prompt={false}
+          />
+        </div>
       )}
-    </div>
+    </>
   );
 }
 

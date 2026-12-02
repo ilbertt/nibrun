@@ -14,7 +14,7 @@ export function githubWorkflowExample({
     workflow.environment === null
       ? ''
       : `    environment: ${JSON.stringify(workflow.environment)}\n`;
-  const binaryCommand = runCommand({ binaryName, args: [] });
+  const binaryCommand = runCommand({ program: `./${binaryName}`, args: [] });
   const command = `nib run ${shellWord(binaryCommand)} --github-trusted-oidc --app-id ${shellWord(appId)}`;
   return `name: Deploy to nibrun
 on: push
