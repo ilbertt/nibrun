@@ -21,14 +21,13 @@ import { Route as IndexRoute } from '#routes/(dashboard)/index.tsx';
 export function HandoffDeploy({ binary }: { binary: File | undefined }) {
   const run = useDeployRun();
   const link = useDeployLink();
-  const minimal = link.image === undefined && (link.minimal ?? false);
+  const minimal = link.minimal ?? false;
   const goToApp = useGoToDeployedApp();
   const session = useSession();
 
   return (
     <Card>
-      {/* A link that asks for less is answered by the drop target alone: it says what to do with
-          itself, and a heading above it would only say it again. */}
+      {/* The minimal source view supplies its own heading. */}
       {!minimal && (
         <CardHeader>
           <CardTitle className="text-xl">Deploy your app</CardTitle>

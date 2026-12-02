@@ -1,21 +1,17 @@
-import { namedByUrl } from '@repo/deploy-link';
 import { Field, FieldError } from '@repo/ui/components/field';
 import { BinaryDropTarget } from '@repo/ui/custom/binary-drop-target';
-import { FileTerminalIcon } from 'lucide-react';
+import { ContainerIcon, FileTerminalIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { BINARY_INPUT_ID } from '#components/deploy/binary-drop-zone.tsx';
-import { isImageSource } from '#lib/app-source.ts';
+import { appSourceName, isImageSource } from '#lib/app-source.ts';
 import { fetchedUrl, pickedFile } from '#lib/file-source.ts';
 import { type DeployFormState, validateBinary } from '#lib/hooks/use-deploy-form.ts';
 
 /**
- * The binary, asked for the way the landing page asks: a link carries everything else, so the one
- * thing left to do is the only thing on screen.
- *
- * Unless the link carried that too, in which case there is nothing left to do and nothing to ask
- * for — the binary is named rather than dropped, and the button below is the whole of it.
+ * The link carries the deployment settings, so the form can ask for a file or show the pinned
+ * source that is already supplied.
  */
-export function MinimalBinaryField({
+export function MinimalSourceField({
   form,
   appName,
 }: {
@@ -32,15 +28,15 @@ export function MinimalBinaryField({
     >
       {(field) => {
         const rejected = field.state.value !== undefined && field.state.meta.errors.length > 0;
-        const source = isImageSource(field.state.value) ? undefined : field.state.value;
-        const file = pickedFile(source);
-        const fetching = file === undefined ? fetchedUrl(source) : undefined;
+        const source = field.state.value;
+        const image = isImageSource(source);
+        const reference = image ? source.reference : fetchedUrl(source);
         return (
           <Field data-invalid={rejected || undefined}>
-            {fetching === undefined ? (
+            {reference === undefined ? (
               <BinaryDropTarget
                 inputId={BINARY_INPUT_ID}
-                binary={file}
+                binary={image ? undefined : pickedFile(source)}
                 title={invitation(appName)}
                 caption={undefined}
                 busy={false}
@@ -48,7 +44,7 @@ export function MinimalBinaryField({
                 onPick={field.handleChange}
               />
             ) : (
-              <FetchedFile url={fetching} />
+              <LinkedSource image={image} name={appSourceName(source)} reference={reference} />
             )}
             {rejected && <FieldError>{field.state.meta.errors[0]}</FieldError>}
           </Field>
@@ -58,16 +54,25 @@ export function MinimalBinaryField({
   );
 }
 
-/** What the link named, in the place a drop target would have been asking for it. */
-function FetchedFile({ url }: { url: string }) {
+function LinkedSource({
+  image,
+  name,
+  reference,
+}: {
+  image: boolean;
+  name: string | undefined;
+  reference: string;
+}) {
+  const Icon = image ? ContainerIcon : FileTerminalIcon;
+  const label = name ?? (image ? 'the image' : 'the binary');
   return (
     <div className="flex flex-col items-center gap-4 rounded-3xl border border-muted-foreground/25 bg-input/40 px-6 py-16 text-center sm:py-20">
-      <FileTerminalIcon className="size-8 text-muted-foreground" />
+      <Icon className="size-8 text-muted-foreground" />
       <span className="flex min-w-0 flex-col gap-1.5">
         <span className="font-medium text-lg sm:text-xl">
-          Deploy <span className="font-mono font-semibold">{namedByUrl(url) ?? 'the binary'}</span>
+          Deploy <span className="font-mono font-semibold">{label}</span>
         </span>
-        <span className="wrap-anywhere font-mono text-muted-foreground text-xs">{url}</span>
+        <span className="wrap-anywhere font-mono text-muted-foreground text-xs">{reference}</span>
       </span>
     </div>
   );
