@@ -1,6 +1,7 @@
 export const PRODUCT_NAME = 'nibrun';
 
 export const BASE_DOMAIN = 'nibrun.com';
+export const STATUS_PAGE_URL = `https://status.${BASE_DOMAIN}/status/nibrun`;
 
 export type Site = {
   url: string;
