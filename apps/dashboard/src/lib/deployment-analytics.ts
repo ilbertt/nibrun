@@ -1,15 +1,22 @@
 import type { AnalyticsEventData, DeploymentContext, trackEvent } from '@repo/analytics';
-import type { Deployed, DeployStep } from '@repo/app-operations';
-import { DEPLOY_PRESETS } from '@repo/deploy-link';
+import type { DeployableArtifact, Deployed, DeployStep } from '@repo/app-operations';
+import { DEPLOY_PRESETS, type DeployPreset } from '@repo/deploy-link';
 
-export function presetForBinary(binary: string | undefined): string | undefined {
-  if (binary === undefined) {
+export function presetForSource(source: string | undefined): string | undefined {
+  if (source === undefined) {
     return undefined;
   }
-  const matches = Object.entries(DEPLOY_PRESETS).filter(
-    ([, preset]) => preset.deployLink.binary === binary,
+  const matches = Object.entries<DeployPreset>(DEPLOY_PRESETS).filter(
+    ([, preset]) => (preset.deployLink.image ?? preset.deployLink.binary) === source,
   );
   return matches.length === 1 ? matches[0]?.[0] : undefined;
+}
+
+export function presetForArtifact(artifact: DeployableArtifact): string | undefined {
+  if ('kind' in artifact) {
+    return presetForSource(`${artifact.repository}@sha256:${artifact.digest}`);
+  }
+  return 'url' in artifact ? presetForSource(artifact.url) : undefined;
 }
 
 export class DeploymentAnalytics {

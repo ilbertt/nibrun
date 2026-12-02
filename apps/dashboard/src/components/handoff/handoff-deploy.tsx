@@ -27,8 +27,7 @@ export function HandoffDeploy({ binary }: { binary: File | undefined }) {
 
   return (
     <Card>
-      {/* A link that asks for less is answered by the drop target alone: it says what to do with
-          itself, and a heading above it would only say it again. */}
+      {/* The minimal source view supplies its own heading. */}
       {!minimal && (
         <CardHeader>
           <CardTitle className="text-xl">Deploy your app</CardTitle>

@@ -14,7 +14,7 @@ import {
 import { type UseMutationResult, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '#lib/api.ts';
 import { browserUpload } from '#lib/browser-upload.ts';
-import { DeploymentAnalytics, presetForBinary } from '#lib/deployment-analytics.ts';
+import { DeploymentAnalytics, presetForArtifact } from '#lib/deployment-analytics.ts';
 import { useAnonymousSignIn } from '#lib/hooks/use-anonymous-sign-in.ts';
 import { useSession } from '#lib/hooks/use-session.ts';
 import { useSessionIdentity } from '#lib/hooks/use-session-identity.ts';
@@ -140,10 +140,7 @@ function deploymentAnalytics({
         request.appId === undefined ? 'create' : carriesBinary(request) ? 'update' : 'retry',
       binary_delivery: binaryDelivery(request),
       has_initial_data: carriesInitialData(request),
-      preset_slug:
-        carriesBinary(request) && 'url' in request.binary
-          ? presetForBinary(request.binary.url)
-          : undefined,
+      preset_slug: carriesBinary(request) ? presetForArtifact(request.binary) : undefined,
     },
   });
 }

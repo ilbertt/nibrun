@@ -65,6 +65,23 @@ test('a url nibrun could not fetch a binary from prefills nothing', () => {
   expect(followed('?binary=https://releases.test/downloads/').binary).toBeUndefined();
 });
 
+test('a pinned OCI image and its startup paths survive a deploy link round trip', () => {
+  const image = `docker.io/library/busybox@sha256:${CHECKSUM}`;
+  const search = defaultStringifySearch({
+    image,
+    program: '/bin/busybox',
+    'working-directory': '/srv',
+    binary: BINARY_URL,
+  });
+  const suggestion = followed(rewritten(search));
+  expect(suggestion.image).toEqual({
+    reference: image,
+    program: '/bin/busybox',
+    workingDirectory: '/srv',
+  });
+  expect(suggestion.binary).toBeUndefined();
+});
+
 test('an initial-data URL that cannot name a fetchable archive prefills nothing', () => {
   expect(followed('?initial-data=http://releases.test/data.zip').initialData).toBeUndefined();
   expect(followed('?initial-data=https://releases.test/downloads/').initialData).toBeUndefined();
@@ -120,6 +137,7 @@ test('a link that asks for nothing suggests nothing', () => {
     name: undefined,
     binary: undefined,
     sha256: undefined,
+    image: undefined,
     initialData: undefined,
     port: undefined,
     args: undefined,

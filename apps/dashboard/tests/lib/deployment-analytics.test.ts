@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import type { AnalyticsEvent } from '@repo/analytics';
 import { DEPLOY_PRESETS } from '@repo/deploy-link';
-import { DeploymentAnalytics, presetForBinary } from '#lib/deployment-analytics.ts';
+import { DeploymentAnalytics, presetForSource } from '#lib/deployment-analytics.ts';
 import { SessionIdentity } from '#lib/session-identity.ts';
 
 test('a visitor can deploy anonymously and only a running result counts as success', () => {
@@ -74,7 +74,7 @@ test('failed initial data uploads retain their phase and each retry gets a new a
 });
 
 test('only known catalog binaries receive a preset label', () => {
-  expect(presetForBinary(DEPLOY_PRESETS.pocketbase.deployLink.binary)).toBe('pocketbase');
-  expect(presetForBinary('https://private.example/binary?token=secret')).toBeUndefined();
-  expect(presetForBinary(undefined)).toBeUndefined();
+  expect(presetForSource(DEPLOY_PRESETS.pocketbase.deployLink.binary)).toBe('pocketbase');
+  expect(presetForSource('https://private.example/binary?token=secret')).toBeUndefined();
+  expect(presetForSource(undefined)).toBeUndefined();
 });

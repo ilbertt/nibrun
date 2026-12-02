@@ -5,8 +5,8 @@ import { useStore } from '@tanstack/react-form';
 import { AdvancedConfiguration } from '#components/deploy/advanced-configuration.tsx';
 import { DeployBinaryField } from '#components/deploy/deploy-binary-field.tsx';
 import { asksForVariables, DeployConfiguration } from '#components/deploy/deploy-configuration.tsx';
-import { MinimalBinaryField } from '#components/deploy/minimal-binary-field.tsx';
-import { appSourceName, isImageSource } from '#lib/app-source.ts';
+import { MinimalSourceField } from '#components/deploy/minimal-source-field.tsx';
+import { appSourceName } from '#lib/app-source.ts';
 import { type DeployFormValues, useDeployForm } from '#lib/hooks/use-deploy-form.ts';
 import type { AppSummary } from '#queries/apps.ts';
 
@@ -34,8 +34,8 @@ export function DeployForm({
   const source = useStore(api.store, (state) => state.values.binary);
   const picked = source !== undefined;
   const appName = useStore(api.store, (state) => deployedName({ values: state.values, replacing }));
-  // One form either way, so the binary survives the way out of the stripped one.
-  const stripped = minimal && !asksForVariables(suggested) && !isImageSource(source);
+  // Both views share the same form values when the owner opens advanced configuration.
+  const stripped = minimal && !asksForVariables(suggested);
 
   return (
     <form
@@ -46,7 +46,7 @@ export function DeployForm({
       }}
     >
       {stripped ? (
-        <MinimalBinaryField form={form} appName={suggested?.name} />
+        <MinimalSourceField form={form} appName={suggested?.name} />
       ) : (
         <DeployBinaryField form={form} />
       )}

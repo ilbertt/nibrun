@@ -208,6 +208,19 @@ test('an unpinned runtime with commit initial data stays unpinned', async () => 
   ).toBeUndefined();
 });
 
+test('the binary release updater leaves OCI pins alone', async () => {
+  const preset: DeployPreset = {
+    ...DEPLOY_PRESETS.pocketbase,
+    deployLink: {
+      image: `docker.io/library/busybox@sha256:${'b'.repeat(SHA256_HEX_LENGTH)}`,
+      program: '/bin/busybox',
+    },
+  };
+  expect(
+    await findUpdate({ slug: 'image', preset, request: unexpectedReleaseRequest }),
+  ).toBeUndefined();
+});
+
 test('a seed release from another project is preserved during a binary update', async () => {
   const binaryPreset = DEPLOY_PRESETS.pocketbase;
   const initialData = ARCHIVE_PRESET.deployLink['initial-data'];

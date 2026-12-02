@@ -1,5 +1,5 @@
 import { type DeployableArtifact, imageFromReference } from '@repo/app-operations';
-import { refusedChecksum, refusedUrl } from '@repo/deploy-link';
+import { type DeploySuggestion, refusedChecksum, refusedUrl } from '@repo/deploy-link';
 import { type FileSource, fetchedFile, pickedFile, sourceName } from '#lib/file-source.ts';
 
 export type ImageSource = {
@@ -29,6 +29,24 @@ export function appSourceHasInput(source: AppSource | undefined): boolean {
     source.program !== empty.program ||
     source.workingDirectory !== empty.workingDirectory
   );
+}
+
+export function suggestedAppSource(
+  suggestion: DeploySuggestion | undefined,
+): AppSource | undefined {
+  if (suggestion?.image !== undefined) {
+    const defaults = emptyImageSource();
+    const { reference, program, workingDirectory } = suggestion.image;
+    return {
+      kind: defaults.kind,
+      reference,
+      program: program ?? defaults.program,
+      workingDirectory: workingDirectory ?? defaults.workingDirectory,
+    };
+  }
+  return suggestion?.binary === undefined
+    ? undefined
+    : { url: suggestion.binary, sha256: suggestion.sha256 };
 }
 
 export function appSourceName(source: AppSource | undefined): string | undefined {
