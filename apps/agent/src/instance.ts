@@ -1,3 +1,4 @@
+import { NIBRUNNER_APP_DIRECTORY, NIBRUNNER_EXECUTABLE_PATH } from '@repo/global-constants';
 import { type DesiredInstance, SecretStringSchema, type TenantEnvironment } from '@repo/protocol';
 import {
   interpolableRuntimeValue,
@@ -9,11 +10,7 @@ import { Value } from '@sinclair/typebox/value';
 import { localArtifactReference } from '#artifact.ts';
 import type { DesiredInstance as NibrunnerInstance } from '#desired.gen.ts';
 import { UnsupportedNibrunnerFeature } from '#failure.ts';
-import {
-  NIBRUNNER_APP_DIRECTORY,
-  NIBRUNNER_DATA_DIRECTORY,
-  NIBRUNNER_EXECUTABLE_PATH,
-} from '#paths.ts';
+import { NIBRUNNER_DATA_DIRECTORY } from '#paths.ts';
 
 function layersFor(artifact: DesiredInstance['artifact']): NibrunnerInstance['layers'] {
   return artifact.kind === 'oci'

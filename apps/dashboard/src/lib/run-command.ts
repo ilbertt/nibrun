@@ -1,3 +1,5 @@
+import { NIBRUNNER_APP_DIRECTORY, NIBRUNNER_EXECUTABLE_PATH } from '@repo/global-constants';
+
 // What a POSIX shell reads as one word as it stands. Anything else is wrapped in single quotes,
 // inside which every character is literal — so an argument holding a space, a quote or a `$` is
 // copied out as the one argument it is rather than as whatever a shell would make of it.
@@ -7,19 +9,26 @@ export function shellWord(word: string): string {
   return BARE_WORD.test(word) ? word : `'${word.replaceAll("'", "'\\''")}'`;
 }
 
-/**
- * How the app's binary would be started by hand: the name it was uploaded under, then the
- * arguments it is configured with.
- *
- * The guest execs it from a path of nibrun's own choosing, so this is not the command line any
- * host runs — it is the one an owner can paste beside the binary they still have.
- */
 export function runCommand({
-  binaryName,
+  program,
   args,
 }: {
-  binaryName: string;
+  program: string;
   args: readonly string[];
 }): string {
-  return [`./${binaryName}`, ...args].map(shellWord).join(' ');
+  return [program, ...args].map(shellWord).join(' ');
+}
+
+export function deployedRun({
+  artifact,
+  args,
+}: {
+  artifact: { originalFileName: string } | { program: string; workingDirectory: string };
+  args: readonly string[];
+}) {
+  const { program, workingDirectory } =
+    'program' in artifact
+      ? artifact
+      : { program: NIBRUNNER_EXECUTABLE_PATH, workingDirectory: NIBRUNNER_APP_DIRECTORY };
+  return { command: runCommand({ program, args }), workingDirectory };
 }

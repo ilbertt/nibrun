@@ -1,4 +1,4 @@
-import type { Artifact } from '@repo/api-client/models';
+import type { Artifact, TenantArguments } from '@repo/api-client/models';
 import { useQuery } from '@tanstack/react-query';
 import { useNewestDeployment } from '#lib/hooks/use-newest-deployment.ts';
 import { artifactQueryOptions } from '#queries/artifacts.ts';
@@ -11,7 +11,7 @@ import { artifactQueryOptions } from '#queries/artifacts.ts';
 export type DeployedArtifact =
   | { readonly status: 'loading' }
   | { readonly status: 'unknown' }
-  | { readonly status: 'ready'; readonly artifact: Artifact };
+  | { readonly status: 'ready'; readonly artifact: Artifact; readonly args: TenantArguments };
 
 const LOADING: DeployedArtifact = { status: 'loading' };
 const UNKNOWN: DeployedArtifact = { status: 'unknown' };
@@ -23,10 +23,11 @@ export function useDeployedArtifact(appId: string): DeployedArtifact {
   if (newest.isError || artifact.isError) {
     return UNKNOWN;
   }
-  return artifact.data === undefined
+  return newest.data === undefined || artifact.data === undefined
     ? LOADING
     : {
         status: 'ready',
         artifact: artifact.data,
+        args: newest.data.config.args,
       };
 }

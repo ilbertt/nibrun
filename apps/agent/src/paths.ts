@@ -1,3 +1,3 @@
-export const NIBRUNNER_APP_DIRECTORY = '/app';
+import { NIBRUNNER_APP_DIRECTORY } from '@repo/global-constants';
+
 export const NIBRUNNER_DATA_DIRECTORY = `${NIBRUNNER_APP_DIRECTORY}/data`;
-export const NIBRUNNER_EXECUTABLE_PATH = '/mnt/artifact/server';
