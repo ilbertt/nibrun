@@ -1,12 +1,12 @@
 /* Both web surfaces import this after the shared component stylesheet. */
 :root {
-  --background: #faf8f3;
-  --foreground: #24212b;
+  --background: #fffcf6;
+  --foreground: #211e3c;
   --card: #fffefa;
   --card-foreground: var(--foreground);
   --popover: #fffefa;
   --popover-foreground: var(--foreground);
-  --primary: #4936ba;
+  --primary: #4034cc;
   --primary-foreground: #fff;
   --muted: #f0ede7;
   --muted-foreground: #68616b;
@@ -14,10 +14,18 @@
   --secondary-foreground: #45367a;
   --accent: #ebe6f4;
   --accent-foreground: #332751;
-  --border: #d3cdd5;
+  --border: #dbd8df;
   --input: #faf8f4;
   --ring: #7960d0;
   --radius: 1.15rem;
+  --ink: #211e3c;
+  --marker: #ffe34e;
+  --on-marker: #242039;
+  --horizon:
+    radial-gradient(ellipse at 9% 105%, #ff8a46 0%, transparent 43%),
+    radial-gradient(ellipse at 63% 110%, #ff819f 0%, transparent 46%),
+    radial-gradient(ellipse at 93% 94%, #9575ff 0%, transparent 48%),
+    linear-gradient(168deg, #fff8f1 12%, #f9ecfa 38%, #b8c5ff 75%, #a88dff);
 }
 .dark {
   --background: #211e28;
@@ -37,6 +45,11 @@
   --border: #554f5d;
   --input: #302b34;
   --ring: #b19cf0;
+  --horizon:
+    radial-gradient(ellipse at 9% 115%, #aa523c 0%, transparent 44%),
+    radial-gradient(ellipse at 63% 120%, #ad4b83 0%, transparent 44%),
+    radial-gradient(ellipse at 95% 100%, #6750b5 0%, transparent 44%),
+    linear-gradient(168deg, #242038 15%, #32283e 45%, #4a4386);
 }
 .key-face {
   box-shadow: none;
@@ -50,7 +63,7 @@
   border-width: 1px;
 }
 [data-slot="button"] {
-  border-radius: 999px;
+  border-radius: 0.7rem;
 }
 :root {
   --surface-lilac: #eee8ff;
@@ -84,4 +97,48 @@
 [data-slot="textarea"] {
   background-color: var(--card);
   border-radius: 0.8rem;
+}
+
+[data-slot="button"].bg-primary {
+  background: var(--ink);
+  color: #fffaf6;
+  box-shadow: inset 0 0 0 1px #ffffff20;
+}
+[data-slot="button"].bg-primary:enabled:hover,
+a[data-slot="button"].bg-primary:hover {
+  background: #4332ba;
+}
+[data-slot="tabs-trigger"][data-active] {
+  font-weight: 650;
+}
+[data-slot="tabs-list"][data-variant="line"] [data-active]::after {
+  height: 3px;
+  border-radius: 4px;
+  background: var(--primary);
+}
+[data-slot="dialog-header"] {
+  margin: -1.5rem -1.5rem 0;
+  padding: 1.75rem 3.5rem 1.35rem 1.5rem;
+  border-radius: 1.15rem 1.15rem 0 0;
+  background-image: var(--horizon);
+}
+[data-slot="dialog-title"] {
+  font-size: 1.5rem;
+  font-weight: 650;
+  letter-spacing: -0.05em;
+}
+[data-slot="dialog-description"] {
+  color: var(--foreground);
+}
+[data-slot="dialog-content"] > [data-slot="dialog-close"] {
+  background: var(--card);
+  border-radius: 50%;
+}
+.brand-highlight {
+  color: var(--on-marker);
+  background: var(--marker);
+  font-style: normal;
+  padding-inline: 0.065em 0.12em;
+  border-radius: 0.14em 0.04em 0.14em 0.04em;
+  box-decoration-break: clone;
 }

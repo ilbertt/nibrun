@@ -12,7 +12,9 @@ import type { ReactNode } from 'react';
 export function WorkspaceHeading({ action }: { action: ReactNode }) {
   return (
     <header className="workspace-heading">
-      <h1>Your apps</h1>
+      <h1>
+        Your <span className="brand-highlight">apps</span>
+      </h1>
       {action}
     </header>
   );

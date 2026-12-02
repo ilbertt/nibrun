@@ -13,74 +13,107 @@
 .launch-header header {
   padding-block: 1.15rem;
 }
+
 .launch-intro {
-  max-width: 44rem;
-  margin-inline: auto;
-  padding: clamp(3rem, 7vw, 6.5rem) 1.25rem clamp(3rem, 6vw, 5rem);
+  width: min(80rem, calc(100% - 2rem));
+  margin: 0 auto 2.5rem;
+  padding: clamp(3rem, 6vw, 5.25rem) 1rem clamp(2.4rem, 5vw, 4.5rem);
+  border-radius: 1.8rem;
+  background: var(--horizon);
   text-align: center;
 }
 .launch-intro h1 {
-  font-size: clamp(3.2rem, 7.8vw, 6.35rem);
-  font-weight: 550;
-  letter-spacing: -0.08em;
-  line-height: 1;
-}
-.launch-intro h1 em {
-  color: var(--primary);
-  font:
-    italic 400 1em / 1 Georgia,
-    serif;
-  letter-spacing: -0.07em;
+  font-size: clamp(2.65rem, 6.2vw, 6rem);
+  font-weight: 650;
+  letter-spacing: -0.075em;
+  line-height: 1.15;
 }
 .launch-intro > p {
   max-width: 29rem;
-  margin: 1.1rem auto 1.8rem;
-  color: var(--muted-foreground);
-  font-size: clamp(1rem, 2vw, 1.15rem);
+  margin: 0.9rem auto 1.8rem;
+  font-size: clamp(1rem, 1.8vw, 1.12rem);
 }
-.launch-upload {
-  padding: 0.5rem;
-  border: 1px solid var(--border);
-  border-radius: 1.65rem;
+.launch-panel {
+  width: min(100%, 40rem);
+  margin: auto;
+  text-align: start;
   background: var(--card);
-  box-shadow: var(--surface-shadow);
+  border: 1px solid color-mix(in srgb, var(--foreground) 16%, transparent);
+  border-radius: 1.45rem;
+  box-shadow:
+    0 2px 3px #241d4212,
+    0 19px 42px -18px #3a24535c;
 }
-.launch-upload [data-dragging],
 .launch-upload :has(> input[type="file"]) {
-  border: 1px dashed color-mix(in srgb, var(--primary) 36%, transparent);
-  border-radius: 1.25rem;
-  background: linear-gradient(
-    115deg,
-    var(--surface-apricot),
-    var(--background) 48%,
-    var(--surface-lilac)
-  );
+  border: 0;
+  border-radius: 1.45rem 1.45rem 0 0;
+  background: transparent;
 }
-.launch-upload [data-dragging="true"],
-.launch-upload :has(> input[type="file"]):hover {
-  border-color: var(--primary);
+.launch-upload :has(> input[type="file"]):hover,
+.launch-upload [data-dragging="true"] {
+  background: var(--secondary);
 }
 .launch-upload [data-invalid="true"] {
-  border-color: var(--destructive);
+  outline: 1px solid var(--destructive);
 }
 .launch-upload label {
-  padding: 2rem 1rem;
-  gap: 0.75rem;
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  align-items: center;
+  text-align: start;
+  gap: 1rem;
+  padding: 2rem clamp(1rem, 3vw, 2rem);
 }
 .launch-upload label > svg {
-  box-sizing: content-box;
+  background: var(--marker);
+  color: var(--on-marker);
+  width: 3rem;
+  height: 3rem;
   padding: 0.75rem;
-  width: 1.45rem;
-  height: 1.45rem;
-  color: var(--primary);
-  border-radius: 1rem;
-  background: var(--card);
+  border-radius: 1rem 1rem 0.25rem 1rem;
+}
+.launch-upload label > span {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 1rem;
+}
+.launch-upload label > span > :first-child {
+  font-size: clamp(1.15rem, 2vw, 1.5rem);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.launch-upload label > span > :last-child {
+  padding: 0.4rem 0.8rem;
+  border-radius: 0.65rem;
+  background: var(--ink);
+  color: white;
+  font-weight: 500;
+  max-width: 100%;
 }
 .launch-actions {
   display: flex;
-  flex-wrap: wrap;
   align-items: start;
-  justify-content: center;
-  gap: 1rem;
-  margin-top: 1.25rem;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--border);
+  padding: 0.8rem clamp(0.75rem, 2vw, 1.5rem);
+}
+.launch-actions > a {
+  font-weight: 600;
+}
+@media (max-width: 640px) {
+  .launch-intro {
+    width: calc(100% - 1rem);
+    padding-inline: 0.75rem;
+    border-radius: 1.2rem;
+  }
+  .launch-upload label {
+    padding: 1.35rem 1rem;
+  }
+  .launch-actions {
+    gap: 0.4rem;
+  }
 }

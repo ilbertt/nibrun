@@ -6,7 +6,7 @@
   min-height: 100%;
 }
 .workspace-page {
-  padding: clamp(1rem, 4vw, 4rem);
+  padding: clamp(1rem, 3vw, 3rem);
 }
 .workspace-heading {
   display: flex;
@@ -14,12 +14,15 @@
   justify-content: space-between;
   gap: 1rem;
   flex-wrap: wrap;
-  margin-block: 1rem 2rem;
+  margin-block: 0.5rem 1rem;
+  padding: clamp(1.4rem, 4vw, 3.5rem) clamp(1.25rem, 3vw, 2.5rem);
+  border-radius: 1.4rem;
+  background: var(--horizon);
 }
 .workspace-heading h1 {
   font-size: clamp(2.4rem, 4.7vw, 4rem);
-  line-height: 1;
-  font-weight: 550;
+  line-height: 1.25;
+  font-weight: 650;
   letter-spacing: -0.075em;
 }
 .app-directory {
@@ -27,10 +30,10 @@
   gap: 0;
 }
 .app-directory th {
-  background: var(--muted);
-  font-size: 0.8rem;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.78rem;
   font-weight: 500;
-  color: var(--muted-foreground);
 }
 .app-directory :is(th, td) {
   padding-inline: clamp(0.65rem, 2vw, 1.65rem);
@@ -47,17 +50,19 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 2.8rem;
-  height: 2.8rem;
-  border-radius: 0.9rem;
-  color: var(--foreground);
-  background: var(--surface-apricot);
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 1.05rem 1.05rem 0.25rem 1.05rem;
+  color: var(--on-marker);
+  background: var(--marker);
 }
 .app-directory tr:nth-child(3n + 2) .app-icon-well {
-  background: var(--surface-lilac);
+  border-radius: 50%;
+  background: #c9b8ff;
 }
 .app-directory tr:nth-child(3n + 3) .app-icon-well {
-  background: var(--surface-lemon);
+  border-radius: 0.35rem 1.15rem 0.35rem 1.15rem;
+  background: #ffaa88;
 }
 .app-name {
   font-weight: 600;
@@ -114,4 +119,37 @@
   .app-address a {
     max-width: 100%;
   }
+}
+
+.workspace-heading [data-slot="badge"] {
+  background: var(--card);
+  color: var(--foreground);
+}
+.app-directory td:nth-child(2) [data-slot="badge"] {
+  min-height: 1.55rem;
+  padding-inline: 0.65rem;
+  font-weight: 600;
+}
+.app-directory tbody tr:focus-within,
+.app-directory tbody tr:hover {
+  background: color-mix(in srgb, var(--surface-lilac) 42%, var(--card));
+}
+.app-directory .app-icon-well [data-slot="avatar-fallback"] {
+  background: transparent;
+  color: var(--on-marker);
+}
+.app-directory td:nth-child(2) [data-variant="default"] {
+  background: #d8f6aa;
+  color: #253611;
+}
+.workspace-page [data-slot="empty"] {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 1.15rem;
+  box-shadow: var(--surface-shadow);
+}
+.workspace-page [data-slot="empty-icon"] {
+  background: var(--marker);
+  color: var(--on-marker);
+  border-radius: 0.9rem 0.9rem 0.25rem 0.9rem;
 }

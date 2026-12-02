@@ -35,7 +35,11 @@ function Preview() {
           items={samples.map((sample) => ({
             id: sample.hostname,
             icon: <sample.icon />,
-            status: <Badge variant="outline">{sample.status}</Badge>,
+            status: (
+              <Badge variant={sample.status === 'Running' ? 'default' : 'outline'}>
+                {sample.status}
+              </Badge>
+            ),
             address: <code>{sample.hostname}</code>,
             changed: 'Today, 10:42',
             name: (
@@ -49,7 +53,9 @@ function Preview() {
                     </DialogDescription>
                   </DialogHeader>
                   <code>{sample.hostname}</code>
-                  <Badge variant="outline">{sample.status}</Badge>
+                  <Badge variant={sample.status === 'Running' ? 'default' : 'outline'}>
+                    {sample.status}
+                  </Badge>
                 </DialogContent>
               </Dialog>
             ),

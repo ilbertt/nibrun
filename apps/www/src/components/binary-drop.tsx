@@ -11,8 +11,8 @@ export function BinaryDrop() {
       <BinaryDropTarget
         inputId={BINARY_INPUT_ID}
         binary={handoff.binary}
-        title="Drop your binary here"
-        caption={sending(handoff)}
+        title={handoff.sending ? 'Preparing deployment' : 'Drop your binary here'}
+        caption={sending(handoff) ?? handoff.binary?.name ?? 'Choose a file'}
         busy={handoff.sending}
         invalid={handoff.failure !== undefined}
         onPick={handoff.offer}

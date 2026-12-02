@@ -16,8 +16,8 @@ export function AppCard({ app }: { app: CatalogApp }) {
           </span>
           {app.isRecommended ? <RecommendedBadge iconOnly={true} /> : null}
         </span>
-        <span className="text-pretty text-muted-foreground text-sm">{app.subtitle}</span>
-        <span className="mt-auto pt-3 text-muted-foreground/70 text-xs">{app.category}</span>
+        <span className="mb-2 text-pretty text-muted-foreground text-sm">{app.subtitle}</span>
+        <span className="panel-category">{app.category}</span>
       </Link>
     </li>
   );
