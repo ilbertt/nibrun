@@ -217,7 +217,7 @@
     },
     "packages/cli": {
       "name": "@repo/cli",
-      "version": "2026.11.25-1",
+      "version": "2026.12.0",
       "dependencies": {
         "@clack/prompts": "1.7.0",
         "@parshjs/core": "^0.0.11",
