@@ -310,6 +310,15 @@ temporary token scoped to this app. Deployments reuse its saved startup argument
 created, without waiting for it to serve. If the trust rule requires a GitHub environment,
 set `jobs.deploy.environment` to match.
 
+With a CLI release that supports OCI deployments over GitHub OIDC, a workflow can also deploy
+a public Linux amd64 image. Set `IMAGE_REF` to its full `registry/repository@sha256:digest`
+reference and use the app ID, program path and working directory for your deployment.
+
+```sh
+nib run "$IMAGE_REF" --image --program /usr/local/bin/server --working-directory /app \
+  --github-trusted-oidc --app-id "$APP_ID"
+```
+
 ## Docker and OCI images
 
 Sign in with an owner account. Use a public Linux amd64 image from `docker.io`, `ghcr.io`,
@@ -351,7 +360,7 @@ nib run "docker.io/library/busybox@sha256:<digest> httpd -f -p 3000 -h /app/data
 
 Use `--app my-image-app` for later releases. Arguments follow the image reference inside the
 quoted positional. `--working-directory` defaults to `/app`; `--program` is required.
-GitHub deployment credentials currently support compiled binaries only.
+For CI deployments, follow [GitHub Actions](#github-actions).
 
 Keep application data under `/app/data`, which the Files and SQLite tools expose and initial
 data imports populate. Image exports preserve the entire writable filesystem under `data/`,

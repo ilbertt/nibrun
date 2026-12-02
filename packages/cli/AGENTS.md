@@ -84,7 +84,7 @@ the layout under `src/commands/` is the command tree.
   The request records the totals without resizing or charging.
 - `nib run <binary> --github-trusted-oidc --app-id <id>` deploys an existing app
   from GitHub Actions with `id-token: write`. It obtains temporary credentials in
-  memory and uses only the binary upload and deployment-creation endpoints. It
+  memory and uses only the artifact and deployment endpoints. It
   returns the app and deployment IDs, without changing app configuration or waiting
   for readiness. Both flags are hidden from public help.
 - `nib apps github-workflows show/set/remove` manages the app’s one trusted GitHub
@@ -100,7 +100,8 @@ the layout under `src/commands/` is the command tree.
 - `nib run "registry/repository@sha256:digest args" --image --program /absolute/path`
   uses a public Linux amd64 OCI image. `--working-directory` defaults to `/app`.
   Image startup paths belong to the artifact; arguments, port and environment use the existing
-  app configuration flow. GitHub deployment credentials remain limited to compiled binaries.
+  app configuration flow. In GitHub Actions, add `--github-trusted-oidc --app-id <id>`
+  and pass the image reference alone as the positional. The deployment uses the app's saved arguments.
 - A tenant binary and its arguments arrive as one quoted positional, split by
   `src/lib/command-line.ts`. parsh cannot tell a trailing `--verbose` meant for
   the tenant from one meant for us, so quoting is what says which — never add a

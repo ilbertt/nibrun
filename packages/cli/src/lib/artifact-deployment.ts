@@ -1,17 +1,21 @@
+import type { RegistryImage } from '@repo/app-operations';
 import { createCliApiClient } from '#lib/api.ts';
 import type { DeploymentCredentialsContract } from '#lib/deployment-credentials.ts';
 import { DeploymentError, deploymentApiRequest } from '#lib/deployment-error.ts';
 
-export type DeployBinaryInput = {
+type DeploymentTarget = {
   apiUrl: string;
   appId: string;
+  credentials: DeploymentCredentialsContract;
+};
+
+type DeployBinaryInput = DeploymentTarget & {
   filename: string;
   binary: Blob;
-  credentials: DeploymentCredentialsContract;
   maskSecret: (secret: string) => void;
 };
 
-async function client(input: DeployBinaryInput) {
+async function client(input: DeploymentTarget) {
   return createCliApiClient({
     baseUrl: input.apiUrl,
     headers: { authorization: `Bearer ${await input.credentials.accessToken()}` },
@@ -65,11 +69,34 @@ export async function deployBinary(input: DeployBinaryInput): Promise<string> {
   if (!completed) {
     throw new DeploymentError('The API did not confirm the completed upload.');
   }
-  const deploymentApi = await client(input);
+  return createDeployment({ target: input, artifactId: completed.id });
+}
+
+export async function deployImage(
+  input: DeploymentTarget & { image: RegistryImage },
+): Promise<string> {
+  const api = await client(input);
+  const artifact = await deploymentApiRequest({
+    response: api.api.apps({ appId: input.appId }).artifacts.post({ image: input.image }),
+    operation: 'register the OCI image',
+    rejectionHint: undefined,
+  });
+  if (!('kind' in artifact) || artifact.kind !== 'oci') {
+    throw new DeploymentError('The API did not return a registered image artifact.');
+  }
+  return createDeployment({ target: input, artifactId: artifact.id });
+}
+
+async function createDeployment({
+  target,
+  artifactId,
+}: {
+  target: DeploymentTarget;
+  artifactId: string;
+}): Promise<string> {
+  const deploymentApi = await client(target);
   const deployment = await deploymentApiRequest({
-    response: deploymentApi.api
-      .apps({ appId: input.appId })
-      .deployments.post({ artifactId: completed.id }),
+    response: deploymentApi.api.apps({ appId: target.appId }).deployments.post({ artifactId }),
     operation: 'create the deployment',
     rejectionHint: undefined,
   });
@@ -80,7 +107,7 @@ async function cancelUpload({
   input,
   artifactId,
 }: {
-  input: DeployBinaryInput;
+  input: DeploymentTarget;
   artifactId: string;
 }): Promise<void> {
   try {

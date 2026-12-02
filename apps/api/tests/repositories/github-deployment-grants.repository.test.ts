@@ -16,6 +16,7 @@ import { OperationClient } from '#lib/operation-client.ts';
 import { AppsRepository } from '#repositories/apps.repository.ts';
 import { DeploymentsRepository } from '#repositories/deployments.repository.ts';
 import { GitHubDeploymentGrantsRepository } from '#repositories/github-deployment-grants.repository.ts';
+import { ImageArtifactsRepository } from '#repositories/image-artifacts.repository.ts';
 import { TrustedWorkflowsRepository } from '#repositories/trusted-workflows.repository.ts';
 import { GitHubDeploymentGrantsService } from '#services/github-deployment-grants.service.ts';
 import { CLOUDFLARE_ACCESS } from '#tests/support/cloudflare-access.ts';
@@ -28,6 +29,7 @@ import {
   signToken,
 } from '#tests/support/github-actions-oidc.ts';
 import { githubGrantProvenance } from '#tests/support/github-deployment-grants.ts';
+import { ociImage } from '#tests/support/oci-image.ts';
 import { trustedWorkflow } from '#tests/support/trusted-workflows.ts';
 
 const DATABASE_START_TIMEOUT_MS = 180_000;
@@ -326,24 +328,44 @@ async function deploymentInput(appId: AppId) {
   };
 }
 
-test('deployment provenance survives grant expiry and workflow revocation', async () => {
+test.each(['binary', 'oci'])('%s provenance survives revocation and expiry', async (kind) => {
   const appId = await configuredApp();
   const issued = await grant({ appId });
   const repository = new DeploymentsRepository(withTypes<Queries>(sql));
-  const deployed = await repository.insertWithDeploymentGrant({
-    ...(await deploymentInput(appId)),
+  const artifact =
+    kind === 'oci'
+      ? await new ImageArtifactsRepository(withTypes<Queries>(sql)).insert({
+          appId,
+          ownerId: OWNER_ID,
+          image: ociImage(),
+        })
+      : { id: (await deploymentInput(appId)).artifactId };
+  if (artifact === null) {
+    throw new Error('The deployment artifact must exist.');
+  }
+  const input = {
+    client: OperationClient.Cli,
+    appId,
+    ownerId: OWNER_ID,
+    artifactId: artifact.id,
     deploymentGrantId: issued.id,
-  });
+  };
+  const deployed = await repository.insertWithDeploymentGrant(input);
   if (deployed.outcome !== 'created') {
     throw new Error('The GitHub deployment must be created.');
   }
   expect(deployed.row.initiated_by).toBe(DeploymentInitiator.Owner);
-  const authorized = await service().authenticate({ appId, ownerId: OWNER_ID, grantId: issued.id });
+  const authorized = await service().authenticate({
+    appId,
+    ownerId: OWNER_ID,
+    grantId: issued.id,
+  });
   await workflowsRepository().remove({
     appId,
     ownerId: OWNER_ID,
     workflowId: authorized.workflow_id,
   });
+  expect(await repository.insertWithDeploymentGrant(input)).toEqual({ outcome: 'no-grant' });
   await sql.unsafe(
     "UPDATE nibrun.github_deployment_grants SET expires_at = now() - interval '1 second' WHERE id = $1 AND owner_id = $2",
     [issued.id, OWNER_ID],

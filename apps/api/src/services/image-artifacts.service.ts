@@ -35,16 +35,16 @@ export class ImageArtifactsService extends Service {
   }
 
   async create({
+    appId,
+    ownerId,
     image,
     isAnonymous,
-    deploymentGrant,
-    ...owned
   }: OwnedApp & {
     image: OciImage;
     isAnonymous: boolean;
     deploymentGrant: ArtifactUploadGrant | null;
   }): Promise<ImageArtifact> {
-    if (isAnonymous || deploymentGrant !== null) {
+    if (isAnonymous) {
       throw new ForbiddenError('Sign in to deploy an OCI image.');
     }
     if (!PUBLIC_REGISTRIES.has(image.repository.split('/')[0] ?? '')) {
@@ -52,7 +52,7 @@ export class ImageArtifactsService extends Service {
         `Supported public image registries: ${[...PUBLIC_REGISTRIES].join(', ')}.`,
       );
     }
-    const row = await this.imagesRepo.insert({ ...owned, image });
+    const row = await this.imagesRepo.insert({ appId, ownerId, image });
     if (row === null) {
       throw new NotFoundError('App not found.');
     }
