@@ -1,4 +1,4 @@
-import { ByteSizeSchema, FilenameSchema, Sha256DigestSchema } from '@repo/protocol';
+import { ByteSizeSchema, FilenameSchema, OciImageSchema, Sha256DigestSchema } from '@repo/protocol';
 import { t } from 'elysia';
 import { ArtifactSchema } from '#lib/api/artifact.ts';
 import { ArtifactIdSchema } from '#lib/api/identifiers.ts';
@@ -10,16 +10,20 @@ import { remoteUrlSchema } from '#lib/remote-url.ts';
 //
 // The size is answered before anything is signed, and then signed into the url: the store holds
 // the upload to exactly it.
-const UploadedBinarySchema = t.Object({
-  filename: {
-    ...FilenameSchema,
-    description: 'Name of the local binary being uploaded, retained as its filename in an export.',
+const UploadedBinarySchema = t.Object(
+  {
+    filename: {
+      ...FilenameSchema,
+      description:
+        'Name of the local binary being uploaded, retained as its filename in an export.',
+    },
+    sizeBytes: {
+      ...ByteSizeSchema,
+      description: 'Size of the local binary in bytes, used to sign the upload request.',
+    },
   },
-  sizeBytes: {
-    ...ByteSizeSchema,
-    description: 'Size of the local binary in bytes, used to sign the upload request.',
-  },
-});
+  { additionalProperties: false },
+);
 
 // Bytes the caller does not hold: no name and no size, because the api is the one fetching and so
 // the one that finds out how large the binary is and what the file at the end of the url is called.
@@ -28,20 +32,27 @@ const UploadedBinarySchema = t.Object({
 // end will take their word about — as an expectation to hold the download to rather than as a fact
 // about it. Over the file the url serves, which for an archive is the archive: that is what a
 // release publishes a checksum for, and the only form one is ever written down in.
-const FetchedBinarySchema = t.Object({
-  url: remoteUrlSchema(
-    'Direct download link for a hosted binary or release archive. nibrun fetches the file from this location.',
-  ),
-  sha256: t.Optional({
-    ...Sha256DigestSchema,
-    description:
-      'Expected SHA-256 checksum of the downloaded file. For an archive, use the checksum of the archive itself.',
-  }),
-});
+const FetchedBinarySchema = t.Object(
+  {
+    url: remoteUrlSchema(
+      'Direct download link for a hosted binary or release archive. nibrun fetches the file from this location.',
+    ),
+    sha256: t.Optional({
+      ...Sha256DigestSchema,
+      description:
+        'Expected SHA-256 checksum of the downloaded file. For an archive, use the checksum of the archive itself.',
+    }),
+  },
+  { additionalProperties: false },
+);
 
 // Where the binary is, however that is answered. One request either way: what differs is who ends
 // up moving the bytes, which is not a different thing to have asked for.
-export const CreateArtifactBodySchema = t.Union([UploadedBinarySchema, FetchedBinarySchema]);
+export const CreateArtifactBodySchema = t.Union([
+  UploadedBinarySchema,
+  FetchedBinarySchema,
+  t.Object({ image: OciImageSchema }, { additionalProperties: false }),
+]);
 
 const StagedUploadSchema = t.Object({
   artifactId: {
