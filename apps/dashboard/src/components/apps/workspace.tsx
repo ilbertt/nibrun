@@ -51,7 +51,10 @@ export function Workspace({ items }: { items: readonly WorkspaceItem[] }) {
                 </div>
               </TableCell>
               <TableCell>{item.status}</TableCell>
-              <TableCell className="text-muted-foreground tabular-nums">{item.changed}</TableCell>
+              <TableCell className="text-muted-foreground tabular-nums">
+                <span className="hidden max-[640px]:inline">Updated </span>
+                {item.changed}
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>
