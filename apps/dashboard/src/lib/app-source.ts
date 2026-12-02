@@ -19,6 +19,18 @@ export function emptyImageSource(): ImageSource {
   return { kind: 'image', reference: '', program: '', workingDirectory: '/app' };
 }
 
+export function appSourceHasInput(source: AppSource | undefined): boolean {
+  if (!isImageSource(source)) {
+    return source !== undefined;
+  }
+  const empty = emptyImageSource();
+  return (
+    source.reference !== empty.reference ||
+    source.program !== empty.program ||
+    source.workingDirectory !== empty.workingDirectory
+  );
+}
+
 export function appSourceName(source: AppSource | undefined): string | undefined {
   return isImageSource(source)
     ? source.reference.split('@')[0]?.split('/').at(-1) || undefined

@@ -1,6 +1,7 @@
 import { Field, FieldError, FieldLabel } from '@repo/ui/components/field';
 import { BINARY_INPUT_ID } from '#components/deploy/binary-drop-zone.tsx';
 import { BinarySourcePicker } from '#components/deploy/binary-source-picker.tsx';
+import { appSourceHasInput } from '#lib/app-source.ts';
 import {
   type DeployFormState,
   validateBinary,
@@ -21,7 +22,7 @@ export function DeployBinaryField({ form }: { form: DeployFormState }) {
       listeners={binaryListeners}
     >
       {(field) => {
-        const rejected = field.state.value !== undefined && field.state.meta.errors.length > 0;
+        const rejected = appSourceHasInput(field.state.value) && field.state.meta.errors.length > 0;
         return (
           <Field data-invalid={rejected || undefined}>
             <FieldLabel htmlFor={BINARY_INPUT_ID}>App source</FieldLabel>
