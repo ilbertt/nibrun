@@ -5,6 +5,7 @@ import { type HostId, Sha256DigestSchema } from '@repo/protocol';
 import { Value } from '@sinclair/typebox/value';
 import type { SQL } from 'bun';
 import type { Queries } from '#db/queries.gen.ts';
+import { ArtifactIdSchema } from '#lib/api/identifiers.ts';
 import { appAccess } from '#lib/app-access.ts';
 import { OperationClient } from '#lib/operation-client.ts';
 import { sealSecret } from '#lib/tenant-secrets.ts';
@@ -12,9 +13,11 @@ import { AgentRepository } from '#repositories/agent.repository.ts';
 import { AppsRepository } from '#repositories/apps.repository.ts';
 import { DeploymentHostsRepository } from '#repositories/deployment-hosts.repository.ts';
 import { DeploymentsRepository } from '#repositories/deployments.repository.ts';
+import { ExportsRepository } from '#repositories/exports.repository.ts';
 import { startTestDatabase, stopTestDatabase } from '#tests/support/database.ts';
 import { createDeployedApp } from '#tests/support/deployed-app.ts';
 import { registerHost, TEST_HOST_ID } from '#tests/support/hosts.ts';
+import { ociImage } from '#tests/support/oci-image.ts';
 import { TEST_SECRETS_KEY } from '#tests/support/secrets.ts';
 
 const DATABASE_START_TIMEOUT_MS = 180_000;
@@ -101,6 +104,36 @@ test('a standby host receives no apps, volumes or exports', async () => {
     checkpoints: [],
     exports: [],
   });
+});
+
+test('a stored OCI image reaches its assigned host as the deployed artifact', async () => {
+  const hostId = await registerHost({ sql, originId: 'image-host' });
+  const app = await createDeployedApp({ sql, name: 'image-app', hostId });
+  const image = ociImage();
+  const [artifact] = await sql.unsafe(
+    `INSERT INTO nibrun.artifacts (app_id, digest, oci_image_repository, oci_image_program, oci_image_working_directory)
+     VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+    [app.appId, image.digest, image.repository, image.program, image.workingDirectory],
+  );
+  const typed = withTypes<Queries>(sql);
+  const deployed = await new DeploymentsRepository(typed).insert({
+    ...app,
+    client: OperationClient.Cli,
+    artifactId: Value.Parse(ArtifactIdSchema, artifact?.id),
+    initialDataFrom: null,
+    onlyOne: false,
+  });
+  expect(deployed.outcome).toBe('created');
+  await expect(
+    new ExportsRepository(typed).request({
+      ...app,
+      expiresAt: new Date(Date.now() + DATABASE_START_TIMEOUT_MS),
+    }),
+  ).rejects.toThrow('Exports are not available for OCI image deployments yet.');
+
+  const desired = await repository().desiredState({ hostId, retainedDeploymentsPerApp: 2 });
+  expect(desired.instances[0]?.artifact).toEqual(image);
+  expect(desired.exports).toEqual([]);
 });
 
 test('health reports leave the serialized desired state unchanged', async function stableDesiredState() {
