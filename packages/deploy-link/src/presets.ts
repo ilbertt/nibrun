@@ -4,6 +4,7 @@ import boopPage from '../content/boop.md?raw';
 import calnodePage from '../content/calnode.md?raw';
 import contextUsePage from '../content/context-use.md?raw';
 import drizzleGatewayPage from '../content/drizzle-gateway.md?raw';
+import excalidrawPage from '../content/excalidraw.md?raw';
 import filebrowserPage from '../content/filebrowser.md?raw';
 import fliptPage from '../content/flipt.md?raw';
 import fusionPage from '../content/fusion.md?raw';
@@ -60,6 +61,27 @@ export type DeployPreset = {
   markdownContent: string;
   deployLink: DeployLink;
 };
+
+const EXCALIDRAW_IMAGE_DIGEST = '4542f30bea392b833822d0e7db4fa2220e6706ca962c082add2665159fa91758';
+const EXCALIDRAW_PORT = 8080;
+const SHORT_DIGEST_LENGTH = 12;
+
+const EXCALIDRAW_NGINX_CONFIG = [
+  'worker_processes 1;',
+  'error_log stderr;',
+  'pid /tmp/nginx.pid;',
+  'events {}',
+  'http {',
+  'include /etc/nginx/mime.types;',
+  'access_log off;',
+  'client_body_temp_path /tmp/client_temp;',
+  'proxy_temp_path /tmp/proxy_temp;',
+  'fastcgi_temp_path /tmp/fastcgi_temp;',
+  'uwsgi_temp_path /tmp/uwsgi_temp;',
+  'scgi_temp_path /tmp/scgi_temp;',
+  `server { listen ${EXCALIDRAW_PORT}; root /usr/share/nginx/html; location / { try_files $uri $uri/ /index.html; } }`,
+  '}',
+].join(' ');
 
 export const DEPLOY_PRESETS = {
   pocketbase: {
@@ -474,6 +496,28 @@ export const DEPLOY_PRESETS = {
         `UPTIME_KUMA_PORT=${interpolableRuntimeValue(RUNTIME_VALUES.HTTP_PORT.name)}`,
         `DATA_DIR=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}`,
       ],
+      minimal: true,
+    },
+  },
+  excalidraw: {
+    isRecommended: false,
+    projectUrl: 'https://github.com/excalidraw/excalidraw',
+    version: `sha256:${EXCALIDRAW_IMAGE_DIGEST.slice(0, SHORT_DIGEST_LENGTH)}`,
+    markdownContent: excalidrawPage,
+    title: 'Excalidraw',
+    subtitle: 'Sketch whiteboards, flowcharts, and wireframes with a hand-drawn look.',
+    category: DeployCategory.Productivity,
+    deployLink: {
+      name: 'excalidraw',
+      image: `docker.io/excalidraw/excalidraw@sha256:${EXCALIDRAW_IMAGE_DIGEST}`,
+      program: '/bin/busybox',
+      'working-directory': '/',
+      arg: [
+        'sh',
+        '-ec',
+        `printf '%s\\n' '${EXCALIDRAW_NGINX_CONFIG}' >/tmp/nginx.conf && exec /usr/sbin/nginx -e stderr -c /tmp/nginx.conf -g 'daemon off;'`,
+      ],
+      port: EXCALIDRAW_PORT,
       minimal: true,
     },
   },
