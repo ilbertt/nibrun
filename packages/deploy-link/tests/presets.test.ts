@@ -16,12 +16,12 @@ test('every preset is named and says what it is', () => {
 // Why the link is a field rather than the rest of the preset: whatever is handed to the deploy
 // screen is stringified whole into its URL, and a preset carries prose a link does not.
 test('a deploy url carries the link and nothing written beside it', () => {
-  for (const slug of SLUGS) {
-    const written = defaultStringifySearch(DEPLOY_PRESETS[slug].deployLink);
+  for (const preset of Object.values<DeployPreset>(DEPLOY_PRESETS)) {
+    const written = defaultStringifySearch(preset.deployLink);
 
     expect(written).not.toContain('subtitle');
     expect(written).not.toContain('category');
-    expect(written).toContain('binary');
+    expect(written).toContain(preset.deployLink.image === undefined ? 'binary=' : 'image=');
   }
 });
 

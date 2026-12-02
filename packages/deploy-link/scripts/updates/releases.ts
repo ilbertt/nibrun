@@ -37,6 +37,9 @@ type UpdateOptions = {
 
 export async function findUpdate(options: UpdateOptions): Promise<PresetUpdate | undefined> {
   const { preset, slug } = options;
+  if (preset.deployLink.image !== undefined) {
+    return undefined;
+  }
   if (!preset.deployLink.binary) {
     throw new Error(`No binary URL for ${slug}`);
   }

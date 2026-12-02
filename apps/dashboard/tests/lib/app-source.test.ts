@@ -4,8 +4,16 @@ import {
   appSourceRefusal,
   deployableAppSource,
   emptyImageSource,
+  suggestedAppSource,
 } from '#lib/app-source.ts';
 import { IMAGE_DIGEST, imageSource } from '#tests/support/image-source.ts';
+
+test('a suggested image becomes the editable deploy source with the default working directory', () => {
+  const { reference, program } = imageSource();
+  expect(
+    suggestedAppSource({ image: { reference, program, workingDirectory: undefined } }),
+  ).toEqual(imageSource());
+});
 
 test('a complete image source becomes an OCI artifact rather than an uploaded file', () => {
   expect(appSourceRefusal(imageSource())).toBeUndefined();

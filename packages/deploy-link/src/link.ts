@@ -37,15 +37,22 @@ export type DeployLink = Written & {
   name?: string | undefined;
   binary?: string | undefined;
   sha256?: string | undefined;
+  image?: string | undefined;
+  program?: string | undefined;
+  'working-directory'?: string | undefined;
   'initial-data'?: string | undefined;
   minimal?: boolean | undefined;
 };
 
 export function deployLink(search: Record<string, unknown>): DeployLink {
+  const image = asText(search.image);
   return {
     name: asText(search.name),
-    binary: asFileUrl(search.binary),
-    sha256: asChecksum(search.sha256),
+    binary: image === undefined ? asFileUrl(search.binary) : undefined,
+    sha256: image === undefined ? asChecksum(search.sha256) : undefined,
+    image,
+    program: image === undefined ? undefined : asText(search.program),
+    'working-directory': image === undefined ? undefined : asText(search['working-directory']),
     'initial-data': asFileUrl(search['initial-data']),
     minimal: asFlag(search.minimal),
     ...written(search),
@@ -98,6 +105,13 @@ export type DeploySuggestion = { [K in keyof typeof CONFIGURED]?: Meant[K] } & {
   // What the url should serve, for the api to hold what it fetches to. Never shown: there is
   // nothing to decide about it, and the owner is not the one who wrote it down.
   sha256?: string | undefined;
+  image?:
+    | {
+        reference: string;
+        program: string | undefined;
+        workingDirectory: string | undefined;
+      }
+    | undefined;
   initialData?: DeployLink['initial-data'];
 };
 
@@ -105,8 +119,16 @@ export type DeploySuggestion = { [K in keyof typeof CONFIGURED]?: Meant[K] } & {
 export function deploySuggestion(link: DeployLink): DeploySuggestion {
   return {
     name: link.name,
-    binary: link.binary,
-    sha256: link.sha256,
+    binary: link.image === undefined ? link.binary : undefined,
+    sha256: link.image === undefined ? link.sha256 : undefined,
+    image:
+      link.image === undefined
+        ? undefined
+        : {
+            reference: link.image,
+            program: link.program,
+            workingDirectory: link['working-directory'],
+          },
     initialData: link['initial-data'],
     port: link.port,
     args: link.arg,

@@ -21,7 +21,7 @@ import { Route as IndexRoute } from '#routes/(dashboard)/index.tsx';
 export function HandoffDeploy({ binary }: { binary: File | undefined }) {
   const run = useDeployRun();
   const link = useDeployLink();
-  const minimal = link.minimal ?? false;
+  const minimal = link.image === undefined && (link.minimal ?? false);
   const goToApp = useGoToDeployedApp();
   const session = useSession();
 

@@ -1,7 +1,7 @@
 import { trackEvent } from '@repo/analytics';
 import type { DeploySuggestion } from '@repo/deploy-link';
 import { useEffect, useRef } from 'react';
-import { presetForBinary } from '#lib/deployment-analytics.ts';
+import { presetForSource } from '#lib/deployment-analytics.ts';
 import { useSessionIdentity } from '#lib/hooks/use-session-identity.ts';
 
 export function useDeployFormAnalytics({
@@ -13,6 +13,7 @@ export function useDeployFormAnalytics({
 }): void {
   const identity = useSessionIdentity();
   const recorded = useRef(false);
+  const source = suggested?.image?.reference ?? suggested?.binary;
   useEffect(() => {
     if (!recorded.current) {
       recorded.current = true;
@@ -21,9 +22,9 @@ export function useDeployFormAnalytics({
         data: {
           identity_state: identity,
           operation: appId === undefined ? 'create' : 'update',
-          preset_slug: presetForBinary(suggested?.binary),
+          preset_slug: presetForSource(source),
         },
       });
     }
-  }, [identity, appId, suggested?.binary]);
+  }, [identity, appId, source]);
 }

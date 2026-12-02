@@ -7,14 +7,16 @@ import {
   parseEnvironmentPatch,
   refusedArchiveBody,
 } from '@repo/app-operations';
-import { type DeploySuggestion, namedByUrl, refusedChecksum, refusedUrl } from '@repo/deploy-link';
+import { type DeploySuggestion, refusedChecksum, refusedUrl } from '@repo/deploy-link';
 import { type ReactFormExtendedApi, useForm } from '@tanstack/react-form';
 import { type AccessFields, parseAccess } from '#lib/app-access-form.ts';
 import {
   type AppSource,
+  appSourceName,
   appSourceRefusal,
   deployableAppSource,
   isImageSource,
+  suggestedAppSource,
 } from '#lib/app-source.ts';
 import {
   askedVariables,
@@ -232,17 +234,13 @@ function suggestedValues({
   binary: File | undefined;
   suggested: DeploySuggestion | undefined;
 }): DeployFormValues {
+  const source = suggestedAppSource(suggested);
   return {
     ...UNTOUCHED,
-    // A binary handed over from the landing page is one somebody dropped, which outranks a url a
-    // link they followed happened to name.
-    binary:
-      binary ??
-      (suggested?.binary === undefined
-        ? undefined
-        : { url: suggested.binary, sha256: suggested.sha256 }),
+    // A binary dropped on the landing page takes precedence over a source from the link.
+    binary: binary ?? source,
     initialData: sourceFromUrl(suggested?.initialData ?? ''),
-    name: suggested?.name ?? namedByUrl(suggested?.binary ?? '') ?? UNTOUCHED.name,
+    name: suggested?.name ?? appSourceName(source) ?? UNTOUCHED.name,
     port: suggested?.port === undefined ? undefined : String(suggested.port),
     args: suggested?.args?.join('\n'),
     environment: suggested?.environment && askedVariables(suggested.environment),
