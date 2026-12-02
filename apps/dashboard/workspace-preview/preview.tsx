@@ -9,7 +9,7 @@ import {
   DialogTrigger,
 } from '@repo/ui/components/dialog';
 import { BrandMark } from '@repo/ui/custom/brand-mark';
-import { ArrowLeft, ArrowUpRight, Bookmark, NotebookPen, Paperclip } from 'lucide-react';
+import { ArrowLeft, Bookmark, NotebookPen, Paperclip } from 'lucide-react';
 import { createRoot } from 'react-dom/client';
 import { Workspace, WorkspaceHeading } from '../src/components/apps/workspace.tsx';
 import '../src/styles.css';
@@ -34,16 +34,13 @@ function Preview() {
         <Workspace
           items={samples.map((sample) => ({
             id: sample.hostname,
-            name: sample.name,
             icon: <sample.icon />,
             status: <Badge variant="outline">{sample.status}</Badge>,
             address: <code>{sample.hostname}</code>,
             changed: 'Today, 10:42',
-            manage: (
+            name: (
               <Dialog>
-                <DialogTrigger render={<Button />}>
-                  Inspect app <ArrowUpRight />
-                </DialogTrigger>
+                <DialogTrigger render={<button type="button" />}>{sample.name}</DialogTrigger>
                 <DialogContent>
                   <DialogHeader>
                     <DialogTitle>{sample.name}</DialogTitle>

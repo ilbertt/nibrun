@@ -1,14 +1,18 @@
-import { Button } from '@repo/ui/components/button';
 import { Card } from '@repo/ui/components/card';
-import { AppWindow, Clock3, Globe2, MousePointer2 } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@repo/ui/components/table';
+import type { ReactNode } from 'react';
 
 export function WorkspaceHeading({ action }: { action: ReactNode }) {
   return (
     <header className="workspace-heading">
-      <h1 className="canvas-heading">
-        Your <em>workspace.</em>
-      </h1>
+      <h1>Your apps</h1>
       {action}
     </header>
   );
@@ -16,60 +20,42 @@ export function WorkspaceHeading({ action }: { action: ReactNode }) {
 
 type WorkspaceItem = {
   id: string;
-  name: string;
+  name: ReactNode;
   icon: ReactNode;
   status: ReactNode;
   address: ReactNode;
   changed: string;
-  manage: ReactNode;
 };
 
 export function Workspace({ items }: { items: readonly WorkspaceItem[] }) {
-  const [picked, setPicked] = useState<string>();
-  const current = items.find((item) => item.id === picked) ?? items[0];
-  if (!current) {
-    return null;
-  }
   return (
-    <section className="workspace-board canvas-surface">
-      <div className="workspace-switcher">
-        <h2>
-          <AppWindow size={16} />
-          Your apps <span>{items.length}</span>
-        </h2>
-        <div className="workspace-options">
+    <Card className="app-directory">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>App</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead>Last change</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {items.map((item) => (
-            <Button
-              key={item.id}
-              variant="ghost"
-              aria-pressed={item.id === current.id}
-              onClick={() => setPicked(item.id)}
-            >
-              {item.icon}
-              <span className="truncate">{item.name}</span>
-            </Button>
+            <TableRow key={item.id}>
+              <TableCell>
+                <div className="app-identity">
+                  <span className="app-icon-well">{item.icon}</span>
+                  <div className="min-w-0">
+                    <div className="app-name">{item.name}</div>
+                    <div className="app-address">{item.address}</div>
+                  </div>
+                </div>
+              </TableCell>
+              <TableCell>{item.status}</TableCell>
+              <TableCell className="text-muted-foreground tabular-nums">{item.changed}</TableCell>
+            </TableRow>
           ))}
-        </div>
-      </div>
-      <div className="workspace-selection" aria-live="polite">
-        <span className="workspace-flag">
-          <MousePointer2 size={12} /> Selected app
-        </span>
-        <Card className="workspace-note">
-          <div>{current.status}</div>
-          <h3>{current.name}</h3>
-          <div className="workspace-url">
-            <Globe2 size={16} />
-            {current.address}
-          </div>
-          <div className="workspace-note-footer">
-            {current.manage}
-            <span>
-              <Clock3 size={13} /> Updated {current.changed}
-            </span>
-          </div>
-        </Card>
-      </div>
-    </section>
+        </TableBody>
+      </Table>
+    </Card>
   );
 }

@@ -6,9 +6,9 @@ import { ArrowRight } from 'lucide-react';
 
 export function TryItOut() {
   return (
-    <section className="flex w-full flex-wrap items-center justify-between gap-6 py-10">
+    <div className="launch-actions">
       <Button variant="ghost" render={<Link to="/apps" search={{ category: undefined }} />}>
-        Explore the app library <ArrowRight />
+        Browse the app library <ArrowRight />
       </Button>
       <div>
         <AgentPrompt
@@ -20,6 +20,6 @@ export function TryItOut() {
           }
         />
       </div>
-    </section>
+    </div>
   );
 }
