@@ -3,7 +3,11 @@
   "extends": ["//"],
   "tasks": {
     "build": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/sqlite-explorer/**"]
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/brand/canvas.css",
+        "$TURBO_ROOT$/packages/sqlite-explorer/**"
+      ]
     }
   }
 }

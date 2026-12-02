@@ -1,6 +1,168 @@
 @import "@repo/ui/globals.css";
+@import "../../../brand/canvas.css";
 @import "@repo/sqlite-explorer/styles.css";
 
 #app {
   min-height: 100%;
+}
+
+.workspace-page {
+  padding: clamp(1.25rem, 3.5vw, 3.5rem);
+}
+.workspace-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.2rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-block: 1.5rem 2rem;
+}
+.workspace-heading h1 {
+  font-size: clamp(3rem, 6.2vw, 6rem);
+}
+.workspace-heading em {
+  color: var(--primary);
+}
+.workspace-board {
+  display: grid;
+  grid-template-columns: minmax(10rem, 0.65fr) minmax(0, 1.35fr);
+  gap: clamp(2rem, 7vw, 7rem);
+  align-items: center;
+  padding: clamp(2rem, 5vw, 5rem);
+  min-height: 24rem;
+  border: 1px solid var(--border);
+  border-radius: 1.6rem;
+}
+.workspace-switcher {
+  min-width: 0;
+  align-self: start;
+}
+.workspace-switcher h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 1.3rem;
+  font-weight: 550;
+}
+.workspace-switcher :where(h2) span {
+  font: 0.7rem var(--font-mono);
+  color: var(--muted-foreground);
+}
+.workspace-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.workspace-options button {
+  width: 100%;
+  min-width: 0;
+  justify-content: start;
+  height: auto;
+  min-height: 2.5rem;
+  border-radius: 0.65rem;
+}
+.workspace-options button[aria-pressed="true"] {
+  background: var(--card);
+  box-shadow: 0 2px 9px #30234014;
+}
+.workspace-selection {
+  position: relative;
+  min-width: 0;
+  outline: 1px solid var(--primary);
+  outline-offset: 5px;
+}
+.workspace-selection::after {
+  content: "";
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--primary);
+  background: var(--background);
+  bottom: -9px;
+  right: -9px;
+}
+.workspace-flag {
+  position: absolute;
+  top: -1.85rem;
+  left: -6px;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.3rem 0.3rem 0 0;
+  font: 0.68rem / 1.5 var(--font-mono);
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+.workspace-note {
+  background: var(--card);
+  padding: clamp(1rem, 3vw, 2.25rem);
+  border: 0;
+  border-radius: 0.3rem;
+  gap: 1.35rem;
+  box-shadow: 0 18px 40px -26px #49325777;
+}
+.workspace-note h3 {
+  font:
+    italic 400 clamp(2.4rem, 4vw, 4.4rem) / 1 Georgia,
+    serif;
+  letter-spacing: -0.06em;
+  overflow-wrap: anywhere;
+}
+.workspace-url,
+.workspace-note-footer,
+.workspace-note-footer span {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.workspace-url {
+  min-width: 0;
+  font-size: 0.8rem;
+}
+.workspace-url > svg {
+  flex: none;
+}
+.workspace-note-footer {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+}
+.workspace-note-footer span {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+.workspace-empty {
+  display: block;
+}
+.workspace-empty [data-slot="empty"] {
+  background: var(--card);
+  max-width: 32rem;
+  margin: auto;
+  border: 0;
+  box-shadow: 0 18px 45px -26px #49325755;
+}
+.workspace-detail {
+  border-radius: 1rem;
+  margin-top: 0.5rem;
+}
+.workspace-detail [data-slot="card"] {
+  box-shadow: 0 8px 26px -20px #593e6050;
+}
+@media (max-width: 760px) {
+  .workspace-board {
+    grid-template-columns: 1fr;
+    gap: 3.5rem;
+    padding: 1.5rem;
+  }
+  .workspace-options {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .workspace-options button {
+    width: auto;
+    max-width: 100%;
+  }
 }

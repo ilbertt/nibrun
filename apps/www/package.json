@@ -12,7 +12,7 @@
     "test": "bun test",
     "cf:typegen": "wrangler types",
     "cf:deploy": "bun run build && wrangler deploy",
-    "cf:deploy:preview": "bun run build && wrangler preview",
+    "cf:deploy:preview": "bun run build && bun run --cwd ../dashboard build:workspace-preview && wrangler preview",
     "check:types": "bun run cf:typegen && bun run --bun tsc"
   },
   "dependencies": {

@@ -1,5 +1,189 @@
 @import "@repo/ui/globals.css";
+@import "../../../../brand/canvas.css";
 
 @source not "../../../dashboard";
 @source not "../../../api";
 @source not "../../../../packages/sqlite-explorer";
+
+.launch-header {
+  max-width: 100rem;
+  margin-inline: auto;
+  padding: 0 clamp(1rem, 4vw, 4rem);
+}
+.launch-header header {
+  padding-block: 1rem;
+}
+.launch-board {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  border-block: 1px solid var(--border);
+}
+.launch-layout {
+  position: relative;
+  max-width: 82rem;
+  min-height: min(47rem, 85svh);
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.28fr) minmax(0, 0.9fr);
+  align-items: center;
+  gap: clamp(4rem, 10vw, 10rem);
+  padding: clamp(4rem, 8vw, 8rem) clamp(2rem, 6vw, 6rem);
+}
+.launch-start h1 {
+  font-size: clamp(3.8rem, 7.2vw, 7rem);
+}
+.launch-start h1 em {
+  color: var(--primary);
+}
+.launch-intro {
+  max-width: 26rem;
+  margin: 1.15rem 0 1.7rem;
+  font-size: 1.05rem;
+}
+.launch-composer {
+  padding: 0.65rem;
+  background: var(--card);
+  border: 1px solid color-mix(in srgb, var(--foreground) 19%, transparent);
+  border-radius: 1.4rem;
+  box-shadow: 0 12px 40px -20px #42304d55;
+}
+.launch-composer:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.launch-composer textarea {
+  background: transparent;
+  padding: 0.65rem;
+  border: 0;
+  box-shadow: none;
+  outline: none;
+  font-size: 1.1rem;
+}
+.launch-composer-actions,
+.launch-suggestions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.launch-composer-actions {
+  justify-content: space-between;
+}
+.launch-suggestions {
+  flex-wrap: wrap;
+  margin-top: 0.9rem;
+}
+.launch-suggestions button {
+  background: color-mix(in srgb, var(--card) 74%, transparent);
+}
+.launch-match {
+  position: relative;
+  padding-block: 2rem;
+}
+.launch-selection {
+  position: relative;
+  outline: 1px solid var(--primary);
+  outline-offset: 5px;
+  transform: rotate(2deg);
+}
+.launch-selection::before,
+.launch-selection::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  width: 8px;
+  height: 8px;
+  background: var(--background);
+  border: 1px solid var(--primary);
+}
+.launch-selection::before {
+  top: -9px;
+  left: -9px;
+}
+.launch-selection::after {
+  bottom: -9px;
+  right: -9px;
+}
+.launch-selection-label {
+  position: absolute;
+  top: -2.1rem;
+  left: -6px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  padding: 0.16rem 0.5rem;
+  border-radius: 0.3rem 0.3rem 0 0;
+  font: 500 0.72rem / 1.5 var(--font-mono);
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.launch-connector {
+  position: absolute;
+  left: -26%;
+  top: 45%;
+  width: 24%;
+  color: var(--primary);
+}
+.launch-connector svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.canvas-result {
+  gap: 1.05rem;
+  padding: clamp(1.4rem, 3vw, 3rem);
+  background: #f9f0c4;
+  color: var(--canvas-ink);
+  border: 0;
+  border-radius: 0.2rem;
+  box-shadow: 0 20px 34px -19px #51462f70;
+}
+.canvas-result::before {
+  content: "";
+  position: absolute;
+  width: 28%;
+  height: 1.75rem;
+  background: #fff8dfb8;
+  top: -0.85rem;
+  left: 38%;
+  transform: rotate(-5deg);
+}
+.canvas-result-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font: 0.75rem var(--font-mono);
+}
+.canvas-result h2 {
+  font:
+    italic 400 clamp(2.6rem, 4.2vw, 4.5rem) / 1 Georgia,
+    serif;
+  letter-spacing: -0.06em;
+  overflow-wrap: anywhere;
+}
+.canvas-result p {
+  line-height: 1.55;
+}
+.canvas-result [data-slot="button"]:not(.key-face) {
+  color: var(--canvas-ink);
+}
+.canvas-result [data-slot="button"]:not(.key-face):hover {
+  background: #fff7d8;
+}
+.launch-sections > section:first-child {
+  padding-block: 3rem;
+}
+@media (max-width: 760px) {
+  .launch-layout {
+    grid-template-columns: 1fr;
+    gap: 2.4rem;
+    padding: 3rem max(1.3rem, 6vw) 2rem;
+  }
+  .launch-match {
+    width: min(92%, 28rem);
+    margin-inline: auto;
+  }
+  .launch-connector {
+    display: none;
+  }
+}

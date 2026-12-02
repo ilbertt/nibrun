@@ -1,0 +1,86 @@
+/* Both web surfaces import this after the shared component stylesheet. */
+:root {
+  --background: #faf8f3;
+  --foreground: #24212b;
+  --card: #fffefa;
+  --card-foreground: var(--foreground);
+  --popover: #fffefa;
+  --popover-foreground: var(--foreground);
+  --primary: #4936ba;
+  --primary-foreground: #fff;
+  --muted: #f0ede7;
+  --muted-foreground: #68616b;
+  --secondary: #ece7fc;
+  --secondary-foreground: #45367a;
+  --accent: #ebe6f4;
+  --accent-foreground: #332751;
+  --border: #d3cdd5;
+  --input: #faf8f4;
+  --ring: #7960d0;
+  --radius: 1.15rem;
+  --canvas-dot: #aaa1ac55;
+  --canvas-violet: #dbd3fa;
+  --canvas-peach: #ffe0bb;
+  --canvas-rose: #ffd3cd;
+  --canvas-ink: #27232d;
+}
+.dark {
+  --background: #211e28;
+  --foreground: #f5f0e9;
+  --card: #2c2933;
+  --card-foreground: var(--foreground);
+  --popover: #302c35;
+  --popover-foreground: var(--foreground);
+  --primary: #c1b2ff;
+  --primary-foreground: #251d3e;
+  --muted: #36313a;
+  --muted-foreground: #c0b9c3;
+  --secondary: #423953;
+  --secondary-foreground: #e3d8fb;
+  --accent: #443b53;
+  --accent-foreground: #f3edff;
+  --border: #554f5d;
+  --input: #302b34;
+  --ring: #b19cf0;
+  --canvas-dot: #a298ad40;
+  --canvas-violet: #524266;
+  --canvas-rose: #63434e;
+  --canvas-peach: #705440;
+}
+.key-face {
+  box-shadow: none;
+}
+.key-face:active:not(:disabled) {
+  translate: none;
+}
+[data-slot="card"],
+.panel-face {
+  background-image: none;
+  border-width: 1px;
+}
+[data-slot="button"] {
+  border-radius: 999px;
+}
+.canvas-surface {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(circle, var(--canvas-dot) 0.7px, transparent 1px),
+    radial-gradient(ellipse at 86% 45%, var(--canvas-violet), transparent 49%),
+    radial-gradient(ellipse at 67% 86%, var(--canvas-rose), transparent 43%),
+    radial-gradient(ellipse at 31% 83%, var(--canvas-peach), transparent 52%);
+  background-size:
+    19px 19px,
+    auto,
+    auto,
+    auto;
+}
+.canvas-heading {
+  font-weight: 500;
+  letter-spacing: -0.075em;
+  line-height: 0.98;
+}
+.canvas-heading em {
+  font-family: Georgia, ui-serif, serif;
+  font-weight: 400;
+  letter-spacing: -0.075em;
+}

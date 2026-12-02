@@ -12,7 +12,7 @@ export function AppTitle() {
 
   return (
     <div className="flex min-w-0 items-center gap-1">
-      <h1 className="truncate font-medium text-base">{app.data?.name ?? appId}</h1>
+      <h1 className="truncate font-medium text-3xl tracking-tight">{app.data?.name ?? appId}</h1>
       {renameable && app.data !== undefined && <RenameAppDialog name={app.data.name} />}
     </div>
   );

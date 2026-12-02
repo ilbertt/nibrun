@@ -8,7 +8,7 @@ import { Route as IndexRoute } from '#routes/(dashboard)/index.tsx';
 
 export function SiteHeader() {
   return (
-    <header className="flex h-12 shrink-0 items-center border-b">
+    <header className="flex h-16 shrink-0 items-center border-border/50 border-b bg-card">
       <div className="mx-auto flex w-full max-w-7xl items-center gap-3 px-4 md:px-6">
         <Link to={IndexRoute.to}>
           <BrandMark />
