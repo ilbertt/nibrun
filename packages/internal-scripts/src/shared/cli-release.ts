@@ -29,24 +29,19 @@ export async function readCliCliff(options: CliCliffOptions): Promise<string> {
   return String(stdout);
 }
 
-/**
- * The version the next release carries, as CalVer `YYYY.M.D-N` with no leading zeros —
- * `2026.8.19-1`. Dates rather than semver because most of what reaches the CLI reaches it as a
- * side effect of work aimed elsewhere, and asking whether that was a feature or a fix has no
- * answer worth the argument.
- *
- * The `-N` is a same-day counter and is on every release, the day's first included. It cannot be
- * dropped for the first: semver ranks a version carrying a pre-release tag *below* the same
- * version without one, so a bare `2026.8.19` would sort above every re-cut that day.
- */
-export async function nextCliVersion(): Promise<string> {
-  const now = new Date();
-  const today = `${now.getUTCFullYear()}.${now.getUTCMonth() + 1}.${now.getUTCDate()}`;
-
-  const tags = (await $`git tag --list`.cwd(repoRoot).text()).split('\n').filter(Boolean);
-  const cutToday = tags.filter((tag) => tag.startsWith(`${CLI_TAG_PREFIX}${today}-`)).length;
-
-  return `${today}-${cutToday + 1}`;
+export function nextCliVersion({ date, tags }: { date: Date; tags: string[] }): string {
+  const month = `${date.getUTCFullYear()}.${date.getUTCMonth() + 1}`;
+  const prefix = `${CLI_TAG_PREFIX}${month}.`;
+  let nextBuild = 0;
+  for (const tag of tags) {
+    if (tag.startsWith(prefix)) {
+      const build = tag.slice(prefix.length);
+      if (/^(0|[1-9]\d*)$/.test(build)) {
+        nextBuild = Math.max(nextBuild, Number(build) + 1);
+      }
+    }
+  }
+  return `${month}.${nextBuild}`;
 }
 
 /**

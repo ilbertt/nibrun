@@ -1,4 +1,5 @@
 import * as core from '@actions/core';
+import { $ } from 'bun';
 import {
   CLI_TAG_PREFIX,
   cliChangelog,
@@ -8,6 +9,7 @@ import {
   runCliCliff,
   writeCliVersion,
 } from '#shared/cli-release.ts';
+import { repoRoot } from '#shared/paths.ts';
 
 if (!(await hasUnreleasedChanges())) {
   core.setFailed(
@@ -16,7 +18,8 @@ if (!(await hasUnreleasedChanges())) {
   process.exit(1);
 }
 
-const nextVersion = await nextCliVersion();
+const tags = (await $`git tag --list`.cwd(repoRoot).text()).split('\n');
+const nextVersion = nextCliVersion({ date: new Date(), tags });
 const nextTag = `${CLI_TAG_PREFIX}${nextVersion}`;
 
 await writeCliVersion(nextVersion);

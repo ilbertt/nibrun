@@ -14,8 +14,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
-          # git-cliff reads the version off the tags and the changelog off the commits between
-          # them, so a shallow clone would compute both from nothing.
+          # Release numbering needs the CLI tags and git-cliff needs the commits between them.
           fetch-depth: 0
 
       - uses: ./.github/actions/prepare
