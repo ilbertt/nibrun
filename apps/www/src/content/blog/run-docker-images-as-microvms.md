@@ -8,6 +8,8 @@ You can now deploy a public Linux amd64 Docker image to nibrun. We added Uptime 
 catalog this way. Its maintainers already ship Node, the server code and its dependencies in
 one image. We use that image as published and run the server in its own Firecracker microVM.
 
+![nibrunner flattens Docker image layers into an ext4 filesystem for a Firecracker microVM.](/blog/docker-images-as-microvms.webp)
+
 ## What nibrunner does with the image
 
 A Docker image describes a filesystem as a series of changes. One layer might install a
@@ -49,8 +51,6 @@ top-level `Digest` from the output, including the `sha256:` prefix.
 3. Set **HTTP port** to the port your server listens on and add any **Environment variables**
    it needs. The server must listen on `0.0.0.0`, and its data directory must be writable by
    UID 65534. Click **Deploy**, then open the app's HTTPS URL.
-
-![The dashboard's Container image form filled in for Uptime Kuma, with its Docker Hub image pinned by digest, program set to /usr/local/bin/node and working directory set to /app.](/blog/container-image-form.png)
 
 ## Starting Uptime Kuma
 
