@@ -3,3 +3,29 @@
 @source not "../../../dashboard";
 @source not "../../../api";
 @source not "../../../../packages/sqlite-explorer";
+
+body:has(.homepage) {
+  --background: #faf4ec;
+  --foreground: #181714;
+  --card: #f5ecdf;
+  --card-foreground: var(--foreground);
+  --primary: var(--foreground);
+  --primary-foreground: var(--background);
+  --accent: #8bd400;
+  --accent-foreground: #172000;
+  --border: #bfb3a4;
+  --muted: #eee6da;
+  --muted-foreground: #625c53;
+  --radius: 1.15rem;
+  --ring: #526521;
+}
+
+.dark body:has(.homepage) {
+  --background: #1b1a17;
+  --foreground: #f9f2e7;
+  --card: #302d26;
+  --border: #625d50;
+  --muted: #2b2924;
+  --muted-foreground: #c4bcb0;
+  --ring: #b4e863;
+}
