@@ -56,6 +56,29 @@ test('the Uptime Kuma preset prefills the pinned image and startup settings', ()
   });
 });
 
+test('the Excalidraw preset keeps its nginx setup as one shell argument', () => {
+  const parsed = deployLink(
+    defaultParseSearch(defaultStringifySearch(DEPLOY_PRESETS.excalidraw.deployLink)),
+  );
+  const suggested = deploySuggestion(parsed);
+  expect(parsed.minimal).toBe(true);
+  expect(suggested).toMatchObject({
+    name: 'excalidraw',
+    image: {
+      reference: expect.stringMatching(/^docker\.io\/excalidraw\/excalidraw@sha256:[a-f0-9]{64}$/),
+      program: '/bin/busybox',
+      workingDirectory: '/',
+    },
+    port: 8080,
+  });
+  expect(suggested.args).toEqual([
+    'sh',
+    '-ec',
+    expect.stringContaining('try_files $uri $uri/ /index.html;'),
+  ]);
+  expect(suggested.args?.[2]).not.toMatch(/[\r\n]/);
+});
+
 // A member nothing is in is one a catalog would render as a filter that returns an empty page.
 test('every category has something in it', () => {
   for (const category of Object.values(DeployCategory)) {
