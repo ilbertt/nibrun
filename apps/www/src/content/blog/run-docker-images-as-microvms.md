@@ -25,14 +25,34 @@ filesystem read-only above its Debian base, with the app's writable volume on to
 then starts the program you configured. Docker itself plays no part in booting the VM or
 running the process.
 
-## Starting Uptime Kuma
+## Deploy your own Docker image
 
-To deploy your own image, choose **Container image** on the deploy screen and enter the
-full registry reference pinned to a SHA-256 digest. Set the working directory, HTTP port
-and environment variables your app needs. nibrun also asks for the program and arguments
-you'd normally get from `ENTRYPOINT` and `CMD`. If your image uses an entrypoint script for
-setup, include it in the command. The process runs as UID 65534, so check that this user
-can write to the app's data directory.
+If you're starting from a Dockerfile, build for `linux/amd64` and push to a public
+repository you control. Replace `your-account/my-app` with your Docker Hub repository
+and run this from the directory containing your Dockerfile.
+
+```sh
+image=docker.io/your-account/my-app
+docker buildx build --platform linux/amd64 --tag "$image:v1" --push .
+docker buildx imagetools inspect "$image:v1"
+```
+
+If the image is already public, just run the inspect command against its tag. Copy the
+top-level `Digest` from the output, including the `sha256:` prefix.
+
+1. Open the [deploy form](https://nibrun.com/deploy) and choose **Container image**.
+   In **Image reference**, enter the repository followed by `@` and the digest you copied,
+   for example `docker.io/your-account/my-app@sha256:…`.
+2. Set **Program** to the absolute path of the executable or entrypoint script. Put its
+   arguments under **Arguments**, one per line. Set **Working directory** to the directory
+   the program expects. These fields take the place of the image's `ENTRYPOINT`, `CMD` and `WORKDIR`.
+3. Set **HTTP port** to the port your server listens on and add any **Environment variables**
+   it needs. The server must listen on `0.0.0.0`, and its data directory must be writable by
+   UID 65534. Click **Deploy**, then open the app's HTTPS URL.
+
+![The dashboard's Container image form filled in for Uptime Kuma, with its Docker Hub image pinned by digest, program set to /usr/local/bin/node and working directory set to /app.](/blog/container-image-form.png)
+
+## Starting Uptime Kuma
 
 Our Uptime Kuma preset uses the upstream slim rootless image and runs this command from `/app`.
 
