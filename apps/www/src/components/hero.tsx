@@ -1,4 +1,4 @@
-import { MCP_PATH, WWW_SITE, WWW_TAGLINE } from '@repo/global-constants';
+import { MCP_PATH, WWW_TAGLINE } from '@repo/global-constants';
 import { Button } from '@repo/ui/components/button';
 import {
   ClaudeMark,
@@ -78,7 +78,6 @@ export function Hero() {
           Keep building in <ProviderName provider={pair.next} />
         </span>
       </p>
-      <p className="max-w-md text-pretty text-muted-foreground">{WWW_SITE.description}</p>
       <Button size="lg" render={<a href={`${DASHBOARD_ORIGIN}${MCP_PATH}`} />}>
         Connect your AI
       </Button>
