@@ -35,6 +35,7 @@ export function nibrunnerDesiredState({
   desired: HostDesiredState;
   revision: string;
 }): NibrunnerDesiredState {
+  const customerVolumes = desired.volumes.filter((volume) => volume.storage !== undefined);
   const nextExportId = desired.exports
     .filter((item) => item.desiredState === 'present')
     .map((item) => item.exportId)
@@ -46,7 +47,15 @@ export function nibrunnerDesiredState({
     instances: desired.instances.map(nibrunnerInstance),
     checkpoints: desired.checkpoints,
     exports: desired.exports
-      .filter((item) => item.desiredState === 'absent' || item.exportId === nextExportId)
+      .filter(function shouldSendExport(item) {
+        if (item.desiredState === 'present') {
+          return item.exportId === nextExportId;
+        }
+        // Nibrunner forgets omitted exports and refuses any export entry for a customer volume.
+        return !customerVolumes.some(
+          (volume) => volume.appId === item.appId || volume.volumeId === item.volumeId,
+        );
+      })
       .map(
         ({
           artifact: _artifact,
