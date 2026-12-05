@@ -1,6 +1,6 @@
 import { Button } from '@repo/ui/components/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/components/popover';
-import { ClaudeMark, CodexMark, CursorMark } from '@repo/ui/custom/agent-marks';
+import { ClaudeMark, CursorMark, OpenAIMark } from '@repo/ui/custom/agent-marks';
 import { AgentPromptPreview } from '@repo/ui/custom/agent-prompt-preview';
 import { useClipboardCopy } from '@repo/ui/hooks/use-clipboard-copy';
 import { ChevronDownIcon } from 'lucide-react';
@@ -67,7 +67,7 @@ export function AgentPromptButton({
               className={`flex items-center text-muted-foreground transition-colors group-hover/button:text-foreground ${compact ? 'gap-1 [&_svg]:size-3' : 'gap-1.5'}`}
             >
               <ClaudeMark />
-              <CodexMark />
+              <OpenAIMark />
               <CursorMark />
             </span>
           </Button>
