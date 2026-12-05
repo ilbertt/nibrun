@@ -23,7 +23,7 @@ function site(fields: Omit<Site, 'ogImage'>): Site {
   };
 }
 
-export const WWW_TAGLINE = 'Bring your AI, keep your own apps.';
+export const WWW_TAGLINE = 'Bring your AI, keep your own apps';
 
 export const WWW_SITE = site({
   url: `https://${BASE_DOMAIN}`,

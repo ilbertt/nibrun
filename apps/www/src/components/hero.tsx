@@ -35,7 +35,7 @@ function ProviderName({ provider }: { provider: (typeof PROVIDERS)[number] }) {
         className="provider-name inline-flex items-center gap-[0.3em] [&>svg]:size-[1.1em]"
       >
         <provider.Mark />
-        {provider.name}.
+        {provider.name}
       </span>
     </span>
   );
@@ -66,11 +66,11 @@ export function Hero() {
   }, []);
 
   return (
-    <div className="flex flex-col items-center gap-4 text-center">
+    <div className="flex w-full flex-col items-center gap-4 text-center">
       <h1 className="text-balance font-semibold text-4xl tracking-tight sm:text-5xl">
         {WWW_TAGLINE}
       </h1>
-      <p className="flex flex-col items-center text-lg text-muted-foreground">
+      <p className="flex w-full max-w-72 flex-col text-left text-lg text-muted-foreground">
         <span className="whitespace-nowrap">
           Start in <ProviderName provider={pair.start} />
         </span>
