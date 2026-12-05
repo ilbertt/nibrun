@@ -27,15 +27,31 @@ function providerPair(turn: number) {
   return { start: PROVIDERS[start]!, next: PROVIDERS[(start + offset) % PROVIDERS.length]! };
 }
 
-function ProviderName({ provider }: { provider: (typeof PROVIDERS)[number] }) {
+const OPENING_PAIR = providerPair(0);
+
+function ProviderName({
+  openingName,
+  provider,
+}: {
+  openingName: string;
+  provider: (typeof PROVIDERS)[number];
+}) {
   return (
-    <span className="inline-flex overflow-hidden align-bottom font-semibold text-foreground">
+    <span className="relative inline-flex align-bottom font-semibold text-foreground">
       <span
-        key={provider.name}
-        className="provider-name inline-flex items-center gap-[0.3em] [&>svg]:size-[1.1em]"
+        aria-hidden="true"
+        className="invisible inline-flex items-center gap-[0.3em] before:size-[1.1em]"
       >
-        <provider.Mark />
-        {provider.name}
+        {openingName}
+      </span>
+      <span className="absolute start-0 top-0 inline-flex w-max overflow-hidden">
+        <span
+          key={provider.name}
+          className="provider-name inline-flex items-center gap-[0.3em] [&>svg]:size-[1.1em]"
+        >
+          <provider.Mark />
+          {provider.name}
+        </span>
       </span>
     </span>
   );
@@ -70,12 +86,13 @@ export function Hero() {
       <h1 className="text-balance font-semibold text-4xl tracking-tight sm:text-5xl">
         {WWW_TAGLINE}
       </h1>
-      <p className="flex w-full max-w-72 flex-col text-left text-lg text-muted-foreground">
+      <p className="flex flex-col items-center text-[0.9375rem] text-muted-foreground min-[23rem]:text-lg">
         <span className="whitespace-nowrap">
-          Start in <ProviderName provider={pair.start} />
+          Start in <ProviderName openingName={OPENING_PAIR.start.name} provider={pair.start} />
         </span>
         <span className="whitespace-nowrap">
-          Keep building in <ProviderName provider={pair.next} />
+          Keep building in{' '}
+          <ProviderName openingName={OPENING_PAIR.next.name} provider={pair.next} />
         </span>
       </p>
       <Button size="lg" render={<a href={`${DASHBOARD_ORIGIN}${MCP_PATH}`} />}>
