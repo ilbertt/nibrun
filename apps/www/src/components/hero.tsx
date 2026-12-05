@@ -29,19 +29,10 @@ function providerPair(turn: number) {
 
 function ProviderName({ provider }: { provider: (typeof PROVIDERS)[number] }) {
   return (
-    <span className="inline-grid overflow-hidden text-left align-bottom font-semibold text-foreground">
-      {PROVIDERS.map(({ name }) => (
-        <span
-          key={name}
-          aria-hidden="true"
-          className="invisible col-start-1 row-start-1 ps-[1.4em]"
-        >
-          {name}.
-        </span>
-      ))}
+    <span className="inline-flex overflow-hidden align-bottom font-semibold text-foreground">
       <span
         key={provider.name}
-        className="provider-name col-start-1 row-start-1 inline-flex items-center gap-[0.3em] [&>svg]:size-[1.1em]"
+        className="provider-name inline-flex items-center gap-[0.3em] [&>svg]:size-[1.1em]"
       >
         <provider.Mark />
         {provider.name}.
@@ -79,7 +70,7 @@ export function Hero() {
       <h1 className="text-balance font-semibold text-4xl tracking-tight sm:text-5xl">
         {WWW_TAGLINE}
       </h1>
-      <p className="flex flex-wrap justify-center gap-x-2 text-lg text-muted-foreground">
+      <p className="flex flex-col items-center text-lg text-muted-foreground">
         <span className="whitespace-nowrap">
           Start in <ProviderName provider={pair.start} />
         </span>
