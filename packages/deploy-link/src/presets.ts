@@ -688,15 +688,15 @@ export const DEPLOY_PRESETS = {
   gotify: {
     isRecommended: false,
     projectUrl: 'https://github.com/gotify/server',
-    version: 'v3.1.1',
+    version: 'v3.2.0',
     markdownContent: gotifyPage,
     title: 'Gotify',
     subtitle: 'A push notification server your own scripts post to, with apps to receive them.',
     category: DeployCategory.Communication,
     deployLink: {
       name: 'gotify',
-      binary: 'https://github.com/gotify/server/releases/download/v3.1.1/gotify-linux-amd64.zip',
-      sha256: 'd452faad071981d191d5c95f70d0f9520dc2ef2336b2b03055e12cfabfbae2d2',
+      binary: 'https://github.com/gotify/server/releases/download/v3.2.0/gotify-linux-amd64.zip',
+      sha256: 'fc2d43dd405df179df2b1d2dd1295a020777987193c3f4b368fc49db6452cda2',
       port: 8080,
       env: [
         `GOTIFY_SERVER_PORT=${interpolableRuntimeValue(RUNTIME_VALUES.HTTP_PORT.name)}`,
