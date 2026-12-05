@@ -1,22 +1,21 @@
 import { MCP_PATH, WWW_TAGLINE } from '@repo/global-constants';
 import { Button } from '@repo/ui/components/button';
-import {
-  ClaudeMark,
-  CursorMark,
-  GeminiMark,
-  GitHubCopilotMark,
-  OpenAIMark,
-} from '@repo/ui/custom/agent-marks';
 import { useEffect, useState } from 'react';
 
+import chatgptIcon from '#assets/providers/chatgpt.svg';
+import claudeIcon from '#assets/providers/claude.svg';
+import cursorIcon from '#assets/providers/cursor.svg';
+import cursorDarkIcon from '#assets/providers/cursor-dark.svg';
+import geminiCliIcon from '#assets/providers/gemini-cli.png';
+import copilotIcon from '#assets/providers/github-copilot.png';
 import { DASHBOARD_ORIGIN } from '#lib/dashboard-origin.ts';
 
 const PROVIDERS = [
-  { name: 'ChatGPT', Mark: OpenAIMark },
-  { name: 'Claude', Mark: ClaudeMark },
-  { name: 'Cursor', Mark: CursorMark },
-  { name: 'Gemini CLI', Mark: GeminiMark },
-  { name: 'GitHub Copilot', Mark: GitHubCopilotMark },
+  { name: 'ChatGPT', icon: chatgptIcon },
+  { name: 'Claude', icon: claudeIcon },
+  { name: 'Cursor', icon: cursorIcon, darkIcon: cursorDarkIcon },
+  { name: 'Gemini CLI', icon: geminiCliIcon },
+  { name: 'GitHub Copilot', icon: copilotIcon },
 ];
 const PAIR_COUNT = PROVIDERS.length * (PROVIDERS.length - 1);
 const ROTATION_INTERVAL_MS = 3600;
@@ -45,11 +44,19 @@ function ProviderName({
         {openingName}
       </span>
       <span className="absolute start-0 top-0 inline-flex w-max overflow-hidden">
-        <span
-          key={provider.name}
-          className="provider-name inline-flex items-center gap-[0.3em] [&>svg]:size-[1.1em]"
-        >
-          <provider.Mark />
+        <span key={provider.name} className="provider-name inline-flex items-center gap-[0.3em]">
+          <picture className="scheme-light-dark size-[1.1em] shrink-0">
+            {provider.darkIcon && (
+              <source media="(prefers-color-scheme: dark)" srcSet={provider.darkIcon} />
+            )}
+            <img
+              className="size-full object-contain"
+              src={provider.icon}
+              alt=""
+              width={24}
+              height={24}
+            />
+          </picture>
           {provider.name}
         </span>
       </span>
