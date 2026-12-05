@@ -59,7 +59,7 @@
     "monaco-editor@0.57.0": "packages/sqlite-explorer/patches/monaco-editor@0.57.0.patch"
   },
   "overrides": {
-    "dompurify": "3.4.17",
+    "dompurify": "3.5.0",
     "fflate": "0.8.3",
     "minimatch": "11.0.10",
     "picomatch": "npm:@ryotsu/picomatch@4.0.7-a",
