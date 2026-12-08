@@ -129,7 +129,7 @@ export const DEPLOY_PRESETS = {
   opencloud: {
     isRecommended: false,
     projectUrl: 'https://github.com/opencloud-eu/opencloud',
-    version: 'v9.2.0',
+    version: 'v9.3.0',
     markdownContent: opencloudPage,
     category: DeployCategory.FilesAndSharing,
     title: 'OpenCloud',
@@ -137,8 +137,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'opencloud',
       binary:
-        'https://github.com/opencloud-eu/opencloud/releases/download/v9.2.0/opencloud-9.2.0-linux-amd64',
-      sha256: '6dd961024170b77838b9c61f0b03767fe9bf27d4ba8265d6537cb2e6a228b9be',
+        'https://github.com/opencloud-eu/opencloud/releases/download/v9.3.0/opencloud-9.3.0-linux-amd64',
+      sha256: 'b481d520b383e8fe2c1cac2cd0e2b08c65a1dddd1be857f89d33b75c70c7897c',
       port: 9200,
       arg: ['server'],
       env: [
