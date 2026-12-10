@@ -22,6 +22,7 @@ import { BadRequestError, ForbiddenError, NotFoundError } from '#lib/errors.ts';
 import { DIRECTORY_READ_TIMEOUT_MS } from '#lib/filesystem/timeouts.ts';
 import { DeploymentTargetSchema } from '#lib/mcp/tools/shared/deployment-target.ts';
 import { REDACTED } from '#lib/redact-secrets.ts';
+import { UPLOAD_URL_TTL_SECONDS } from '#repositories/artifact-storage.repository.ts';
 import { CreateArtifactBodySchema } from '#routes/api/apps/[appId]/artifacts/model.ts';
 import { ReadDirectoryQuerySchema } from '#routes/api/apps/[appId]/deployments/[deploymentId]/filesystem/model.ts';
 import { StreamLogsQuerySchema } from '#routes/api/apps/[appId]/deployments/[deploymentId]/logs/model.ts';
@@ -1291,7 +1292,19 @@ describe.each(PROTOCOL_VERSIONS)('MCP %s', (protocolVersion) => {
       JSON.parse(JSON.stringify(uploaded.sizeBytes)),
     );
     expect(tool.outputSchema.properties.app.required).toEqual(AppResponseSchema.required);
-    expect(tool.outputSchema.properties.upload.required).toEqual(['artifactId', 'url']);
+    expect(tool.outputSchema.properties.upload.required).toEqual([
+      'artifactId',
+      'url',
+      'method',
+      'contentLength',
+      'expiresInSeconds',
+    ]);
+    expect(tool.outputSchema.properties.upload.properties.method.const).toBe('PUT');
+    expect(tool.outputSchema.properties.upload.properties.expiresInSeconds.const).toBe(
+      UPLOAD_URL_TTL_SECONDS,
+    );
+    expect(tool.outputSchema.properties.next.required).toEqual(['tool', 'appId', 'artifactId']);
+    expect(tool.outputSchema.properties.next.properties.tool.const).toBe(MCP_TOOL_NAMES.deployApp);
   });
 
   test.each([
@@ -1375,7 +1388,18 @@ describe.each(PROTOCOL_VERSIONS)('MCP %s', (protocolVersion) => {
       expect(result.isError).not.toBe(true);
       expect(result.structuredContent).toEqual({
         app,
-        upload: { artifactId: ARTIFACT.id, url: UPLOAD_URL },
+        upload: {
+          artifactId: ARTIFACT.id,
+          url: UPLOAD_URL,
+          method: 'PUT',
+          contentLength: ARTIFACT.sizeBytes,
+          expiresInSeconds: UPLOAD_URL_TTL_SECONDS,
+        },
+        next: {
+          tool: MCP_TOOL_NAMES.deployApp,
+          appId: app.id,
+          artifactId: ARTIFACT.id,
+        },
       });
       expect(JSON.parse(result.content[0].text)).toEqual(result.structuredContent);
       expect(createApp).toHaveBeenCalledTimes(isNew ? 1 : 0);

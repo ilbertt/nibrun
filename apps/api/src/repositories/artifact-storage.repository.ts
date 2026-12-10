@@ -19,7 +19,7 @@ const UPLOAD_RETRIES = 3;
  * inside one app's prefix: a leaked URL can overwrite an upload nobody has registered yet, and
  * reaches nothing that has been.
  */
-const UPLOAD_URL_TTL_SECONDS = 900;
+export const UPLOAD_URL_TTL_SECONDS = 900;
 
 export type SignArtifactUploadInput = {
   objectKey: ObjectKey;
