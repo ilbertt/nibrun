@@ -99,8 +99,9 @@ a new app.
 If the app needs environment variables before its first boot, call `prepare_deploy` to create it
 without deploying. Give the user its dashboard link, `https://app.nibrun.com/apps/<appId>`,
 where they enter the values directly under **Environment variables**. Wait for their confirmation,
-then deploy using that `appId`. Native file binding can still be used for the binary; direct
-uploads use the prepared artifact as described below.
+then deploy using that `appId`. Native file binding and an HTTPS `url` do not use the signed URL
+from that first call. A direct upload must call `prepare_deploy` again with the existing `appId`
+after confirmation: its signed URL expires after 15 minutes.
 
 To change a deployed app’s startup arguments, HTTP port, or HTTP access, call `update_app` with
 its `appId` and a `config` containing the fields to change. For example, `{"httpPort":8080}`
@@ -111,25 +112,30 @@ Include `chatId` in `deploy_app` or `update_app` when your current chat ID is av
 guessing. Without it, nibrun records the client's `_meta["openai/session"]` when available.
 This metadata is an anonymized conversation ID and cannot be assumed to resolve to a chat URL.
 
-Choose one binary source:
+Choose one binary source. Do not start a direct upload until that path can finish:
 
-- **Native file binding:** attach the compiled executable to `deploy_app`'s `binary` input using
-  the client's file binding.
+- **Native file binding:** if the client can attach the compiled executable, pass it as
+  `deploy_app`'s `binary` input.
 - **HTTPS download:** pass `url` to `deploy_app` when the binary is already reachable over HTTPS
   from nibrun. Signed download URLs work. For `binary` or `url`, an optional `sha256` verifies the
   downloaded bytes.
-- **Direct upload:** if native file binding is unavailable, use `prepare_deploy` as described
-  below. This requires an agent that can read the compiled file and upload bytes over HTTP.
+- **Direct upload:** use `prepare_deploy` only when you can read the compiled file and issue an
+  HTTP PUT with an exact `Content-Length`. A code sandbox that can run commands but cannot make
+  outbound HTTP requests cannot use this path. Do not call `prepare_deploy` merely because native
+  file binding is unavailable.
+- **None of these:** stop. Give the user the CLI (`nib run`) or dashboard path rather than creating
+  an undeployed app.
 
 For a direct upload:
 
 1. Call `prepare_deploy` with the app target, the binary's `filename` and its actual `sizeBytes`.
-   It returns `app` and `upload`, creating the app if needed. It does not deploy anything.
-2. PUT the raw binary as the whole request body to `upload.url`, with `Content-Length` equal to
-   `sizeBytes`. The signed URL authorizes this request; send no nibrun authorization token. Wait
-   for a successful 2xx response.
-3. Call `deploy_app` with `appId: app.id` and `artifactId: upload.artifactId`. nibrun finalizes and
-   validates the uploaded binary, then queues the deployment.
+   It returns `app`, `upload`, and `next`, creating the app if needed. It does not deploy anything.
+   `upload.expiresInSeconds` is how long the URL remains valid (15 minutes). Use it immediately.
+2. PUT the raw binary as the whole request body to `upload.url`, using `upload.method` and
+   `Content-Length` equal to `upload.contentLength`. The signed URL authorizes this request; send
+   no nibrun authorization token. Wait for a successful 2xx response.
+3. Call `next.tool` with `appId: next.appId` and `artifactId: next.artifactId`. nibrun finalizes
+   and validates the uploaded binary, then queues the deployment.
 
 Each `deploy_app` call creates a deployment and replaces the current release. The result contains
 `app`, `deployment` and the public `url`; a pending deployment is only queued. Use `get_app` to

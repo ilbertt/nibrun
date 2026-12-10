@@ -131,7 +131,7 @@ export function registerDeployAppTool({
     name: MCP_TOOL_NAMES.deployApp,
     config: {
       title: 'Deploy an application',
-      description: `Create or redeploy an app from a Linux x86_64 binary or a public digest-pinned OCI image. Set the image program and working directory explicitly. Redeploying replaces its current release. Include chatId if your current chat ID is available; omit it rather than guessing. For local files without native file binding, call ${MCP_TOOL_NAMES.prepareDeploy} first. Read ${DEPLOY_TO_NIBRUN_SKILL_URI} via resources/read for the workflow.`,
+      description: `Create or redeploy an app from a Linux x86_64 binary or a public digest-pinned OCI image. Set the image program and working directory explicitly. Redeploying replaces its current release. Include chatId if your current chat ID is available; omit it rather than guessing. For a local binary, call ${MCP_TOOL_NAMES.prepareDeploy} only when you can read the file and PUT its exact bytes with Content-Length. If you cannot make that request, use binary or url when one is available; otherwise stop and give the user the CLI or dashboard path. Do not call ${MCP_TOOL_NAMES.prepareDeploy} merely because native file binding is unavailable. Read ${DEPLOY_TO_NIBRUN_SKILL_URI} via resources/read for the workflow.`,
       inputSchema,
       outputSchema,
       annotations: {
