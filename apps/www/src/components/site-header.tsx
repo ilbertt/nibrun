@@ -11,12 +11,11 @@ import { HomeLink } from '#components/home-link.tsx';
 // free space instead, and only the pair at the end stays pinned to it.
 export function SiteHeader() {
   return (
-    <header className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-1 pt-5 pb-16 sm:grid-cols-[1fr_auto_1fr]">
+    <header className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-1 pt-5 pb-8 sm:grid-cols-[1fr_auto_1fr]">
       <HomeLink />
       <div className="flex items-center justify-center gap-1">
-        {/* Hidden below `sm` for the same reason as llms.txt: the row is Pricing, Blog, the star
-            and the deploy key, and a fourth label puts the page into horizontal scroll on a
-            phone. The catalog is what a phone arrives on from search rather than navigates to. */}
+        {/* Apps joins at `sm` and Drag & drop at `md`: Blog, Pricing, the star and the deploy key
+            already fill a phone, and another label there causes horizontal scroll. */}
         <Button
           variant="ghost"
           size="sm"
@@ -24,6 +23,14 @@ export function SiteHeader() {
           render={<Link to="/apps" search={{ category: undefined }} />}
         >
           Apps
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="hidden md:inline-flex"
+          render={<Link to="/drop" />}
+        >
+          Drag & drop
         </Button>
         <Button variant="ghost" size="sm" render={<Link to="/blog" />}>
           Blog
