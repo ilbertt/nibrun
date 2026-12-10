@@ -23,12 +23,14 @@ function site(fields: Omit<Site, 'ogImage'>): Site {
   };
 }
 
+export const WWW_TAGLINE = 'Switch AIs. Keep building';
+
 export const WWW_SITE = site({
   url: `https://${BASE_DOMAIN}`,
   devUrl: 'http://localhost:3002',
-  title: `${PRODUCT_NAME} — one-click deployment for any single-binary app`,
+  title: `${PRODUCT_NAME} — ${WWW_TAGLINE}`,
   description:
-    "Small apps don't need to scale. Drop a compiled binary and get a microVM of its own, a persistent filesystem, and an HTTPS URL. Export the binary and the whole disk whenever you want.",
+    'Connect nibrun to your AI to build a web app and share it with a link. Bring your source files to another AI and keep working on the same app.',
 });
 
 export const DASHBOARD_SITE = site({

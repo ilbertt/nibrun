@@ -21,6 +21,9 @@ export function SiteFooter() {
         >
           Apps
         </Link>
+        <Link to="/drop" className="transition-colors hover:text-foreground">
+          Drag & drop
+        </Link>
         <Link to="/blog" className="transition-colors hover:text-foreground">
           Blog
         </Link>
