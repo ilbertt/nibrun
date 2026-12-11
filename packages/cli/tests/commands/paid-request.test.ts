@@ -22,7 +22,7 @@ const SERVICE_UNAVAILABLE_STATUS = 503;
 const FORBIDDEN_STATUS = 403;
 const APPS_ALLOWED = 3;
 const ASKED_TOTAL = 10;
-const APP_REQUEST_TYPES = ['custom-bucket', 'always-on'] as const;
+const APP_REQUEST_TYPES = ['custom-bucket', 'always-on', 'custom-domain'] as const;
 const NO_RESOURCE_OPTIONS = {
   'requested-ports-amount': undefined,
   'requested-vcpu-count': undefined,
@@ -211,7 +211,7 @@ test('unsupported types are refused before an API call', async function unsuppor
     await paidRequestCli().run([
       'paid-request',
       '--type',
-      'custom-domain',
+      'unknown-feature',
       '--requested-apps-amount',
       '1',
       '--json',

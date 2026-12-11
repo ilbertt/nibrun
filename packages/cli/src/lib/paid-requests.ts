@@ -26,6 +26,7 @@ import { answered } from '#lib/prompts.ts';
 const REQUEST_TYPES = [
   'apps',
   'custom-bucket',
+  'custom-domain',
   'always-on',
   'resources',
   'extra-public-port',
@@ -116,6 +117,7 @@ export const PAID_REQUEST_OUTPUT = defineOutput({
     const requestedFeatures = {
       'always-on': `keep app ${value.appId} always on`,
       'custom-bucket': `use your own S3-compatible bucket for app ${value.appId}`,
+      'custom-domain': `add custom domains to app ${value.appId}`,
     } satisfies Record<z.infer<typeof AppFeatureRequestTypeSchema>, string>;
     out.success(
       `Thanks! We recorded your request to ${requestedFeatures[value.requestType]}. This does not enable the feature or charge you.`,

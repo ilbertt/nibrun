@@ -35,6 +35,10 @@ export const PaidRequestSchema = Type.Union([
     { additionalProperties: false },
   ),
   Type.Object(
+    { requestType: Type.Literal('custom-domain'), appId: AppIdSchema },
+    { additionalProperties: false },
+  ),
+  Type.Object(
     { requestType: Type.Literal('always-on'), appId: AppIdSchema },
     { additionalProperties: false },
   ),
