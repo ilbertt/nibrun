@@ -3,18 +3,20 @@ import { useMutation } from '@tanstack/react-query';
 import { api } from '#lib/api.ts';
 import { useAppId } from '#lib/hooks/use-app-id.ts';
 
-type PaidAlwaysOnRequestForm = {
+type PaidAppFeatureRequestForm = {
   submit: () => void;
   pending: boolean;
   saved: boolean;
   error: string | undefined;
 };
 
-export function usePaidAlwaysOnRequest(): PaidAlwaysOnRequestForm {
+export function usePaidAppFeatureRequest(
+  requestType: 'always-on' | 'custom-domain',
+): PaidAppFeatureRequestForm {
   const appId = useAppId();
   const save = useMutation({
-    mutationFn: async function savePaidAlwaysOnRequest() {
-      return unwrap(await api.api['paid-requests']({ requestType: 'always-on' }).put({ appId }));
+    mutationFn: async function savePaidAppFeatureRequest() {
+      return unwrap(await api.api['paid-requests']({ requestType }).put({ appId }));
     },
   });
 

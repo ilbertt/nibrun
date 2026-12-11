@@ -237,6 +237,7 @@ function ownedApp() {
     ],
     state: 'active',
     activation: 'on-request',
+    customDomainsAllowed: false,
     idleTimeoutMs: 300_000,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),

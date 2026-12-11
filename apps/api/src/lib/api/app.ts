@@ -126,6 +126,7 @@ export const AppSchema = Type.Object({
   state: AppStateSchema,
   volumeStorageMigration: Type.Optional(VolumeStorageMigrationSchema),
   activation: AppActivationSchema,
+  customDomainsAllowed: Type.Boolean(),
   // Carried on every app rather than only on the ones it is read for, so that how an app comes up
   // is one field and not two — and so an app moved off `on-request` and back keeps the timeout it
   // was given rather than the default.

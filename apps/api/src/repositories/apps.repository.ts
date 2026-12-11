@@ -242,7 +242,7 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
 
       const [app] = await tx.SelectCreatedApp`
         /* @notNull environment_names */
-        SELECT a.id, a.owner_id, a.name, a.slug, a.state, a.activation, a.idle_timeout_ms,
+        SELECT a.id, a.owner_id, a.name, a.slug, a.state, a.activation, a.idle_timeout_ms, a.custom_domains_allowed,
                c.access_kind, c.access_header, c.access_format, c.access_issuer, c.access_audiences,
                c.access_jwks_url,
                a.created_at, a.updated_at, a.volume_storage_migration_state,
@@ -278,7 +278,7 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
   listByOwner({ ownerId }: { ownerId: OwnerId }): Promise<AppRow[]> {
     return this.sql.SelectAppsByOwner`
       /* @notNull environment_names */
-      SELECT a.id, a.owner_id, a.name, a.slug, a.state, a.activation, a.idle_timeout_ms,
+      SELECT a.id, a.owner_id, a.name, a.slug, a.state, a.activation, a.idle_timeout_ms, a.custom_domains_allowed,
              c.access_kind, c.access_header, c.access_format, c.access_issuer, c.access_audiences,
              c.access_jwks_url,
              a.created_at, a.updated_at, a.volume_storage_migration_state,
@@ -456,7 +456,7 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
   async findById({ appId, ownerId }: OwnedApp): Promise<AppRow | null> {
     const [app] = await this.sql.SelectAppById`
       /* @notNull environment_names */
-      SELECT a.id, a.owner_id, a.name, a.slug, a.state, a.activation, a.idle_timeout_ms,
+      SELECT a.id, a.owner_id, a.name, a.slug, a.state, a.activation, a.idle_timeout_ms, a.custom_domains_allowed,
              c.access_kind, c.access_header, c.access_format, c.access_issuer, c.access_audiences,
              c.access_jwks_url,
              a.created_at, a.updated_at, a.volume_storage_migration_state,
@@ -1039,7 +1039,7 @@ async function appAsChanged({
 }): Promise<AppRow> {
   const [app] = await tx.SelectAppAsChanged`
     /* @notNull environment_names */
-    SELECT a.id, a.owner_id, a.name, a.slug, a.state, a.activation, a.idle_timeout_ms,
+    SELECT a.id, a.owner_id, a.name, a.slug, a.state, a.activation, a.idle_timeout_ms, a.custom_domains_allowed,
            c.access_kind, c.access_header, c.access_format, c.access_issuer, c.access_audiences,
            c.access_jwks_url,
            a.created_at, a.updated_at, a.volume_storage_migration_state,
