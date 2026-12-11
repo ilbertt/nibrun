@@ -245,7 +245,7 @@ export const DEPLOY_PRESETS = {
   'libredb-studio': {
     isRecommended: false,
     projectUrl: 'https://github.com/libredb/libredb-studio',
-    version: '1.3.0',
+    version: '2.0.0',
     markdownContent: libredbStudioPage,
     category: DeployCategory.DeveloperTools,
     title: 'LibreDB Studio',
@@ -256,7 +256,7 @@ export const DEPLOY_PRESETS = {
         'https://github.com/oven-sh/bun/releases/download/bun-v1.4.4/bun-linux-x64-baseline.zip',
       sha256: 'e0446eb55995772eb9894bebae9a6be368d985a8b9271ee124486f9946eedd76',
       'initial-data':
-        'https://github.com/libredb/libredb-studio/releases/download/1.3.0/libredb-studio-standalone-1.3.0-linux-x64.tar.gz',
+        'https://github.com/libredb/libredb-studio/releases/download/2.0.0/libredb-studio-standalone-2.0.0-linux-x64.tar.gz',
       port: 3000,
       arg: ['--smol', '/app/data/server.js'],
       env: [
