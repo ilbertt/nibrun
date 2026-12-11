@@ -1,4 +1,6 @@
 import { extname } from 'node:path';
+import { DASHBOARD_DEPLOY_PATH } from '@repo/global-constants';
+import { dashboardSearchAssets, indexableDeployPage } from '#lib/dashboard-search.ts';
 import { RoutePrefix } from '#lib/routes/prefixes.ts';
 import type { AssetsRepository } from '#repositories/assets.repository.ts';
 import { Service } from '#services/service.ts';
@@ -30,6 +32,9 @@ export class AssetsService extends Service {
     const indexHtml = assets.get(INDEX_HTML_PATH);
     if (indexHtml) {
       routes.set(RoutePrefix.Root, this.respond({ asset: indexHtml, path: INDEX_HTML_PATH }));
+      for (const [path, asset] of dashboardSearchAssets()) {
+        routes.set(path, this.respond({ asset, path }));
+      }
     }
 
     this.logger.info(`Serving ${routes.size} dashboard routes`);
@@ -37,15 +42,31 @@ export class AssetsService extends Service {
   }
 
   fallback(request: Request): Response | null {
-    const path = new URL(request.url).pathname;
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      return null;
+    }
+
+    const url = new URL(request.url);
+    const path = url.pathname;
+    const publicDeploy = path === DASHBOARD_DEPLOY_PATH && url.search === '';
     const acceptsHtml = request.headers.get('accept')?.includes('text/html') ?? false;
-    const readsPage = request.method === 'GET' || request.method === 'HEAD';
-    if (!readsPage || !acceptsHtml || extname(path) !== '') {
+    if (!publicDeploy && (!acceptsHtml || extname(path) !== '')) {
       return null;
     }
 
     const indexHtml = this.assetsRepo.list().get(INDEX_HTML_PATH);
-    return indexHtml ? this.respond({ asset: indexHtml, path: INDEX_HTML_PATH }) : null;
+    if (!indexHtml) {
+      return null;
+    }
+    if (publicDeploy) {
+      const response = new Response(request.method === 'HEAD' ? null : indexHtml, {
+        headers: { 'cache-control': REVALIDATE_CACHE_CONTROL, 'content-type': indexHtml.type },
+      });
+      return request.method === 'HEAD' ? response : indexableDeployPage(response);
+    }
+    const response = this.respond({ asset: indexHtml, path: INDEX_HTML_PATH });
+    response.headers.set('vary', 'Accept');
+    return response;
   }
 
   private respond({ asset, path }: { asset: Blob; path: string }): Response {
@@ -53,8 +74,10 @@ export class AssetsService extends Service {
       ? IMMUTABLE_CACHE_CONTROL
       : REVALIDATE_CACHE_CONTROL;
 
-    return new Response(asset, {
-      headers: { 'Cache-Control': cacheControl },
-    });
+    const headers = new Headers({ 'Cache-Control': cacheControl });
+    if (path === INDEX_HTML_PATH) {
+      headers.set('X-Robots-Tag', 'noindex');
+    }
+    return new Response(asset, { headers });
   }
 }

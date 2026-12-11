@@ -7,6 +7,7 @@ const urls = new Set<string>();
 for await (const path of new Bun.Glob('**/index.html').scan(clientDirectory)) {
   const html = await Bun.file(join(clientDirectory, path)).text();
   const canonicals: string[] = [];
+  let noindex = false;
   await new HTMLRewriter()
     .on('head link[rel="canonical"]', {
       element(element) {
@@ -16,8 +17,20 @@ for await (const path of new Bun.Glob('**/index.html').scan(clientDirectory)) {
         }
       },
     })
+    .on('head meta[name="robots" i], head meta[name="googlebot" i]', {
+      element(element) {
+        const content = element.getAttribute('content');
+        if (content !== null && /(?:^|[\s,])(?:noindex|none)(?:$|[\s,])/i.test(content)) {
+          noindex = true;
+        }
+      },
+    })
     .transform(new Response(html))
     .text();
+
+  if (noindex) {
+    throw new Error(`${path} is prerendered for the sitemap but tells crawlers not to index it`);
+  }
 
   const expectedPath = path === 'index.html' ? '/' : `/${path.slice(0, -'/index.html'.length)}`;
   const expectedUrl = `${WWW_SITE.url}${expectedPath}`;
