@@ -36,7 +36,7 @@ export const DASHBOARD_SITE = site({
   devUrl: 'http://localhost:3001',
   title: `Deploy on ${PRODUCT_NAME}`,
   description:
-    'One click deployment of your app. Drop the compiled binary or point at its url, and it gets a microVM of its own, a filesystem that persists, and an HTTPS URL.',
+    'Deploy a Linux binary or container image to a microVM with persistent storage and an HTTPS URL. Try a deployment without creating an account.',
 });
 
 export const HELLO_EMAIL = `hello@${BASE_DOMAIN}`;
