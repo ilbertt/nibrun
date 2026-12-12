@@ -2,6 +2,7 @@ import { isCloudflareAccessHeader } from '@repo/api-constants';
 import { CLOUDFLARE_ACCESS_REMOVAL_HINT } from '@repo/app-ui';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/components/card';
 import { AddDomainForm } from '#components/apps/add-domain-form.tsx';
+import { CustomDomainRequest } from '#components/apps/custom-domain-request.tsx';
 import { DomainRow } from '#components/apps/domain-row.tsx';
 import { useApp } from '#lib/hooks/use-app.ts';
 import { useAppId } from '#lib/hooks/use-app-id.ts';
@@ -37,7 +38,8 @@ export function DomainsCard() {
             {CLOUDFLARE_ACCESS_REMOVAL_HINT}
           </p>
         )}
-        <AddDomainForm />
+        {app &&
+          (app.customDomainsAllowed ? <AddDomainForm /> : <CustomDomainRequest key={appId} />)}
       </CardContent>
     </Card>
   );

@@ -9,7 +9,13 @@ import {
 } from '#lib/app-hostname.ts';
 import { CloudflareError, REQUEST_DEADLINE_MS } from '#lib/cloudflare/client.ts';
 import { MS_PER_DAY } from '#lib/duration.ts';
-import { BadGatewayError, BadRequestError, ConflictError, NotFoundError } from '#lib/errors.ts';
+import {
+  BadGatewayError,
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+} from '#lib/errors.ts';
 import type {
   AppHostnamesRepositoryContract,
   CustomHostnameRow,
@@ -116,6 +122,11 @@ export class HostnamesService extends Service {
     const claim = await this.hostnamesRepo.addCustom({ appId, ownerId, hostname });
     if (!claim) {
       throw new NotFoundError('App not found.');
+    }
+    if (claim.outcome === 'disabled') {
+      throw new ForbiddenError(
+        'Custom domains are not enabled for this app. Request access in Domains or run `nib paid-request --type custom-domain --app <name-or-slug>`.',
+      );
     }
     if (claim.outcome === 'taken') {
       throw new ConflictError('That hostname is already in use.');

@@ -29,6 +29,7 @@ function appResource(ownerId: OwnerId) {
     slug: 'test-app',
     state: 'active',
     activation: 'on-request',
+    customDomainsAllowed: false,
     idleTimeoutMs: 60_000,
     createdAt: timestamp,
     updatedAt: timestamp,

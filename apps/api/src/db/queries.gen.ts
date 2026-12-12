@@ -200,6 +200,7 @@ export interface ISelectAppHostnamesByAppResult {
 
 /** Result of query `ClaimCustomAppHostname`. */
 export interface IClaimCustomAppHostnameResult {
+    custom_domains_allowed: boolean | null;
     created: boolean | null;
     hostname: import("@repo/protocol").Hostname | null;
     kind: import("@repo/protocol").AppHostnameKind | null;
@@ -304,6 +305,7 @@ export interface ISelectCreatedAppResult {
     state: IAppsColumns["state"];
     activation: IAppsColumns["activation"];
     idle_timeout_ms: IAppsColumns["idle_timeout_ms"];
+    custom_domains_allowed: IAppsColumns["custom_domains_allowed"];
     access_kind: IAppConfigsColumns["access_kind"];
     access_header: IAppConfigsColumns["access_header"];
     access_format: IAppConfigsColumns["access_format"];
@@ -367,6 +369,7 @@ export interface ISelectAppsByOwnerResult {
     state: IAppsColumns["state"];
     activation: IAppsColumns["activation"];
     idle_timeout_ms: IAppsColumns["idle_timeout_ms"];
+    custom_domains_allowed: IAppsColumns["custom_domains_allowed"];
     access_kind: IAppConfigsColumns["access_kind"];
     access_header: IAppConfigsColumns["access_header"];
     access_format: IAppConfigsColumns["access_format"];
@@ -430,6 +433,7 @@ export interface ISelectAppByIdResult {
     state: IAppsColumns["state"];
     activation: IAppsColumns["activation"];
     idle_timeout_ms: IAppsColumns["idle_timeout_ms"];
+    custom_domains_allowed: IAppsColumns["custom_domains_allowed"];
     access_kind: IAppConfigsColumns["access_kind"];
     access_header: IAppConfigsColumns["access_header"];
     access_format: IAppConfigsColumns["access_format"];
@@ -662,6 +666,7 @@ export interface ISelectAppAsChangedResult {
     state: IAppsColumns["state"];
     activation: IAppsColumns["activation"];
     idle_timeout_ms: IAppsColumns["idle_timeout_ms"];
+    custom_domains_allowed: IAppsColumns["custom_domains_allowed"];
     access_kind: IAppConfigsColumns["access_kind"];
     access_header: IAppConfigsColumns["access_header"];
     access_format: IAppConfigsColumns["access_format"];
@@ -1859,6 +1864,7 @@ export interface IAppsColumns {
     volume_storage_migration_started_at: Date | null;
     /** The host that owns this started attempt; recovery must not accept another host's cleanup. */
     volume_storage_migration_host_id: import("@repo/protocol").HostId | null;
+    custom_domains_allowed: boolean;
 }
 
 /** Schema of `apps`. */
@@ -2320,6 +2326,7 @@ export interface ILiveAppsColumns {
     volume_storage_migration_message: string | null;
     /** Recorded before any host-side migration work. Once set, timeout recovery must wait for host cleanup confirmation. */
     volume_storage_migration_started_at: Date | null;
+    custom_domains_allowed: boolean | null;
 }
 
 /** Schema of `live_apps`. */
@@ -2698,7 +2705,8 @@ export const schema = {
             volume_storage_migration_state: { _columnName: "volume_storage_migration_state", _foreignKeys: {} },
             volume_storage_migration_message: { _columnName: "volume_storage_migration_message", _foreignKeys: {} },
             volume_storage_migration_started_at: { _columnName: "volume_storage_migration_started_at", _foreignKeys: {} },
-            volume_storage_migration_host_id: { _columnName: "volume_storage_migration_host_id", _foreignKeys: {} }
+            volume_storage_migration_host_id: { _columnName: "volume_storage_migration_host_id", _foreignKeys: {} },
+            custom_domains_allowed: { _columnName: "custom_domains_allowed", _foreignKeys: {} }
         },
         _indexes: {
             apps_deleted_idx: { _indexName: "apps_deleted_idx" },
@@ -3115,7 +3123,8 @@ export const schema = {
             name: { _columnName: "name", _foreignKeys: {} },
             volume_storage_migration_state: { _columnName: "volume_storage_migration_state", _foreignKeys: {} },
             volume_storage_migration_message: { _columnName: "volume_storage_migration_message", _foreignKeys: {} },
-            volume_storage_migration_started_at: { _columnName: "volume_storage_migration_started_at", _foreignKeys: {} }
+            volume_storage_migration_started_at: { _columnName: "volume_storage_migration_started_at", _foreignKeys: {} },
+            custom_domains_allowed: { _columnName: "custom_domains_allowed", _foreignKeys: {} }
         },
         _indexes: {},
         _constraints: {}

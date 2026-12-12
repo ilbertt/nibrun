@@ -178,7 +178,23 @@ describe('claiming a hostname says whose it is', () => {
     return repo.addCustom({ appId, ownerId, hostname });
   }
 
-  test('a free name is made, once', async () => {
+  test('a paid request alone cannot claim a new name but existing names can still be rechecked', async () => {
+    await sql.unsafe(
+      `INSERT INTO nibrun.paid_requests (owner_id, request_type, app_id) VALUES ($1, 'custom-domain', $2)`,
+      [OWNER_ID, appId],
+    );
+    expect(await claim({ hostname: BROUGHT })).toMatchObject({ outcome: 'held' });
+    expect(await claim({ hostname: CLAIMED })).toEqual({ outcome: 'disabled' });
+    expect(await repo.listByApp({ appId, ownerId: OWNER_ID })).not.toContainEqual(
+      expect.objectContaining({ hostname: CLAIMED }),
+    );
+  });
+
+  test('an enabled app can claim a free name, once', async () => {
+    await sql.unsafe(
+      'UPDATE nibrun.apps SET custom_domains_allowed = true WHERE id = $1 AND owner_id = $2',
+      [appId, OWNER_ID],
+    );
     const first = await claim({ hostname: CLAIMED });
     const again = await claim({ hostname: CLAIMED });
 

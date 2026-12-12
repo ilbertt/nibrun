@@ -24,6 +24,7 @@ export type CustomHostnameRow = AppHostnameRow &
 export type CustomHostnameClaim =
   | { outcome: 'created'; row: CustomHostnameRow }
   | { outcome: 'held'; row: CustomHostnameRow }
+  | { outcome: 'disabled' }
   | { outcome: 'taken' };
 export type PendingHostnameRow = Queries['SelectPendingCustomHostnames'];
 export type DisposableAppHostnameRow = Queries['SelectDisposableAppHostnames'];
@@ -73,7 +74,7 @@ function toClaim(row: ClaimRow): CustomHostnameClaim {
     row.edge_errors === null ||
     row.created_at === null
   ) {
-    return { outcome: 'taken' };
+    return { outcome: row.custom_domains_allowed ? 'taken' : 'disabled' };
   }
   return {
     outcome: row.created ? 'created' : 'held',
@@ -131,12 +132,13 @@ export class AppHostnamesRepository extends Repository implements AppHostnamesRe
     const [row] = await this.sql.ClaimCustomAppHostname`
       /* @type state import('#lib/api/app.ts').AppHostnameState | null */
       WITH app AS (
-        SELECT a.id
+        SELECT a.id, a.custom_domains_allowed
         FROM nibrun.live_apps a
         WHERE a.id = ${appId} AND a.owner_id = ${ownerId}
       ), created AS (
         INSERT INTO nibrun.app_hostnames (app_id, hostname, kind)
         SELECT app.id, ${hostname}, ${CUSTOM_KIND} FROM app
+        WHERE app.custom_domains_allowed
         ON CONFLICT (hostname) DO NOTHING
         RETURNING hostname, kind, state, dcv_target, edge_errors, cloudflare_id, created_at
       ), held AS (
@@ -146,7 +148,7 @@ export class AppHostnamesRepository extends Repository implements AppHostnamesRe
         JOIN app ON app.id = h.app_id
         WHERE h.hostname = ${hostname} AND h.kind = ${CUSTOM_KIND}
       )
-      SELECT own.created, own.hostname, own.kind, own.state, own.dcv_target, own.edge_errors,
+      SELECT app.custom_domains_allowed, own.created, own.hostname, own.kind, own.state, own.dcv_target, own.edge_errors,
              own.cloudflare_id, own.created_at
       FROM app
       LEFT JOIN (

@@ -170,6 +170,10 @@ test('JWT access survives creation and partial app updates', async () => {
 test('Cloudflare Access needs a registered domain to enable or change the policy', async () => {
   const appId = await createHostedUsageApp('access-domain');
   const other = await createApp('other-domain');
+  await sql.unsafe(
+    'UPDATE nibrun.apps SET custom_domains_allowed = true WHERE id IN ($1, $2) AND owner_id = $3',
+    [appId, other, OWNER_ID],
+  );
   const domains = new AppHostnamesRepository(withTypes<Queries>(sql));
   const own = {
     appId,
@@ -240,6 +244,10 @@ test('Cloudflare Access needs a registered domain to enable or change the policy
 
 test('switching to another JWT header allows domain removal without making the app public', async () => {
   const appId = await createApp('jwt-header');
+  await sql.unsafe(
+    'UPDATE nibrun.apps SET custom_domains_allowed = true WHERE id = $1 AND owner_id = $2',
+    [appId, OWNER_ID],
+  );
   const owner = { appId, ownerId: OWNER_ID };
   const domains = new AppHostnamesRepository(withTypes<Queries>(sql));
   const domain = { ...owner, hostname: Value.Parse(HostnameSchema, 'jwt.example.com') };

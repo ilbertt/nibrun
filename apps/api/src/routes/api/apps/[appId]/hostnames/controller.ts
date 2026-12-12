@@ -8,7 +8,7 @@ import {
   AddHostnameRequestSchema,
   RemoveHostnameQuerySchema,
 } from '#routes/api/apps/[appId]/hostnames/model.ts';
-import { AppHostnameResponseSchema } from '#routes/api/apps/model.ts';
+import { AppHostnameResponseSchema, AppRequestErrorSchema } from '#routes/api/apps/model.ts';
 import { AuthPlugin, HostnamesServicePlugin, loggerPlugin } from '#services/plugins.ts';
 
 export const AppsAppIdHostnamesController = new Elysia()
@@ -40,6 +40,7 @@ export const AppsAppIdHostnamesController = new Elysia()
       body: publicSchema(AddHostnameRequestSchema),
       response: {
         [StatusMap.Created]: publicSchema(AppHostnameResponseSchema),
+        [StatusMap.Forbidden]: publicSchema(AppRequestErrorSchema),
         [StatusMap.OK]: publicSchema(AppHostnameResponseSchema),
       },
     },

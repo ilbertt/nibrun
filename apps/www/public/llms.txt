@@ -21,7 +21,7 @@ HTTPS requests pass through Cloudflare's global network.
 The first 3 apps are free forever, and each app after that is $1/month. Every app gets the same
 machine either way — 1 vCPU, 256 MiB, 8 GiB disk. Past 10 apps, or for a bigger machine, email hello@nibrun.com.
 
-Custom domains are free for now and will become a paid feature. Pricing has not been announced.
+Custom domains are a paid feature. Request access in the app’s Domains section or with `nib paid-request --type custom-domain --app <name-or-slug>`. A request does not enable the feature or charge you.
 
 ## Deploying
 

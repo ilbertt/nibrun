@@ -6,7 +6,13 @@ import { type OwnerId, OwnerIdSchema } from '#lib/api/identifiers.ts';
 import type { DcvMethod } from '#lib/app-hostname.ts';
 import { CloudflareError } from '#lib/cloudflare/client.ts';
 import { MS_PER_DAY } from '#lib/duration.ts';
-import { BadGatewayError, BadRequestError, ConflictError, NotFoundError } from '#lib/errors.ts';
+import {
+  BadGatewayError,
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+} from '#lib/errors.ts';
 import type {
   AppHostnameRow,
   AppHostnamesRepositoryContract,
@@ -219,6 +225,13 @@ describe('a domain the platform issues is not one an owner may claim', () => {
 });
 
 describe('the row is written before the edge is told', () => {
+  test('a disabled app is refused without provisioning anything at the edge', async () => {
+    const { service, appsRepo, customHostnamesRepo } = build();
+    appsRepo.claim = { outcome: 'disabled' };
+    await expect(service.add(owned())).rejects.toBeInstanceOf(ForbiddenError);
+    expect(customHostnamesRepo.trace).toEqual([]);
+  });
+
   // The reverse order leaves a hostname at the edge that nothing here names — invisible to the
   // pass that would otherwise clean it up, and billed for.
   test('so a crash between the two leaves something findable rather than something orphaned', async () => {
