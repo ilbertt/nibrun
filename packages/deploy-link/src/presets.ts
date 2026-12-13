@@ -166,15 +166,15 @@ export const DEPLOY_PRESETS = {
   sharkord: {
     isRecommended: false,
     projectUrl: 'https://github.com/sharkord/sharkord',
-    version: 'v0.0.33',
+    version: 'v0.0.34',
     markdownContent: sharkordPage,
     category: DeployCategory.Communication,
     title: 'Sharkord',
     subtitle: 'A self-hosted chat server with voice, video and screen sharing.',
     deployLink: {
       name: 'sharkord',
-      binary: 'https://github.com/Sharkord/sharkord/releases/download/v0.0.33/sharkord-linux-x64',
-      sha256: '858ec4173babc99fe9bc669c9812f3aafd66936a1d95d6791b5f61ef03f2e7b2',
+      binary: 'https://github.com/Sharkord/sharkord/releases/download/v0.0.34/sharkord-linux-x64',
+      sha256: '87ae59bf1e9bca56eb5f593c4b2ecc622f8b23ed1d24a60ca5a9bbd7ba0b864a',
       port: 4991,
       env: ['SHARKORD_DATA_PATH=data', 'SHARKORD_AUTOUPDATE=false'],
       minimal: true,
@@ -245,7 +245,7 @@ export const DEPLOY_PRESETS = {
   'libredb-studio': {
     isRecommended: false,
     projectUrl: 'https://github.com/libredb/libredb-studio',
-    version: '1.3.0',
+    version: '2.0.0',
     markdownContent: libredbStudioPage,
     category: DeployCategory.DeveloperTools,
     title: 'LibreDB Studio',
@@ -256,7 +256,7 @@ export const DEPLOY_PRESETS = {
         'https://github.com/oven-sh/bun/releases/download/bun-v1.4.4/bun-linux-x64-baseline.zip',
       sha256: 'e0446eb55995772eb9894bebae9a6be368d985a8b9271ee124486f9946eedd76',
       'initial-data':
-        'https://github.com/libredb/libredb-studio/releases/download/1.3.0/libredb-studio-standalone-1.3.0-linux-x64.tar.gz',
+        'https://github.com/libredb/libredb-studio/releases/download/2.0.0/libredb-studio-standalone-2.0.0-linux-x64.tar.gz',
       port: 3000,
       arg: ['--smol', '/app/data/server.js'],
       env: [
@@ -795,7 +795,7 @@ export const DEPLOY_PRESETS = {
   zeroclaw: {
     isRecommended: false,
     projectUrl: 'https://github.com/zeroclaw-labs/zeroclaw',
-    version: 'v0.9.0',
+    version: 'v0.9.1',
     markdownContent: zeroclawPage,
     category: DeployCategory.Productivity,
     title: 'ZeroClaw',
@@ -803,11 +803,11 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'zeroclaw',
       binary:
-        'https://github.com/zeroclaw-labs/zeroclaw/releases/download/v0.9.0/zeroclaw-x86_64-unknown-linux-musl.tar.gz',
-      sha256: '8b9bc6735946158a8effbaa3c130efd8d4c1c983504cf20f08bb745af3544fd0',
+        'https://github.com/zeroclaw-labs/zeroclaw/releases/download/v0.9.1/zeroclaw-x86_64-unknown-linux-musl.tar.gz',
+      sha256: '0fee052e761f3c36ac83c39f2003ab3b5c58d36059f1ab3c4457051f6b1700ff',
       // The gateway executable and its web/dist dashboard ship in the same release archive.
       'initial-data':
-        'https://github.com/zeroclaw-labs/zeroclaw/releases/download/v0.9.0/zeroclaw-x86_64-unknown-linux-musl.tar.gz',
+        'https://github.com/zeroclaw-labs/zeroclaw/releases/download/v0.9.1/zeroclaw-x86_64-unknown-linux-musl.tar.gz',
       port: 42617,
       arg: ['daemon'],
       env: [
