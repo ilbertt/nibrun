@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import type { SQL } from 'bun';
-import { initializeCustomDomainQuotas } from '#db/initialize-custom-domain-quotas.ts';
 import { getMigrations } from '#lib/assets.ts';
 import { startTestDatabase, stopTestDatabase } from '#tests/support/database.ts';
 
@@ -15,7 +14,7 @@ afterAll(async () => {
   await stopTestDatabase(sql);
 }, DATABASE_START_TIMEOUT_MS);
 
-test('upgrade reserves exactly the existing custom claims per app, only once', async () => {
+test('upgrade leaves existing claims in place without granting quota', async () => {
   await sql`INSERT INTO auth."user" (id, name, email, "emailVerified", "createdAt", "updatedAt")
     VALUES ('owner', 'Owner', 'owner@example.test', true, now(), now())`;
   await sql`INSERT INTO nibrun.apps (owner_id, name, slug)
@@ -33,7 +32,6 @@ test('upgrade reserves exactly the existing custom claims per app, only once', a
     throw new Error(`Missing ${MIGRATION}`);
   }
   await sql.unsafe(await migration.text());
-  await initializeCustomDomainQuotas(sql);
   await sql`INSERT INTO nibrun.apps (owner_id, name, slug) VALUES ('owner', 'third', 'third')`;
 
   async function limits() {
@@ -42,13 +40,17 @@ test('upgrade reserves exactly the existing custom claims per app, only once', a
     ];
   }
   expect(await limits()).toEqual([
-    { slug: 'first', quota: 3 },
+    { slug: 'first', quota: 0 },
     { slug: 'second', quota: 0 },
     { slug: 'third', quota: 0 },
   ]);
-  await sql`UPDATE nibrun.apps SET quota_custom_domains_max_count = 0 WHERE slug = 'first'`;
-  await initializeCustomDomainQuotas(sql);
-  expect((await limits())[0]).toEqual({ slug: 'first', quota: 0 });
+  expect([
+    ...(await sql`SELECT hostname, state FROM nibrun.app_hostnames WHERE kind = 'custom' ORDER BY hostname`),
+  ]).toEqual([
+    { hostname: 'a.example.test', state: 'active' },
+    { hostname: 'b.example.test', state: 'pending' },
+    { hostname: 'c.example.test', state: 'failed' },
+  ]);
   await expect(
     sql`UPDATE nibrun.apps SET quota_custom_domains_max_count = -1 WHERE slug = 'first'`.execute(),
   ).rejects.toMatchObject({ errno: '23514' });

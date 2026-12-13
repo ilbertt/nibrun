@@ -1,5 +1,4 @@
 import { SQL } from 'bun';
-import { initializeCustomDomainQuotas } from '#db/initialize-custom-domain-quotas.ts';
 import { getMigrations } from '#lib/assets.ts';
 import { env } from '#lib/env.ts';
 import { createLogger } from '#lib/logger.ts';
@@ -67,7 +66,6 @@ export async function runMigrations(): Promise<void> {
   const sql = new SQL(env.DATABASE_URL);
   try {
     await applyPending(sql);
-    await initializeCustomDomainQuotas(sql);
   } finally {
     await sql.end();
   }

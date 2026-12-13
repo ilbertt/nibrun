@@ -1864,7 +1864,7 @@ export interface IAppsColumns {
     volume_storage_migration_started_at: Date | null;
     /** The host that owns this started attempt; recovery must not accept another host's cleanup. */
     volume_storage_migration_host_id: import("@repo/protocol").HostId | null;
-    quota_custom_domains_max_count: number | null;
+    quota_custom_domains_max_count: number;
 }
 
 /** Schema of `apps`. */
@@ -2717,7 +2717,6 @@ export const schema = {
         },
         _constraints: {
             apps_activation_check: { _constraintName: "apps_activation_check" },
-            apps_custom_domain_quota_initialized: { _constraintName: "apps_custom_domain_quota_initialized" },
             apps_idle_timeout_ms_check: { _constraintName: "apps_idle_timeout_ms_check" },
             apps_owner_id_fkey: { _constraintName: "apps_owner_id_fkey" },
             apps_pkey: { _constraintName: "apps_pkey" },

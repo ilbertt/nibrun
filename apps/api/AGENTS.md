@@ -163,8 +163,8 @@ The `custom-domain` request records interest for one app; only an operator sets
 `nibrun.apps.quota_custom_domains_max_count` (default 0). Each custom hostname counts,
 including pending and failed claims; the platform hostname does not. Lowering the limit
 blocks new claims without affecting serving, revalidation or removal of existing names.
-On upgrade the API initializes each existing app's limit from its custom hostname count
-before serving. Subsequent startups leave initialized limits alone, including zero.
+Existing apps also start at zero. Assign their quotas manually after rollout;
+neither the migration nor API startup backfills quotas.
 
 Migrations are ordered `src/db/migrations/NNNN_*.sql`, applied on startup by
 `src/db/migrate.ts`. Add one by dropping in the next-numbered file. The runner's
