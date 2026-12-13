@@ -158,6 +158,24 @@ variable "api_google_client_secret" {
   }
 }
 
+variable "api_agentid_client_id" {
+  type        = string
+  description = "Public client ID of the optional AgentID OIDC registration."
+  default     = ""
+}
+
+variable "api_agentid_client_secret" {
+  type        = string
+  sensitive   = true
+  description = "Client secret of the optional AgentID OIDC registration."
+  default     = ""
+
+  validation {
+    condition     = (var.api_agentid_client_id == "") == (var.api_agentid_client_secret == "")
+    error_message = "Set both AgentID credentials to enable AgentID sign-in, or leave both empty."
+  }
+}
+
 # Where the two names in the app host zone that serve nothing send their visitors:
 # the apex, and the fallback origin. Nothing here provisions it — the marketing
 # site is a Worker of its own — so it enters as configuration, and has no default

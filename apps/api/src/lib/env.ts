@@ -9,6 +9,8 @@ interface CustomProcessEnv {
   readonly GITHUB_CLIENT_SECRET: string;
   readonly GOOGLE_CLIENT_ID: string;
   readonly GOOGLE_CLIENT_SECRET: string;
+  readonly AGENTID_CLIENT_ID?: string;
+  readonly AGENTID_CLIENT_SECRET?: string;
   readonly S3_ENDPOINT: string;
   readonly VICTORIALOGS_ENDPOINT: string;
   readonly ARTIFACTS_BUCKET: string;
@@ -59,6 +61,7 @@ type Env = {
   GITHUB_CLIENT_SECRET: string;
   GOOGLE_CLIENT_ID: string;
   GOOGLE_CLIENT_SECRET: string;
+  AGENTID: { readonly clientId: string; readonly clientSecret: string } | undefined;
   S3_ENDPOINT: URL;
   VICTORIALOGS_ENDPOINT: URL;
   ARTIFACTS_BUCKET: string;
@@ -74,6 +77,8 @@ type Env = {
 };
 
 function loadEnv(): Env {
+  const agentIdClientId = process.env.AGENTID_CLIENT_ID;
+  const agentIdClientSecret = process.env.AGENTID_CLIENT_SECRET;
   return {
     PORT: Number(optional({ name: 'PORT', defaultValue: DEFAULT_PORT })),
     BASE_URL: new URL(optional({ name: 'BASE_URL', defaultValue: DEFAULT_BASE_URL })),
@@ -84,6 +89,10 @@ function loadEnv(): Env {
     GITHUB_CLIENT_SECRET: required('GITHUB_CLIENT_SECRET'),
     GOOGLE_CLIENT_ID: required('GOOGLE_CLIENT_ID'),
     GOOGLE_CLIENT_SECRET: required('GOOGLE_CLIENT_SECRET'),
+    AGENTID:
+      agentIdClientId && agentIdClientSecret
+        ? { clientId: agentIdClientId, clientSecret: agentIdClientSecret }
+        : undefined,
     S3_ENDPOINT: new URL(required('S3_ENDPOINT')),
     VICTORIALOGS_ENDPOINT: new URL(required('VICTORIALOGS_ENDPOINT')),
     ARTIFACTS_BUCKET: required('ARTIFACTS_BUCKET'),

@@ -17,6 +17,7 @@
     "test": "bun test"
   },
   "dependencies": {
+    "@agentmail/agentid-better-auth": "0.1.1",
     "@aws-sdk/client-s3": "^3.1161.0",
     "@aws-sdk/s3-request-presigner": "^3.1161.0",
     "@better-auth/api-key": "1.7.25",

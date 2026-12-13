@@ -4,6 +4,7 @@ import { SignInProvider } from '@repo/api-constants';
 import { SQL } from 'bun';
 import { StatusMap } from 'elysia';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
+import { agentIdCredentials, createAgentIdProvider } from '#tests/support/agent-id.ts';
 import { TEST_SECRETS_KEY_BASE64 } from '#tests/support/secrets.ts';
 
 const ORIGIN = 'http://localhost:3000';
@@ -25,6 +26,7 @@ Object.assign(process.env, {
   GITHUB_CLIENT_SECRET: 'test',
   GOOGLE_CLIENT_ID: 'test',
   GOOGLE_CLIENT_SECRET: 'test',
+  ...agentIdCredentials,
   S3_ENDPOINT: 'http://127.0.0.1:1',
   VICTORIALOGS_ENDPOINT: 'http://127.0.0.1:1',
   ARTIFACTS_BUCKET: 'test',
@@ -38,6 +40,7 @@ Object.assign(process.env, {
 });
 
 const googleKeys = await generateKeyPair('RS256');
+const agentIdProvider = await createAgentIdProvider();
 const googleJwk = {
   ...(await exportJWK(googleKeys.publicKey)),
   kid: 'test-google-key',
@@ -54,8 +57,12 @@ let googleNonce: string | null = null;
 let githubId = NEW_GITHUB_ID;
 const originalFetch = globalThis.fetch;
 globalThis.fetch = Object.assign(
-  async function providerResponse(input: string | URL | Request) {
+  async function providerResponse(...[input, init]: Parameters<typeof fetch>) {
     const url = String(input instanceof Request ? input.url : input);
+    if (new URL(url).origin === agentIdProvider.issuer) {
+      const request = input instanceof Request ? new Request(input, init) : new Request(url, init);
+      return agentIdProvider.respond(request);
+    }
     if (url === 'https://www.googleapis.com/oauth2/v3/certs') {
       return Response.json({ keys: [googleJwk] });
     }
@@ -126,7 +133,7 @@ function cookies(headers: Headers) {
     .join('; ');
 }
 
-async function socialLogin({
+async function socialCallback({
   provider,
   cookie = '',
 }: {
@@ -160,9 +167,15 @@ async function socialLogin({
     ]);
     googleNonce = authorization.searchParams.get('nonce');
   }
+  if (provider === SignInProvider.AgentID) {
+    agentIdProvider.authorize({
+      url: authorization,
+      callback: `${ORIGIN}/api/auth/callback/agentid`,
+    });
+  }
   const state = authorization.searchParams.get('state');
   assert.ok(state);
-  const callback = await auth.handler(
+  return auth.handler(
     new Request(
       `${ORIGIN}/api/auth/callback/${provider}?code=test-code&state=${encodeURIComponent(state)}`,
       {
@@ -170,6 +183,10 @@ async function socialLogin({
       },
     ),
   );
+}
+
+async function socialLogin(input: Parameters<typeof socialCallback>[0]) {
+  const callback = await socialCallback(input);
   assert.equal(callback.status, StatusMap.Found);
   assert.equal(callback.headers.get('location'), `${ORIGIN}/signed-in`);
   const session = await auth.api.getSession({
@@ -233,6 +250,44 @@ try {
   googleProfile.hd = undefined;
   const external = await socialLogin({ provider: SignInProvider.Google });
   assert.equal(external.session.user.emailVerified, false);
+
+  const agentId = { provider: SignInProvider.AgentID };
+  const agentAnonymous = await auth.api.signInAnonymous({ returnHeaders: true });
+  const agentSignup = await socialLogin({ ...agentId, cookie: cookies(agentAnonymous.headers) });
+  assert.equal(agentSignup.session.user.email, agentIdProvider.profile.email);
+  assert.equal(agentSignup.session.user.emailVerified, false);
+  assert.notEqual(agentSignup.session.user.isAnonymous, true);
+  assert.deepEqual(claims.at(-1), {
+    from: agentAnonymous.response.user.id,
+    to: agentSignup.session.user.id,
+  });
+  const [agentAccount] = await sql`
+    SELECT "providerId", "accountId" FROM auth.account WHERE "userId" = ${agentSignup.session.user.id}
+  `;
+  assert.equal(agentAccount.providerId, 'agentid');
+  assert.equal(agentAccount.accountId, agentIdProvider.profile.sub);
+  const agentReturn = await socialLogin(agentId);
+  assert.equal(agentReturn.session.user.id, agentSignup.session.user.id);
+
+  agentIdProvider.token.audience = 'different-relying-party';
+  const wrongAudience = await socialCallback(agentId);
+  assert.notEqual(wrongAudience.headers.get('location'), `${ORIGIN}/signed-in`);
+  assert.equal(
+    await auth.api.getSession({ headers: new Headers({ cookie: cookies(wrongAudience.headers) }) }),
+    null,
+  );
+
+  agentIdProvider.token.audience = agentIdCredentials.AGENTID_CLIENT_ID;
+  agentIdProvider.profile.sub = 'another-agent-id-subject';
+  agentIdProvider.profile.email = returning.session.user.email;
+  const emailCollision = await socialCallback(agentId);
+  assert.notEqual(emailCollision.headers.get('location'), `${ORIGIN}/signed-in`);
+  assert.equal(
+    await auth.api.getSession({
+      headers: new Headers({ cookie: cookies(emailCollision.headers) }),
+    }),
+    null,
+  );
 
   const existingSession = await auth.api.getSession({
     headers: new Headers({ cookie: signup.cookie }),

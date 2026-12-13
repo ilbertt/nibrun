@@ -1,10 +1,11 @@
+import { agentid } from '@agentmail/agentid-better-auth';
 import { apiKey } from '@better-auth/api-key';
 import { cimd } from '@better-auth/cimd';
 import { mcp } from '@better-auth/mcp';
 import { SignInProvider } from '@repo/api-constants';
 import { Value } from '@sinclair/typebox/value';
 import { type BetterAuthOptions, betterAuth } from 'better-auth';
-import { anonymous, bearer, deviceAuthorization, jwt } from 'better-auth/plugins';
+import { anonymous, bearer, deviceAuthorization, genericOAuth, jwt } from 'better-auth/plugins';
 import { type OwnerId, OwnerIdSchema } from '#lib/api/identifiers.ts';
 import {
   protectShortLivedDeploymentTokens,
@@ -69,6 +70,19 @@ export function createAuth({
       },
     },
     plugins: [
+      genericOAuth({
+        config: env.AGENTID
+          ? [
+              {
+                ...agentid(env.AGENTID),
+                // An agent's inbox is contact information, not proof it owns another nibrun account.
+                mapProfileToUser() {
+                  return { emailVerified: false };
+                },
+              },
+            ]
+          : [],
+      }),
       apiKey([shortLivedDeploymentTokenConfiguration]),
       jwt({
         jwt: { issuer: OAUTH_ISSUER },
