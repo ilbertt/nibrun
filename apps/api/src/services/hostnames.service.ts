@@ -123,9 +123,9 @@ export class HostnamesService extends Service {
     if (!claim) {
       throw new NotFoundError('App not found.');
     }
-    if (claim.outcome === 'disabled') {
+    if (claim.outcome === 'quota-reached') {
       throw new ForbiddenError(
-        'Custom domains are not enabled for this app. Request access in Domains or run `nib paid-request --type custom-domain --app <name-or-slug>`.',
+        'This app has reached its custom domain limit. Request a higher limit in Domains or run `nib paid-request --type custom-domain --app <name-or-slug>`.',
       );
     }
     if (claim.outcome === 'taken') {

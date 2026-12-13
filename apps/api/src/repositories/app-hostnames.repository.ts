@@ -24,7 +24,7 @@ export type CustomHostnameRow = AppHostnameRow &
 export type CustomHostnameClaim =
   | { outcome: 'created'; row: CustomHostnameRow }
   | { outcome: 'held'; row: CustomHostnameRow }
-  | { outcome: 'disabled' }
+  | { outcome: 'quota-reached' }
   | { outcome: 'taken' };
 export type PendingHostnameRow = Queries['SelectPendingCustomHostnames'];
 export type DisposableAppHostnameRow = Queries['SelectDisposableAppHostnames'];
@@ -74,7 +74,7 @@ function toClaim(row: ClaimRow): CustomHostnameClaim {
     row.edge_errors === null ||
     row.created_at === null
   ) {
-    return { outcome: row.custom_domains_allowed ? 'taken' : 'disabled' };
+    return { outcome: row.has_capacity ? 'taken' : 'quota-reached' };
   }
   return {
     outcome: row.created ? 'created' : 'held',
@@ -124,21 +124,29 @@ export class AppHostnamesRepository extends Repository implements AppHostnamesRe
    *
    * Null when the app is not the caller's, which is the one case that yields no row at all.
    */
-  async addCustom({
+  addCustom({
     appId,
     ownerId,
     hostname,
   }: OwnedApp & { hostname: Hostname }): Promise<CustomHostnameClaim | null> {
-    const [row] = await this.sql.ClaimCustomAppHostname`
+    return this.sql.begin(async (tx) => {
+      // Take the lock in a separate statement: a waiter must count claims in a fresh snapshot.
+      if (!(await lockApp({ tx, appId, ownerId }))) {
+        return null;
+      }
+      const [row] = await tx.ClaimCustomAppHostname`
       /* @type state import('#lib/api/app.ts').AppHostnameState | null */
       WITH app AS (
-        SELECT a.id, a.custom_domains_allowed
+        SELECT a.id, (
+          SELECT count(*) FROM nibrun.app_hostnames h
+          WHERE h.app_id = a.id AND h.kind = ${CUSTOM_KIND}
+        ) < a.quota_custom_domains_max_count AS has_capacity
         FROM nibrun.live_apps a
         WHERE a.id = ${appId} AND a.owner_id = ${ownerId}
       ), created AS (
         INSERT INTO nibrun.app_hostnames (app_id, hostname, kind)
         SELECT app.id, ${hostname}, ${CUSTOM_KIND} FROM app
-        WHERE app.custom_domains_allowed
+        WHERE app.has_capacity
         ON CONFLICT (hostname) DO NOTHING
         RETURNING hostname, kind, state, dcv_target, edge_errors, cloudflare_id, created_at
       ), held AS (
@@ -148,7 +156,7 @@ export class AppHostnamesRepository extends Repository implements AppHostnamesRe
         JOIN app ON app.id = h.app_id
         WHERE h.hostname = ${hostname} AND h.kind = ${CUSTOM_KIND}
       )
-      SELECT app.custom_domains_allowed, own.created, own.hostname, own.kind, own.state, own.dcv_target, own.edge_errors,
+      SELECT app.has_capacity, own.created, own.hostname, own.kind, own.state, own.dcv_target, own.edge_errors,
              own.cloudflare_id, own.created_at
       FROM app
       LEFT JOIN (
@@ -157,7 +165,8 @@ export class AppHostnamesRepository extends Repository implements AppHostnamesRe
         SELECT false AS created, * FROM held
       ) own ON true
     `;
-    return row === undefined ? null : toClaim(row);
+      return row === undefined ? null : toClaim(row);
+    });
   }
 
   async attachCustom({

@@ -160,8 +160,11 @@ Each column's `CHECK` requires a valid, non-null value for its matching `request
 and `NULL` for every other type. Apply the same rule when adding paid-request types.
 
 The `custom-domain` request records interest for one app; only an operator sets
-`nibrun.apps.custom_domains_allowed` to enable new claims. Existing custom hostnames
-can still be served, revalidated and removed without that permission.
+`nibrun.apps.quota_custom_domains_max_count` (default 0). Each custom hostname counts,
+including pending and failed claims; the platform hostname does not. Lowering the limit
+blocks new claims without affecting serving, revalidation or removal of existing names.
+On upgrade the API initializes each existing app's limit from its custom hostname count
+before serving. Subsequent startups leave initialized limits alone, including zero.
 
 Migrations are ordered `src/db/migrations/NNNN_*.sql`, applied on startup by
 `src/db/migrate.ts`. Add one by dropping in the next-numbered file. The runner's

@@ -831,7 +831,7 @@ function toPublicApp({ app, hostnames }: AppWithHostnames): PublicApp {
     state: app.state,
     ...(volumeStorageMigration === undefined ? {} : { volumeStorageMigration }),
     activation: app.activation,
-    customDomainsAllowed: app.custom_domains_allowed,
+    customDomainLimit: app.quota_custom_domains_max_count ?? 0,
     idleTimeoutMs: app.idle_timeout_ms,
     createdAt: toTimestamp(app.created_at),
     updatedAt: toTimestamp(app.updated_at),

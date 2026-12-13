@@ -1,4 +1,3 @@
-import { CUSTOM_DOMAIN_PRICING_NOTICE } from '@repo/global-constants';
 import { Button } from '@repo/ui/components/button';
 import { Link, useLocation } from '@tanstack/react-router';
 import { PaidAppFeatureRequestForm } from '#components/apps/paid-app-feature-request-form.tsx';
@@ -10,9 +9,9 @@ export function CustomDomainRequest() {
   const here = useLocation({ select: (location) => location.href });
   return (
     <div className="flex flex-col items-start gap-3">
-      <p>{CUSTOM_DOMAIN_PRICING_NOTICE}</p>
+      <p>Custom domains are a paid feature. Request a higher limit to add another domain.</p>
       <p className="text-muted-foreground">
-        Sending a request does not enable custom domains or charge you.
+        Sending a request does not change your limit or charge you.
       </p>
       {identity === SessionIdentity.WithAccount ? (
         <PaidAppFeatureRequestForm

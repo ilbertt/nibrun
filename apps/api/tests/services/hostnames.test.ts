@@ -225,9 +225,9 @@ describe('a domain the platform issues is not one an owner may claim', () => {
 });
 
 describe('the row is written before the edge is told', () => {
-  test('a disabled app is refused without provisioning anything at the edge', async () => {
+  test('an app at its limit is refused without provisioning anything at the edge', async () => {
     const { service, appsRepo, customHostnamesRepo } = build();
-    appsRepo.claim = { outcome: 'disabled' };
+    appsRepo.claim = { outcome: 'quota-reached' };
     await expect(service.add(owned())).rejects.toBeInstanceOf(ForbiddenError);
     expect(customHostnamesRepo.trace).toEqual([]);
   });
