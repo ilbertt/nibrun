@@ -178,7 +178,23 @@ describe('claiming a hostname says whose it is', () => {
     return repo.addCustom({ appId, ownerId, hostname });
   }
 
-  test('a free name is made, once', async () => {
+  test('a paid request alone cannot claim a new name but existing names can still be rechecked', async () => {
+    await sql.unsafe(
+      `INSERT INTO nibrun.paid_requests (owner_id, request_type, app_id) VALUES ($1, 'custom-domain', $2)`,
+      [OWNER_ID, appId],
+    );
+    expect(await claim({ hostname: BROUGHT })).toMatchObject({ outcome: 'held' });
+    expect(await claim({ hostname: CLAIMED })).toEqual({ outcome: 'quota-reached' });
+    expect(await repo.listByApp({ appId, ownerId: OWNER_ID })).not.toContainEqual(
+      expect.objectContaining({ hostname: CLAIMED }),
+    );
+  });
+
+  test('an enabled app can claim a free name, once', async () => {
+    await sql.unsafe(
+      'UPDATE nibrun.apps SET quota_custom_domains_max_count = 6 WHERE id = $1 AND owner_id = $2',
+      [appId, OWNER_ID],
+    );
     const first = await claim({ hostname: CLAIMED });
     const again = await claim({ hostname: CLAIMED });
 
@@ -227,6 +243,28 @@ describe('claiming a hostname says whose it is', () => {
     }
     return row.updated_at;
   }
+
+  test('concurrent claims cannot spend the same slot, and removal releases it', async () => {
+    const owner = { ownerId: STRANGER_ID, appId: strangersAppId };
+    await sql.unsafe(
+      'UPDATE nibrun.apps SET quota_custom_domains_max_count = 2 WHERE id = $1 AND owner_id = $2',
+      [owner.appId, owner.ownerId],
+    );
+    const names = ['one.example.dev', 'two.example.dev'].map((name) =>
+      Value.Parse(HostnameSchema, name),
+    );
+    const outcomes = await Promise.all(
+      names.map((hostname) => repo.addCustom({ ...owner, hostname })),
+    );
+    expect(outcomes.map((claim) => claim?.outcome).sort()).toEqual(['created', 'quota-reached']);
+    expect(await repo.addCustom({ ...owner, hostname: STRANGERS })).toMatchObject({
+      outcome: 'held',
+    });
+    expect(await repo.removeCustom({ ...owner, hostname: STRANGERS })).not.toBeNull();
+    expect(await repo.addCustom({ ...owner, hostname: STRANGERS })).toMatchObject({
+      outcome: 'created',
+    });
+  });
 });
 
 async function seedApp(sql: SQL): Promise<void> {

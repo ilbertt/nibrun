@@ -2,6 +2,7 @@ import { isCloudflareAccessHeader } from '@repo/api-constants';
 import { CLOUDFLARE_ACCESS_REMOVAL_HINT } from '@repo/app-ui';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/components/card';
 import { AddDomainForm } from '#components/apps/add-domain-form.tsx';
+import { CustomDomainRequest } from '#components/apps/custom-domain-request.tsx';
 import { DomainRow } from '#components/apps/domain-row.tsx';
 import { useApp } from '#lib/hooks/use-app.ts';
 import { useAppId } from '#lib/hooks/use-app-id.ts';
@@ -11,8 +12,10 @@ export function DomainsCard() {
   const appId = useAppId();
   const app = useApp(appId).data;
   const latest = useDeployments(appId).data?.[0];
+  const customDomainCount = app?.hostnames.filter((h) => h.kind === 'custom').length ?? 0;
   const keepLastDomain =
-    app?.hostnames.filter((h) => h.kind === 'custom').length === 1 &&
+    app &&
+    customDomainCount === 1 &&
     [app.config.access, latest?.config.access].some(
       (access) => access?.kind === 'jwt' && isCloudflareAccessHeader(access.token.header),
     );
@@ -28,7 +31,7 @@ export function DomainsCard() {
             <DomainRow
               key={hostname.hostname}
               hostname={hostname}
-              removalBlocked={keepLastDomain}
+              removalBlocked={Boolean(keepLastDomain)}
             />
           ))}
         </ul>
@@ -37,7 +40,18 @@ export function DomainsCard() {
             {CLOUDFLARE_ACCESS_REMOVAL_HINT}
           </p>
         )}
-        <AddDomainForm />
+        {app && (
+          <>
+            <p className="text-muted-foreground">
+              Custom domains: {customDomainCount} used · Limit: {app.customDomainLimit}
+            </p>
+            {customDomainCount < app.customDomainLimit ? (
+              <AddDomainForm />
+            ) : (
+              <CustomDomainRequest key={appId} />
+            )}
+          </>
+        )}
       </CardContent>
     </Card>
   );

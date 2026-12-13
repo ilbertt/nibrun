@@ -10,7 +10,7 @@ import {
 import { DialogBody } from '@repo/ui/custom/dialog-body';
 import { Link, useLocation } from '@tanstack/react-router';
 import type { ReactElement } from 'react';
-import { PaidAlwaysOnRequestForm } from '#components/apps/paid-always-on-request-form.tsx';
+import { PaidAppFeatureRequestForm } from '#components/apps/paid-app-feature-request-form.tsx';
 import { useSessionIdentity } from '#lib/hooks/use-session-identity.ts';
 import { SessionIdentity } from '#lib/session-identity.ts';
 
@@ -34,7 +34,10 @@ export function PaidAlwaysOnRequestDialog({ trigger }: { trigger: ReactElement }
             Sending a request does not enable the feature or charge you.
           </p>
           {identity === SessionIdentity.WithAccount ? (
-            <PaidAlwaysOnRequestForm />
+            <PaidAppFeatureRequestForm
+              requestType="always-on"
+              confirmation="Thanks! We recorded your request to keep this app always on."
+            />
           ) : (
             <Button render={<Link to="/login" search={{ redirect: here }} />}>
               Sign in to send a request
