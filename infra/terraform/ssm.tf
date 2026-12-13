@@ -73,7 +73,6 @@ resource "aws_ssm_parameter" "api_google_client_secret" {
 }
 
 resource "aws_ssm_parameter" "api_agentid_client_secret" {
-  count = var.api_agentid_client_id == "" ? 0 : 1
   name  = "${var.ssm_secret_prefix}/api_agentid_client_secret"
   type  = "SecureString"
   value = var.api_agentid_client_secret

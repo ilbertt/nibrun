@@ -33,7 +33,7 @@ output "api_google_client_id" {
 }
 
 output "api_agentid_client_id" {
-  description = "Public half of the optional AgentID credentials; the secret half is read from SSM on the box."
+  description = "Public half of the AgentID credentials; the secret half is read from SSM on the box."
   value       = var.api_agentid_client_id
 }
 

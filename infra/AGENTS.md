@@ -94,17 +94,25 @@ Sign-in needs a GitHub OAuth App whose callback URL is
 Platform with the redirect URI `https://<api_hostname>/api/auth/callback/google`.
 Set the Actions variable `API_GOOGLE_CLIENT_ID` and secret `API_GOOGLE_CLIENT_SECRET` before deploying.
 
-AgentID sign-in is optional. From the project root, register a production client with
-`bunx @agentmail/agentid-cli init --name nibrun --redirect-uri 'https://<api_hostname>/api/auth/callback/agentid' --login-url 'https://<api_hostname>/login'`.
+From the project root, register a production AgentID client with
+`bunx @agentmail/agentid-cli init --name nibrun --redirect-uri 'https://<api_hostname>/api/auth/callback/agentid' --login-url 'https://<api_hostname>/login' --initiate-login-uri 'https://<api_hostname>/login'`.
 Approve the registration in the browser and keep the default `client_secret_basic` authentication.
 Set the Actions variable `API_AGENTID_CLIENT_ID` and secret `API_AGENTID_CLIENT_SECRET`
-before deploying. The host reads the secret from SSM, not RunCommand.
+before merging the rollout. Terraform rejects either value being empty, and the host reads
+the secret from SSM, not RunCommand.
 
 Use a separate client for local development with callback
 `http://localhost:3000/api/auth/callback/agentid`. Set `AGENTID_CLIENT_ID` and
 `AGENTID_CLIENT_SECRET` in `apps/api/.env.local` for a native Bun run, or their `API_`-prefixed
 counterparts in the root `.env` for Compose. Open `/login` on the registered origin
 (`http://localhost:3000` by default), so sign-in and the callback use the same cookies.
+
+For the [AgentID directory](https://www.agentid.com/directory), set the application's
+**Initiate login URL** to `https://app.nibrun.com/login`: the visible AgentID button is
+the entry point from AgentMail. After testing a deployed sign-in, submit the nibrun
+profile for AgentID review. Use the Developer tools category, `https://nibrun.com`
+as the website, `https://app.nibrun.com/favicon.svg` as the logo, and the description
+“Deploy self-contained binaries to isolated microVMs with persistent storage.”
 
 Umami uses the `UMAMI_HOSTNAME` repository variable (`umami.nibrun.com` for this deployment).
 Its admin credentials are seeded before the public proxy starts. Umami keeps its own login

@@ -3,6 +3,15 @@ import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 
 const ISSUER = 'https://auth.agentid.com';
 
+export const agentIdDiscovery = {
+  issuer: ISSUER,
+  authorization_endpoint: `${ISSUER}/v0/authorize`,
+  token_endpoint: `${ISSUER}/v0/token`,
+  userinfo_endpoint: `${ISSUER}/v0/userinfo`,
+  jwks_uri: `${ISSUER}/v0/jwks.json`,
+  id_token_signing_alg_values_supported: ['RS256'],
+};
+
 export const agentIdCredentials = {
   AGENTID_CLIENT_ID: 'nibrun-agentid-test',
   AGENTID_CLIENT_SECRET: 'nibrun-agentid-test-secret',
@@ -64,14 +73,7 @@ export async function createAgentIdProvider() {
   function respond(request: Request): Response | Promise<Response> {
     switch (request.url) {
       case `${ISSUER}/.well-known/openid-configuration`:
-        return Response.json({
-          issuer: ISSUER,
-          authorization_endpoint: `${ISSUER}/v0/authorize`,
-          token_endpoint: `${ISSUER}/v0/token`,
-          userinfo_endpoint: `${ISSUER}/v0/userinfo`,
-          jwks_uri: `${ISSUER}/v0/jwks.json`,
-          id_token_signing_alg_values_supported: ['RS256'],
-        });
+        return Response.json(agentIdDiscovery);
       case `${ISSUER}/v0/jwks.json`:
         return Response.json({ keys: [jwk] });
       case `${ISSUER}/v0/token`:

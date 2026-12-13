@@ -160,19 +160,22 @@ variable "api_google_client_secret" {
 
 variable "api_agentid_client_id" {
   type        = string
-  description = "Public client ID of the optional AgentID OIDC registration."
-  default     = ""
+  description = "Client ID of the AgentID application. CI passes the API_AGENTID_CLIENT_ID repository variable through."
+
+  validation {
+    condition     = trimspace(var.api_agentid_client_id) != ""
+    error_message = "api_agentid_client_id must not be empty."
+  }
 }
 
 variable "api_agentid_client_secret" {
   type        = string
   sensitive   = true
-  description = "Client secret of the optional AgentID OIDC registration."
-  default     = ""
+  description = "Client secret of the AgentID application. CI passes the API_AGENTID_CLIENT_SECRET repository secret through."
 
   validation {
-    condition     = (var.api_agentid_client_id == "") == (var.api_agentid_client_secret == "")
-    error_message = "Set both AgentID credentials to enable AgentID sign-in, or leave both empty."
+    condition     = trimspace(var.api_agentid_client_secret) != ""
+    error_message = "api_agentid_client_secret must not be empty."
   }
 }
 

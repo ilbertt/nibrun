@@ -71,17 +71,18 @@ export function createAuth({
     },
     plugins: [
       genericOAuth({
-        config: env.AGENTID
-          ? [
-              {
-                ...agentid(env.AGENTID),
-                // An agent's inbox is contact information, not proof it owns another nibrun account.
-                mapProfileToUser() {
-                  return { emailVerified: false };
-                },
-              },
-            ]
-          : [],
+        config: [
+          {
+            ...agentid({
+              clientId: env.AGENTID_CLIENT_ID,
+              clientSecret: env.AGENTID_CLIENT_SECRET,
+            }),
+            // An agent's inbox is contact information, not proof it owns another nibrun account.
+            mapProfileToUser() {
+              return { emailVerified: false };
+            },
+          },
+        ],
       }),
       apiKey([shortLivedDeploymentTokenConfiguration]),
       jwt({
