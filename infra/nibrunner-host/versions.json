@@ -1,5 +1,5 @@
 {
-  "version": "v2026.12.0",
-  "binarySha256": "9617d9a3c487bd16d396215b273feb32dd1bfea55f8dcb4ee8d729703af5e317",
-  "guestManifestSha256": "53a85ced2e08fd0624de672a5cdaffaa59c528230014a995512dc0ae28d4f345"
+  "version": "v2026.12.1",
+  "binarySha256": "85a022dd62d7dfb8986a19c8bff4e1adccedb72c4a3a443f62f491e017e85240",
+  "guestManifestSha256": "0612a446e570c0b6088bf83ea3e4be93acbc135bd3066451aaeba27cd6ed6791"
 }
