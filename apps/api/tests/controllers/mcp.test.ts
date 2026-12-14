@@ -301,7 +301,7 @@ test.each(['text/html', 'text/html,application/xhtml+xml,*/*;q=0.8'])(
     expect(html).toContain('Model Context Protocol');
     const links: string[] = [];
     new HTMLRewriter()
-      .on('main a[href]', {
+      .on('#setup a[href]', {
         element(link) {
           links.push(link.getAttribute('href')!);
         },
@@ -317,11 +317,26 @@ test.each(['text/html', 'text/html,application/xhtml+xml,*/*;q=0.8'])(
       connectorName: 'nibrun',
       connectorUrl: MCP_RESOURCE.href,
     });
-    expect(html).toContain(
-      `<code>claude mcp add --transport http nibrun ${MCP_RESOURCE.href}</code>`,
-    );
+    expect(html).toContain(`claude mcp add --transport http nibrun ${MCP_RESOURCE.href}</code>`);
   },
 );
+
+test('the public setup catalog matches the MCP tools advertised to clients', async () => {
+  const page = await send({ url: MCP_URL, headers: { ...HEADERS, accept: 'text/html' } });
+  const catalog: string[] = [];
+  await new HTMLRewriter()
+    .on('[data-mcp-tool]', {
+      element(row) {
+        catalog.push(row.getAttribute('data-mcp-tool') ?? '');
+      },
+    })
+    .transform(page)
+    .text();
+
+  const listing = await rpc({ method: 'tools/list', token: await accessToken() });
+  const { result } = await rpcBody(listing);
+  expect(catalog).toEqual(result.tools.map((tool: { name: string }) => tool.name));
+});
 
 test.each([
   { method: 'POST', accept: 'text/html' },

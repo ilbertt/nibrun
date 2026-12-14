@@ -102,7 +102,7 @@ export function Hero() {
           <ProviderName openingName={OPENING_PAIR.next.name} provider={pair.next} />
         </span>
       </p>
-      <Button size="lg" render={<a href={`${DASHBOARD_ORIGIN}${MCP_PATH}`} />}>
+      <Button size="lg" nativeButton={false} render={<a href={`${DASHBOARD_ORIGIN}${MCP_PATH}`} />}>
         Connect your AI
       </Button>
     </div>

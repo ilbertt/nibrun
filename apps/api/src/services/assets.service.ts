@@ -36,6 +36,28 @@ export class AssetsService extends Service {
     return routes;
   }
 
+  async dashboardStylesheets(): Promise<string[]> {
+    const assets = this.assetsRepo.list();
+    const index = assets.get(INDEX_HTML_PATH);
+    if (!index) {
+      return [];
+    }
+
+    const stylesheets: string[] = [];
+    await new HTMLRewriter()
+      .on('link[rel="stylesheet"][href]', {
+        element(link) {
+          const href = link.getAttribute('href');
+          if (href?.startsWith(IMMUTABLE_PATH_PREFIX) && assets.has(href)) {
+            stylesheets.push(href);
+          }
+        },
+      })
+      .transform(new Response(index))
+      .text();
+    return stylesheets;
+  }
+
   fallback(request: Request): Response | null {
     const path = new URL(request.url).pathname;
     const acceptsHtml = request.headers.get('accept')?.includes('text/html') ?? false;

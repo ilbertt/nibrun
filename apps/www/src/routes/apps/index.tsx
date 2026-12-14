@@ -1,11 +1,11 @@
 import { DeployCategory } from '@repo/deploy-link';
 import { WWW_DEPLOY_PATH } from '@repo/global-constants';
 import { Input } from '@repo/ui/components/input';
+import { PageBackdrop } from '@repo/ui/custom/page-backdrop';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { SearchIcon } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppCard } from '#components/app-card.tsx';
-import { PageBackdrop } from '#components/page-backdrop.tsx';
 import { SiteHeader } from '#components/site-header.tsx';
 import { APPS, CATALOG, type CatalogApp } from '#lib/apps.ts';
 import {

@@ -3,10 +3,10 @@ import sansFont from '@fontsource-variable/space-grotesk/files/space-grotesk-lat
 import { useAnalytics } from '@repo/analytics';
 import { PRODUCT_NAME, WWW_SITE } from '@repo/global-constants';
 import { Toaster } from '@repo/ui/components/sonner';
+import { themeScript } from '@repo/ui/custom/theme-script';
 import { createRootRoute, HeadContent, Scripts } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { SiteFooter } from '#components/site-footer.tsx';
-import { themeScript } from '#lib/theme-script.ts';
 import appCss from '#styles/site.css?url';
 
 export const Route = createRootRoute({

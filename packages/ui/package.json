@@ -6,6 +6,7 @@
     "./globals.css": "./src/styles/globals.css",
     "./lib/*": "./src/lib/*.ts",
     "./components/*": "./src/components/*.tsx",
+    "./custom/theme-script": "./src/custom/theme-script.ts",
     "./custom/*": [
       "./src/custom/*.tsx",
       "./src/custom/*.ts"

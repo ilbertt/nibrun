@@ -9,11 +9,12 @@ import { OAUTH_ISSUER, OAUTH_JWKS_URL } from '#lib/auth/oauth-issuer.ts';
 import { env } from '#lib/env.ts';
 import { MCP_RESOURCE, MCP_SCOPE, McpAccessTokenClaimsSchema } from '#lib/mcp/auth.ts';
 import { createMcpServerHandler } from '#lib/mcp/server.ts';
-import { MCP_SETUP_HTML, requestsSetupPage } from '#lib/mcp/setup-page.ts';
+import { renderMcpSetupPage, requestsSetupPage } from '#lib/mcp/setup-page.tsx';
 import { RoutePrefix } from '#lib/routes/prefixes.ts';
 import {
   AppsServicePlugin,
   ArtifactsServicePlugin,
+  AssetsServicePlugin,
   auth,
   DeploymentsServicePlugin,
   FilesystemServicePlugin,
@@ -26,6 +27,7 @@ function createMcpController() {
   const controller = new Elysia()
     .use(AppsServicePlugin)
     .use(ArtifactsServicePlugin)
+    .use(AssetsServicePlugin)
     .use(DeploymentsServicePlugin)
     .use(LogsServicePlugin)
     .use(FilesystemServicePlugin)
@@ -34,6 +36,7 @@ function createMcpController() {
   const {
     appsService,
     artifactsService,
+    assetsService,
     imageArtifactsService,
     deploymentsService,
     logsService,
@@ -50,6 +53,7 @@ function createMcpController() {
     filesystemService,
     sqliteService,
   });
+  const setupPage = assetsService.dashboardStylesheets().then(renderMcpSetupPage);
 
   return controller.all(
     RoutePrefix.Mcp,
@@ -64,7 +68,7 @@ function createMcpController() {
       if (request.method === 'GET') {
         set.headers.vary = [set.headers.vary, 'Accept'].filter(Boolean).join(', ');
         if (requestsSetupPage(request.headers.get('accept') ?? '')) {
-          return new Response(MCP_SETUP_HTML, {
+          return new Response(await setupPage, {
             headers: { 'Content-Type': 'text/html; charset=utf-8' },
           });
         }

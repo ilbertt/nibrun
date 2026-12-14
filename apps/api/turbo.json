@@ -4,11 +4,19 @@
   "tasks": {
     "build": {
       "dependsOn": ["@repo/dashboard#build"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/skills/**"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/skills/**",
+        "$TURBO_ROOT$/packages/ui/**"
+      ],
       "outputs": ["dist/**", "public/**"]
     },
     "test": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/skills/**"]
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/skills/**",
+        "$TURBO_ROOT$/packages/ui/**"
+      ]
     }
   }
 }

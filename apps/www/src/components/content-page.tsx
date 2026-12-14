@@ -1,5 +1,5 @@
+import { PageBackdrop } from '@repo/ui/custom/page-backdrop';
 import type { ReactNode } from 'react';
-import { PageBackdrop } from '#components/page-backdrop.tsx';
 import { SiteHeader } from '#components/site-header.tsx';
 import '#styles/prose.css';
 

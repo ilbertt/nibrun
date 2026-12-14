@@ -24,7 +24,17 @@ const inputSchema = fromTypeBox(
 );
 const outputSchema = fromTypeBox(Type.Object({ deployment: DeploymentResponseSchema }));
 
-export function registerUpdateAppTool({
+export const updateAppTool = {
+  name: MCP_TOOL_NAMES.updateApp,
+  config: {
+    title: 'Update application settings and redeploy',
+    description:
+      'Update startup arguments, HTTP port or HTTP access for an existing app and redeploy its latest binary. Supply only the settings to change. Public access allows unauthenticated requests. Returns the new deployment, which may still be pending.',
+  },
+  register: registerUpdateAppTool,
+};
+
+function registerUpdateAppTool({
   server,
   deploymentsService,
   ownerId,
@@ -37,11 +47,9 @@ export function registerUpdateAppTool({
 }) {
   registerTool({
     server,
-    name: MCP_TOOL_NAMES.updateApp,
+    name: updateAppTool.name,
     config: {
-      title: 'Update application settings and redeploy',
-      description:
-        'Update startup arguments, HTTP port or HTTP access for an existing app and redeploy its latest binary. Supply only the settings to change. Public access allows unauthenticated requests. Returns the new deployment, which may still be pending.',
+      ...updateAppTool.config,
       inputSchema,
       outputSchema,
       annotations: {

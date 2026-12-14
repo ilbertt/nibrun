@@ -1,13 +1,11 @@
 import { WWW_SITE } from '@repo/global-constants';
+import { PageBackdrop } from '@repo/ui/custom/page-backdrop';
 import { createFileRoute } from '@tanstack/react-router';
-import { DeployCta } from '#components/deploy-cta.tsx';
 import { Explore } from '#components/explore.tsx';
 import { Hero } from '#components/hero.tsx';
 import { OpenSource } from '#components/open-source.tsx';
-import { PageBackdrop } from '#components/page-backdrop.tsx';
 import { Pricing } from '#components/pricing.tsx';
 import { SiteHeader } from '#components/site-header.tsx';
-import { TryItOut } from '#components/try-it-out.tsx';
 import { WhatItActuallyNeeds } from '#components/what-it-actually-needs.tsx';
 import { WhatYourAppGets } from '#components/what-your-app-gets.tsx';
 import { pageHead } from '#lib/page-head.ts';
@@ -23,16 +21,14 @@ function RouteComponent() {
       <PageBackdrop />
       <main className="mx-auto flex w-full max-w-5xl flex-col items-center px-6">
         <SiteHeader />
-        <section className="flex w-full max-w-xl flex-col items-center gap-12 pb-16">
+        <section className="w-full max-w-xl pb-16">
           <Hero />
-          <TryItOut />
         </section>
         <WhatItActuallyNeeds />
         <WhatYourAppGets />
         <Pricing />
         <OpenSource />
         <Explore />
-        <DeployCta />
       </main>
     </>
   );
