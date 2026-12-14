@@ -252,16 +252,18 @@ export const DEPLOY_PRESETS = {
     subtitle: 'A SQL workspace for browsing and querying your databases from one browser tab.',
     deployLink: {
       name: 'libredb-studio',
-      binary:
-        'https://github.com/oven-sh/bun/releases/download/bun-v1.4.4/bun-linux-x64-baseline.zip',
-      sha256: 'e0446eb55995772eb9894bebae9a6be368d985a8b9271ee124486f9946eedd76',
-      'initial-data':
-        'https://github.com/libredb/libredb-studio/releases/download/2.0.0/libredb-studio-standalone-2.0.0-linux-x64.tar.gz',
+      image:
+        'ghcr.io/libredb/libredb-studio@sha256:d2c238af97da7b95ad3798b5ca491d347947161deb65d1c77f82ec220eb28d1b',
+      program: '/usr/local/bin/node',
+      'working-directory': '/app',
       port: 3000,
-      arg: ['--smol', '/app/data/server.js'],
+      arg: ['/app/server.js'],
       env: [
         'NODE_ENV=production',
         'NEXT_TELEMETRY_DISABLED=1',
+        'NODE_OPTIONS=--max-old-space-size=128',
+        'GLIBC_TUNABLES=glibc.malloc.mmap_threshold=131072',
+        'LIBREDB_BUNDLED_PROVIDERS_DIR=/app/providers',
         'HOSTNAME=0.0.0.0',
         `HOME=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}`,
         'AUTH_BOOTSTRAP=off',
