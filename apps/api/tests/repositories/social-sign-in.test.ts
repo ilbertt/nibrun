@@ -14,7 +14,7 @@ afterAll(async function stopDatabase() {
 });
 
 test(
-  'Google and GitHub sign-in, account linking and anonymous upgrades work against the migrated Postgres schema',
+  'GitHub, Google and AgentID callbacks preserve account identity and anonymous upgrades in Postgres',
   async function authenticatesThroughProviderCallbacks() {
     // Controller suites replace the auth factory with a memory adapter in this process.
     const child = Bun.spawn([process.execPath, 'run', 'tests/support/social-sign-in.ts'], {

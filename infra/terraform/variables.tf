@@ -158,6 +158,27 @@ variable "api_google_client_secret" {
   }
 }
 
+variable "api_agentid_client_id" {
+  type        = string
+  description = "Client ID of the AgentID application. CI passes the API_AGENTID_CLIENT_ID repository variable through."
+
+  validation {
+    condition     = trimspace(var.api_agentid_client_id) != ""
+    error_message = "api_agentid_client_id must not be empty."
+  }
+}
+
+variable "api_agentid_client_secret" {
+  type        = string
+  sensitive   = true
+  description = "Client secret of the AgentID application. CI passes the API_AGENTID_CLIENT_SECRET repository secret through."
+
+  validation {
+    condition     = trimspace(var.api_agentid_client_secret) != ""
+    error_message = "api_agentid_client_secret must not be empty."
+  }
+}
+
 # Where the two names in the app host zone that serve nothing send their visitors:
 # the apex, and the fallback origin. Nothing here provisions it — the marketing
 # site is a Worker of its own — so it enters as configuration, and has no default

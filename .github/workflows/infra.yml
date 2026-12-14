@@ -80,6 +80,8 @@ jobs:
           TF_VAR_api_github_client_secret: ${{ secrets.API_GITHUB_CLIENT_SECRET }}
           TF_VAR_api_google_client_id: ${{ vars.API_GOOGLE_CLIENT_ID }}
           TF_VAR_api_google_client_secret: ${{ secrets.API_GOOGLE_CLIENT_SECRET }}
+          TF_VAR_api_agentid_client_id: ${{ vars.API_AGENTID_CLIENT_ID }}
+          TF_VAR_api_agentid_client_secret: ${{ secrets.API_AGENTID_CLIENT_SECRET }}
           TF_VAR_cloudflare_account_id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           TF_VAR_cloudflare_terraform_api_token: ${{ secrets.CLOUDFLARE_TERRAFORM_API_TOKEN }}
         run: bun run --filter @repo/internal-scripts terraform-plan
