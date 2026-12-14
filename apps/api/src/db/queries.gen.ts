@@ -2372,6 +2372,10 @@ export interface IPaidRequestsColumns {
     requested_memory_mib: number | null;
     requested_volume_gib: number | null;
     requested_ports_amount: number | null;
+    /** Admin-managed follow-up status. Resubmissions do not reset it. */
+    request_status: string;
+    /** When the current status was first set, even if the request was last updated later. */
+    request_status_changed_at: Date;
 }
 
 /** Schema of `paid_requests`. */
@@ -3172,7 +3176,9 @@ export const schema = {
             requested_vcpu_count: { _columnName: "requested_vcpu_count", _foreignKeys: {} },
             requested_memory_mib: { _columnName: "requested_memory_mib", _foreignKeys: {} },
             requested_volume_gib: { _columnName: "requested_volume_gib", _foreignKeys: {} },
-            requested_ports_amount: { _columnName: "requested_ports_amount", _foreignKeys: {} }
+            requested_ports_amount: { _columnName: "requested_ports_amount", _foreignKeys: {} },
+            request_status: { _columnName: "request_status", _foreignKeys: {} },
+            request_status_changed_at: { _columnName: "request_status_changed_at", _foreignKeys: {} }
         },
         _indexes: {
             paid_requests_app_id_idx: { _indexName: "paid_requests_app_id_idx" },
@@ -3190,6 +3196,7 @@ export const schema = {
             paid_requests_requested_ports_amount_check: { _constraintName: "paid_requests_requested_ports_amount_check" },
             paid_requests_requested_vcpu_count_check: { _constraintName: "paid_requests_requested_vcpu_count_check" },
             paid_requests_requested_volume_gib_check: { _constraintName: "paid_requests_requested_volume_gib_check" },
+            paid_requests_status_check: { _constraintName: "paid_requests_status_check" },
             paid_requests_type_check: { _constraintName: "paid_requests_type_check" }
         }
     },
