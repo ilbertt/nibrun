@@ -18,10 +18,11 @@ redeploys. Do not replace `JWT_SECRET` without planning how to re-enter saved co
 
 ## Good to know
 
-The preset runs the official LibreDB standalone release with Bun in its low-memory mode.
-It includes the web interface and dependencies. Remote databases must allow connections from
+The preset runs the official LibreDB Studio image, pinned to a release. The image includes
+Node.js and the bundled database providers. Remote databases must allow connections from
 your app. AI features need a separately configured model provider.
 
-The initial-data archive contains the application itself, so keep the preset's archive URL
-when creating the app. Initial data is only imported on creation; updating the runtime or
-changing the archive URL later does not upgrade the application files already on the volume.
+Changing this preset does not upgrade an existing app. Before migrating a 1.3.0 app, back up
+its store and keep its `JWT_SECRET`. Once 2.0.0 saves a database credential, 1.3.0 cannot read
+that credential without restoring the backup. See the upstream
+[storage upgrade instructions](https://github.com/libredb/libredb-studio/blob/2.0.0/docs/STORAGE.md#upgrading-to-envelope-v2).
