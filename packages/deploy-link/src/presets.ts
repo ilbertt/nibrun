@@ -714,7 +714,7 @@ export const DEPLOY_PRESETS = {
   flipt: {
     isRecommended: false,
     projectUrl: 'https://github.com/flipt-io/flipt',
-    version: 'v2.14.2',
+    version: 'v2.14.3',
     markdownContent: fliptPage,
     title: 'Flipt',
     subtitle: 'Feature flags with a UI, evaluated over HTTP or gRPC.',
@@ -722,8 +722,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'flipt',
       binary:
-        'https://github.com/flipt-io/flipt/releases/download/v2.14.2/flipt_linux_x86_64.tar.gz',
-      sha256: '5fd81c3b3139cb1865bb901e7d3613bedb5c4cb2a3fdc7183d3e8e3f0a06e5da',
+        'https://github.com/flipt-io/flipt/releases/download/v2.14.3/flipt_linux_x86_64.tar.gz',
+      sha256: 'd138c8d626a757b9e7c6ffc72650bad6e6ebf32fe5bed172d8d08ccfa3044481',
       port: 8080,
       arg: ['server'],
       env: [
