@@ -20,6 +20,7 @@ import openSyncPage from '../content/open-sync.md?raw';
 import openbaoPage from '../content/openbao.md?raw';
 import opencloudPage from '../content/opencloud.md?raw';
 import openlistPage from '../content/openlist.md?raw';
+import orbitPage from '../content/orbit.md?raw';
 import owleePage from '../content/owlee.md?raw';
 import pdfSignerPage from '../content/pdf-signer.md?raw';
 import picosharePage from '../content/picoshare.md?raw';
@@ -525,6 +526,37 @@ export const DEPLOY_PRESETS = {
         `OWLEE_DATABASE_PATH=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}/owlee.sqlite`,
         `OWLEE_PUBLIC_ORIGIN=https://${interpolableRuntimeValue(RUNTIME_VALUES.HOSTNAME.name)}`,
         'OWLEE_APP_KEY',
+      ],
+      minimal: true,
+    },
+  },
+  orbit: {
+    isRecommended: false,
+    projectUrl: 'https://github.com/coollabsio/orbit',
+    version: 'v0.6.0',
+    markdownContent: orbitPage,
+    title: 'Orbit',
+    subtitle: 'A self-hosted workspace for team tasks, collaborative docs, and chat.',
+    category: DeployCategory.Productivity,
+    deployLink: {
+      name: 'orbit',
+      image:
+        'ghcr.io/coollabsio/orbit@sha256:2481c36f0d5009f8d8cbf5cb8c749d97bc4c1b3694c772ff48dabb2da2fd4b29',
+      program: '/orbit',
+      'working-directory': '/app',
+      arg: ['serve'],
+      port: 8080,
+      env: [
+        'ORBIT_ENV=production',
+        'ORBIT_BIND=0.0.0.0',
+        `ORBIT_PORT=${interpolableRuntimeValue(RUNTIME_VALUES.HTTP_PORT.name)}`,
+        `ORBIT_DATABASE_PATH=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}/orbit.sqlite`,
+        `ORBIT_ATTACHMENTS_PATH=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}/attachments`,
+        `ORBIT_BACKUPS_PATH=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}/backups`,
+        `ORBIT_PUBLIC_ORIGIN=https://${interpolableRuntimeValue(RUNTIME_VALUES.HOSTNAME.name)}`,
+        // nibrunner's guest subnet; its firewall only permits HTTP ingress through the host proxy.
+        'ORBIT_TRUSTED_PROXIES=127.0.0.1/32,10.201.0.0/16',
+        'ORBIT_APP_KEY',
       ],
       minimal: true,
     },
