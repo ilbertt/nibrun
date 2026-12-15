@@ -20,6 +20,7 @@ import openSyncPage from '../content/open-sync.md?raw';
 import openbaoPage from '../content/openbao.md?raw';
 import opencloudPage from '../content/opencloud.md?raw';
 import openlistPage from '../content/openlist.md?raw';
+import orbitPage from '../content/orbit.md?raw';
 import owleePage from '../content/owlee.md?raw';
 import pdfSignerPage from '../content/pdf-signer.md?raw';
 import picosharePage from '../content/picoshare.md?raw';
@@ -67,6 +68,14 @@ const EXCALIDRAW_IMAGE_DIGEST = '4542f30bea392b833822d0e7db4fa2220e6706ca962c082
 const EXCALIDRAW_PORT = 8080;
 const OWLEE_IMAGE_DIGEST = 'ade19a33060c1ad214a0893defcdefe9ccf63ed347aa30e48160d9c3b673738b';
 const SHORT_DIGEST_LENGTH = 12;
+
+// nibrunner forwards HTTP from the host side of the guest's point-to-point link.
+const ORBIT_START = [
+  `gateway=$(/bin/busybox ip -4 route show default | /bin/busybox awk '$1 == "default" && $2 == "via" { print $3; exit }');`,
+  `if [ -z "$gateway" ]; then echo 'Orbit needs an IPv4 gateway for its trusted proxy' >&2; exit 1; fi;`,
+  'export ORBIT_TRUSTED_PROXIES="127.0.0.1/32,$gateway/32";',
+  'exec /orbit serve',
+].join(' ');
 
 const EXCALIDRAW_NGINX_CONFIG = [
   'worker_processes 1;',
@@ -525,6 +534,35 @@ export const DEPLOY_PRESETS = {
         `OWLEE_DATABASE_PATH=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}/owlee.sqlite`,
         `OWLEE_PUBLIC_ORIGIN=https://${interpolableRuntimeValue(RUNTIME_VALUES.HOSTNAME.name)}`,
         'OWLEE_APP_KEY',
+      ],
+      minimal: true,
+    },
+  },
+  orbit: {
+    isRecommended: false,
+    projectUrl: 'https://github.com/coollabsio/orbit',
+    version: 'v0.6.0',
+    markdownContent: orbitPage,
+    title: 'Orbit',
+    subtitle: 'A self-hosted workspace for team tasks, collaborative docs, and chat.',
+    category: DeployCategory.Productivity,
+    deployLink: {
+      name: 'orbit',
+      image:
+        'ghcr.io/coollabsio/orbit@sha256:2481c36f0d5009f8d8cbf5cb8c749d97bc4c1b3694c772ff48dabb2da2fd4b29',
+      program: '/bin/sh',
+      'working-directory': '/app',
+      arg: ['-ec', ORBIT_START],
+      port: 8080,
+      env: [
+        'ORBIT_ENV=production',
+        'ORBIT_BIND=0.0.0.0',
+        `ORBIT_PORT=${interpolableRuntimeValue(RUNTIME_VALUES.HTTP_PORT.name)}`,
+        `ORBIT_DATABASE_PATH=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}/orbit.sqlite`,
+        `ORBIT_ATTACHMENTS_PATH=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}/attachments`,
+        `ORBIT_BACKUPS_PATH=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}/backups`,
+        `ORBIT_PUBLIC_ORIGIN=https://${interpolableRuntimeValue(RUNTIME_VALUES.HOSTNAME.name)}`,
+        'ORBIT_APP_KEY',
       ],
       minimal: true,
     },
