@@ -20,6 +20,7 @@ import openSyncPage from '../content/open-sync.md?raw';
 import openbaoPage from '../content/openbao.md?raw';
 import opencloudPage from '../content/opencloud.md?raw';
 import openlistPage from '../content/openlist.md?raw';
+import owleePage from '../content/owlee.md?raw';
 import pdfSignerPage from '../content/pdf-signer.md?raw';
 import picosharePage from '../content/picoshare.md?raw';
 import pocketbasePage from '../content/pocketbase.md?raw';
@@ -64,6 +65,7 @@ export type DeployPreset = {
 
 const EXCALIDRAW_IMAGE_DIGEST = '4542f30bea392b833822d0e7db4fa2220e6706ca962c082add2665159fa91758';
 const EXCALIDRAW_PORT = 8080;
+const OWLEE_IMAGE_DIGEST = 'ade19a33060c1ad214a0893defcdefe9ccf63ed347aa30e48160d9c3b673738b';
 const SHORT_DIGEST_LENGTH = 12;
 
 const EXCALIDRAW_NGINX_CONFIG = [
@@ -497,6 +499,32 @@ export const DEPLOY_PRESETS = {
         'UPTIME_KUMA_HOST=0.0.0.0',
         `UPTIME_KUMA_PORT=${interpolableRuntimeValue(RUNTIME_VALUES.HTTP_PORT.name)}`,
         `DATA_DIR=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}`,
+      ],
+      minimal: true,
+    },
+  },
+  owlee: {
+    isRecommended: false,
+    projectUrl: 'https://github.com/coollabsio/owlee',
+    version: `sha256:${OWLEE_IMAGE_DIGEST.slice(0, SHORT_DIGEST_LENGTH)}`,
+    markdownContent: owleePage,
+    title: 'Owlee',
+    subtitle: 'Uptime monitoring, status pages, error tracking, and cookieless web analytics.',
+    category: DeployCategory.DeveloperTools,
+    deployLink: {
+      name: 'owlee',
+      image: `ghcr.io/coollabsio/owlee@sha256:${OWLEE_IMAGE_DIGEST}`,
+      program: '/owlee',
+      'working-directory': '/app',
+      arg: ['serve'],
+      port: 8080,
+      env: [
+        'OWLEE_ENV=production',
+        'OWLEE_BIND=0.0.0.0',
+        `OWLEE_PORT=${interpolableRuntimeValue(RUNTIME_VALUES.HTTP_PORT.name)}`,
+        `OWLEE_DATABASE_PATH=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}/owlee.sqlite`,
+        `OWLEE_PUBLIC_ORIGIN=https://${interpolableRuntimeValue(RUNTIME_VALUES.HOSTNAME.name)}`,
+        'OWLEE_APP_KEY',
       ],
       minimal: true,
     },

@@ -56,6 +56,13 @@ test('the Uptime Kuma preset prefills the pinned image and startup settings', ()
   });
 });
 
+test('the Owlee deploy link asks the owner for an app key without carrying a secret', () => {
+  const search = defaultStringifySearch(DEPLOY_PRESETS.owlee.deployLink);
+  const suggested = deploySuggestion(deployLink(defaultParseSearch(search)));
+
+  expect(suggested.environment).toContainEqual({ name: 'OWLEE_APP_KEY', value: '' });
+});
+
 test('the Excalidraw preset keeps its nginx setup as one shell argument', () => {
   const parsed = deployLink(
     defaultParseSearch(defaultStringifySearch(DEPLOY_PRESETS.excalidraw.deployLink)),
