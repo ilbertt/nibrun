@@ -21,6 +21,13 @@ and the binary checksum together. Drizzle Gateway uses its published Linux x64 d
 Keep rolling presets without checksums unpinned; they already follow upstream builds.
 OCI presets use a digest-pinned image with explicit startup paths. Update those pins manually.
 
+Gitly has no upstream release artifact. Build `images/gitly/Dockerfile` for
+`linux/amd64` with the Gitly checkout named in the Dockerfile as its build
+context. Test the image's default entrypoint for local administrator setup and
+`/app/nibrun-start` for deployment with the resulting data. The latter must
+reject a database without an enabled administrator. Pin the digest of the
+publicly pullable amd64 manifest, not the local Docker image ID.
+
 The `update-deploy-presets` workflow runs daily at 06:23 UTC or on manual dispatch.
 It uses the repository's `open-pr` action, with a branch derived from the target pins
 so the same updates are proposed only once. It uses the built-in workflow token.

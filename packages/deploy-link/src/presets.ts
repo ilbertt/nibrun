@@ -9,6 +9,7 @@ import filebrowserPage from '../content/filebrowser.md?raw';
 import fliptPage from '../content/flipt.md?raw';
 import fusionPage from '../content/fusion.md?raw';
 import giteaPage from '../content/gitea.md?raw';
+import gitlyPage from '../content/gitly.md?raw';
 import goatcounterPage from '../content/goatcounter.md?raw';
 import gotifyPage from '../content/gotify.md?raw';
 import libredbStudioPage from '../content/libredb-studio.md?raw';
@@ -223,6 +224,34 @@ export const DEPLOY_PRESETS = {
       port: 3000,
       arg: ['nibrun'],
       minimal: true,
+    },
+  },
+  gitly: {
+    isRecommended: false,
+    projectUrl: 'https://github.com/gitlylabs/gitly',
+    version: '5caafe9',
+    markdownContent: gitlyPage,
+    category: DeployCategory.DeveloperTools,
+    title: 'Gitly',
+    subtitle: 'A lightweight Git forge with issues, pull requests and project boards.',
+    deployLink: {
+      name: 'gitly',
+      image:
+        'ghcr.io/ilbertt/nibrun-gitly@sha256:629b27bcf55726063d35663a2f0853a2df05f37e0476620b0fca45e1dffe66c5',
+      program: '/app/nibrun-start',
+      'working-directory': '/app',
+      port: 8080,
+      env: [
+        `HOME=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}`,
+        `GITLY_PORT=${interpolableRuntimeValue(RUNTIME_VALUES.HTTP_PORT.name)}`,
+        `GITLY_HOSTNAME=${interpolableRuntimeValue(RUNTIME_VALUES.HOSTNAME.name)}`,
+        `GITLY_SQLITE_PATH=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}/gitly.sqlite`,
+        `GITLY_REPO_STORAGE_PATH=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}/repos`,
+        `GITLY_ARCHIVE_PATH=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}/archives`,
+        `GITLY_AVATARS_PATH=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}/avatars`,
+      ],
+      // A public first-run page would give the first registrant administrator access.
+      minimal: false,
     },
   },
   'drizzle-gateway': {
