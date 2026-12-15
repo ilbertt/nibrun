@@ -69,14 +69,6 @@ const EXCALIDRAW_PORT = 8080;
 const OWLEE_IMAGE_DIGEST = 'ade19a33060c1ad214a0893defcdefe9ccf63ed347aa30e48160d9c3b673738b';
 const SHORT_DIGEST_LENGTH = 12;
 
-// nibrunner forwards HTTP from the host side of the guest's point-to-point link.
-const ORBIT_START = [
-  `gateway=$(/bin/busybox ip -4 route show default | /bin/busybox awk '$1 == "default" && $2 == "via" { print $3; exit }');`,
-  `if [ -z "$gateway" ]; then echo 'Orbit needs an IPv4 gateway for its trusted proxy' >&2; exit 1; fi;`,
-  'export ORBIT_TRUSTED_PROXIES="127.0.0.1/32,$gateway/32";',
-  'exec /orbit serve',
-].join(' ');
-
 const EXCALIDRAW_NGINX_CONFIG = [
   'worker_processes 1;',
   'error_log stderr;',
@@ -550,9 +542,9 @@ export const DEPLOY_PRESETS = {
       name: 'orbit',
       image:
         'ghcr.io/coollabsio/orbit@sha256:2481c36f0d5009f8d8cbf5cb8c749d97bc4c1b3694c772ff48dabb2da2fd4b29',
-      program: '/bin/sh',
+      program: '/orbit',
       'working-directory': '/app',
-      arg: ['-ec', ORBIT_START],
+      arg: ['serve'],
       port: 8080,
       env: [
         'ORBIT_ENV=production',
@@ -562,6 +554,8 @@ export const DEPLOY_PRESETS = {
         `ORBIT_ATTACHMENTS_PATH=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}/attachments`,
         `ORBIT_BACKUPS_PATH=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}/backups`,
         `ORBIT_PUBLIC_ORIGIN=https://${interpolableRuntimeValue(RUNTIME_VALUES.HOSTNAME.name)}`,
+        // nibrunner's guest subnet; its firewall only permits HTTP ingress through the host proxy.
+        'ORBIT_TRUSTED_PROXIES=127.0.0.1/32,10.201.0.0/16',
         'ORBIT_APP_KEY',
       ],
       minimal: true,
