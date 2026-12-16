@@ -139,6 +139,20 @@ test('binary-only presets still update their executable and checksum', async () 
   await writtenUpdate({ preset, update: update! });
 });
 
+test('a pinned prerelease is left unchanged when GitHub has no stable release', async () => {
+  const preset = DEPLOY_PRESETS.pocketone;
+  const release = releaseRequest({ preset, version: 'v1.0.0', assetName: 'unused.zip' });
+  async function request(url: string): Promise<Response> {
+    if (url === `${release.endpoint}/latest`) {
+      return Response.json({ message: 'Not Found' }, { status: 404 });
+    }
+    const pinned = (await (await release.request(url)).json()) as Release;
+    return Response.json({ ...pinned, prerelease: true });
+  }
+
+  expect(await findUpdate({ slug: 'pocketone', preset, request })).toBeUndefined();
+});
+
 test('an unchanged application archive does not follow the runtime release', async () => {
   const preset = ARCHIVE_PRESET;
   const release = releaseRequest({

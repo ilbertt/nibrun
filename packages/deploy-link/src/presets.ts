@@ -25,6 +25,7 @@ import owleePage from '../content/owlee.md?raw';
 import pdfSignerPage from '../content/pdf-signer.md?raw';
 import picosharePage from '../content/picoshare.md?raw';
 import pocketbasePage from '../content/pocketbase.md?raw';
+import pocketonePage from '../content/pocketone.md?raw';
 import remark42Page from '../content/remark42.md?raw';
 import sharkordPage from '../content/sharkord.md?raw';
 import shioriPage from '../content/shiori.md?raw';
@@ -102,6 +103,32 @@ export const DEPLOY_PRESETS = {
       sha256: '0e1f609158ed945f809f8a02ae012aa0427129c66ebb63c1aee76f2c0309373f',
       port: 8090,
       arg: ['serve', '--http=0.0.0.0:8090', '--dir=./data/pb_data', '--publicDir=./data/pb_public'],
+      minimal: true,
+    },
+  },
+  pocketone: {
+    isRecommended: false,
+    projectUrl: 'https://pocketone.dev',
+    version: 'v0.0.1-alpha.15',
+    markdownContent: pocketonePage,
+    category: DeployCategory.Backends,
+    title: 'PocketOne',
+    subtitle: 'A PocketBase fork with server-rendered pages, point-in-time restore, and MCP.',
+    deployLink: {
+      name: 'pocketone',
+      binary:
+        'https://github.com/pocketonehq/pocketone/releases/download/v0.0.1-alpha.15/pocketone_0.0.1-alpha.15_linux_amd64.zip',
+      sha256: '151ad0f71e1065f057cd2427388e00a4c825ba2a97e8f0fb53db45df781803ac',
+      port: 8090,
+      arg: [
+        'serve',
+        '--http=0.0.0.0:8090',
+        '--dir=./data/pb_data',
+        '--publicDir=./data/pb_public',
+        '--hooksDir=./data/pb_hooks',
+        '--migrationsDir=./data/pb_migrations',
+        '--pagesDir=./data/pb_pages',
+      ],
       minimal: true,
     },
   },
