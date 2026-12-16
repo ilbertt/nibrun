@@ -75,11 +75,15 @@ DNS, every record **proxied** (orange cloud):
 The control plane and nibrunner use Tunnels and need no origin certificates or Authenticated
 Origin Pulls. The control plane publishes only its VPC control, log-ingest and metrics-ingest listeners.
 
-On the tunnel network, the origin name `caddy` resolves to `public-caddy`.
+The control-plane Tunnel reaches `public-caddy` by service name on the tunnel network.
 `internal-caddy` owns the three published ports and shares the agent socket volume
 only with the API. The internal proxy checks the VPC source range on the control
 listener because Docker clients can reach published host ports without crossing
 the EC2 security group.
+
+Terraform updates the Tunnel before Compose runs. To roll back to an origin named
+`caddy`, first restore that network alias on `public-caddy` while keeping the current
+Tunnel origin. Switch the origin only once the alias resolves from the tunnel network.
 
 Before rolling back to a release with a single proxy, run `docker stop internal-caddy`
 on the control plane. The older deploy script accepts only `caddy` as the owner of

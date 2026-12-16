@@ -74,10 +74,8 @@ services:
       - ./caddy/public:/etc/caddy:ro
       - umami-mcp-socket:/run/umami-mcp
     networks:
-      nibrun:
-      tunnel:
-        # Keep the origin name configured in the remotely managed tunnel.
-        aliases: [caddy]
+      - nibrun
+      - tunnel
 
   # The named Tunnel reaches Caddy without publishing a public host port.
   cloudflared:
