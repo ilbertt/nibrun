@@ -1,6 +1,7 @@
 locals {
   control_plane_hostnames       = toset(concat([var.api_hostname], values(local.control_plane_access_hostnames)))
   control_plane_tunnel_hostname = "${cloudflare_zero_trust_tunnel_cloudflared.control_plane.id}.cfargotunnel.com"
+  control_plane_http_origin     = "http://public-caddy:80"
   control_plane_access = {
     for application in cloudflare_zero_trust_access_application.control_plane : application.domain => {
       required  = true
@@ -24,7 +25,7 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "control_plane" {
       for path in values(local.umami_public_paths) : {
         hostname = var.umami_hostname
         path     = "^${replace(path, ".", "\\.")}$"
-        service  = "http://caddy:80"
+        service  = local.control_plane_http_origin
         origin_request = {
           http_host_header = var.umami_hostname
         }
@@ -40,7 +41,7 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "control_plane" {
       }], [
       for hostname in local.control_plane_hostnames : {
         hostname = hostname
-        service  = "http://caddy:80"
+        service  = local.control_plane_http_origin
         origin_request = {
           http_host_header = hostname
           access           = lookup(local.control_plane_access, hostname, null)
