@@ -6,8 +6,6 @@ export const RoutePrefix = {
   Api: '/api',
   Mcp: MCP_PATH,
   WellKnown: '/.well-known',
-  // Answered by the edge with 404 and reached by agents over the VPC, so a
-  // route added here is unreachable from the internet the moment it is written.
   Internal: '/internal',
 } as const;
 

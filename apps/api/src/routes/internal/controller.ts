@@ -10,9 +10,6 @@ import { AgentSessionController } from '#routes/internal/agent/session/controlle
 import { AgentSqliteQueryController } from '#routes/internal/agent/sqlite-query/controller.ts';
 import { AgentSqliteQueryResultController } from '#routes/internal/agent/sqlite-query-result/controller.ts';
 
-// Nothing under here is served to the internet: the public edge answers 404 for
-// the whole prefix and agents reach it over the VPC instead. See the private
-// listener in infra/caddy/Caddyfile.
 export const InternalController = new Elysia({ prefix: RoutePrefix.Internal })
   .use(AgentSessionController)
   .use(AgentDesiredStateController)

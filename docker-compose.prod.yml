@@ -20,34 +20,27 @@ services:
     image: ${API_IMAGE_URI}
     environment:
       - S3_ENDPOINT=${API_S3_ENDPOINT}
+      - &agent-socket AGENT_SOCKET=/run/nibrun/agent.sock
+    volumes:
+      - agent-socket:/run/nibrun
     # Replaced, not merged: the local stack waits for minio-prepare, which does
     # not run here.
     depends_on: !override
       postgres-db:
         condition: service_healthy
 
-  # Cloudflared reaches Caddy over Docker networking. Only the fleet's private
-  # control and log listeners are published on the host.
-  #
-  # No depends_on: it makes compose restart Caddy whenever an upstream is
-  # recreated, which every deploy does to the api, taking the edge down for the
-  # upstream's health-gate window. The Caddyfile's lb_try_duration already rides
-  # out an upstream that is not accepting yet, on cold boot and during a
-  # recreate.
-  #
-  # Reload configuration through the mounted directory instead of recreating
-  # the edge on each deploy. Mounting the directory rather than individual files
-  # lets replacements become visible without the container retaining old inodes.
+  # Keep the existing port owner across upgrades and rollbacks. Only this
+  # proxy and the API share the volume containing the agent socket.
   caddy:
-    image: caddy:2.11-alpine
+    image: &caddy-image caddy:2.11-alpine
     container_name: caddy
     restart: always
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile.fleet", "--adapter", "caddyfile"]
     ports:
-      # The security group admits only the fleet's control and log sources.
       - "${INTERNAL_PORT}:${INTERNAL_PORT}"
       - "${LOG_INGEST_PORT}:${LOG_INGEST_PORT}"
       - "${METRICS_INGEST_PORT}:${METRICS_INGEST_PORT}"
-    healthcheck:
+    healthcheck: &caddy-healthcheck
       test:
         ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:2019/config/ || exit 1"]
       interval: 10s
@@ -55,23 +48,37 @@ services:
       retries: 5
       start_period: 15s
     environment:
+      - *agent-socket
+      - VPC_IPV4_CIDR_BLOCK=${VPC_IPV4_CIDR_BLOCK:?}
+      - INTERNAL_PORT=${INTERNAL_PORT:?}
+      - LOG_INGEST_PORT=${LOG_INGEST_PORT:?}
+      - METRICS_INGEST_PORT=${METRICS_INGEST_PORT:?}
+    volumes:
+      - ./caddy:/etc/caddy:ro
+      - agent-socket:/run/nibrun:ro
+    networks:
+      - nibrun
+
+  # No depends_on: restarting the edge on every API replacement would
+  # interrupt requests that Caddy retries while the new API starts.
+  public-caddy:
+    image: *caddy-image
+    restart: always
+    healthcheck: *caddy-healthcheck
+    environment:
       - API_HOSTNAME
       - DOZZLE_HOSTNAME
       - UMAMI_HOSTNAME
       - GRAFANA_HOSTNAME
       - UMAMI_MCP_API_KEY=${UMAMI_MCP_API_KEY:?}
-      - INTERNAL_PORT
-      # Without this the Caddyfile's `:{$LOG_INGEST_PORT}` site address expands
-      # to a bare `:`, which Caddy drops silently rather than refusing — the
-      # listener simply does not exist and every shipper on the fleet gets a
-      # connection refused.
-      - LOG_INGEST_PORT
-      - METRICS_INGEST_PORT
     volumes:
       - ./caddy:/etc/caddy:ro
       - umami-mcp-socket:/run/umami-mcp
     networks:
-      - nibrun
+      nibrun:
+      tunnel:
+        # Keep the origin name configured in the remotely managed tunnel.
+        aliases: [caddy]
 
   # The named Tunnel reaches Caddy without publishing a public host port.
   cloudflared:
@@ -100,7 +107,7 @@ services:
       retries: 5
       start_period: 30s
     networks:
-      - nibrun
+      - tunnel
 
   docker-metrics:
     profiles: !reset []
@@ -170,7 +177,11 @@ services:
     networks:
       - nibrun
 
+networks:
+  tunnel:
+
 volumes:
+  agent-socket:
   umami-mcp-socket:
   umami-data:
     driver_opts:

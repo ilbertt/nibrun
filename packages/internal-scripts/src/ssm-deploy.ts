@@ -20,6 +20,7 @@ const onBoxEnv: Record<string, string> = {
   DOZZLE_HOSTNAME: requiredEnv('DOZZLE_HOSTNAME'),
   UMAMI_HOSTNAME: requiredEnv('UMAMI_HOSTNAME'),
   GRAFANA_HOSTNAME: requiredEnv('GRAFANA_HOSTNAME'),
+  VPC_IPV4_CIDR_BLOCK: requiredEnv('VPC_IPV4_CIDR_BLOCK'),
   INTERNAL_PORT: requiredEnv('INTERNAL_PORT'),
   LOG_INGEST_PORT: requiredEnv('LOG_INGEST_PORT'),
   METRICS_INGEST_PORT: requiredEnv('METRICS_INGEST_PORT'),

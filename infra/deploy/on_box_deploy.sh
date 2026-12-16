@@ -135,6 +135,7 @@ PG_BACKUP_BUCKET=${PG_BACKUP_BUCKET}
 DOZZLE_HOSTNAME=${DOZZLE_HOSTNAME}
 DOZZLE_PORT=${DOZZLE_PORT}
 
+VPC_IPV4_CIDR_BLOCK=${VPC_IPV4_CIDR_BLOCK:?}
 INTERNAL_PORT=${INTERNAL_PORT}
 LOG_INGEST_PORT=${LOG_INGEST_PORT}
 
@@ -218,17 +219,10 @@ EOF
   sleep 5
 done
 
-# `up -d` leaves a container alone when only a bind-mounted file changed, so a
-# new Caddyfile or a re-issued certificate would go on being ignored. Reload
-# picks both up with no dropped connections, where recreating the edge would
-# drop them, and a config that does not load fails the deploy without disturbing
-# the one already running.
-#
-# --force because a rotated certificate does not change the Caddyfile, and
-# without it Caddy compares the two configs, finds them identical and skips the
-# reload — leaving the old certificate served until something restarts it.
-log "Reloading Caddy"
-$compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --force
+# Compose does not recreate a container when only its mounted config changes.
+log "Reloading both Caddy proxies"
+$compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile.fleet --adapter caddyfile --force
+$compose exec -T public-caddy caddy reload --config /etc/caddy/Caddyfile --force
 
 prune_unused_images
 
