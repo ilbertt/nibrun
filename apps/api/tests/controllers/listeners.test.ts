@@ -43,7 +43,7 @@ test('the agent listener recovers a socket left behind after a crash', async () 
   renameSync(original, unix);
   await previous.stop();
 
-  const listener = apps.listenForAgents(unix);
+  const listener = apps.listenInternal(unix);
   try {
     const response = await fetch(`${ORIGIN}${AGENT_API_PREFIX}${AGENT_ROUTES.desiredState}`, {
       unix,
@@ -61,6 +61,6 @@ test('the agent listener refuses to replace an ordinary file', async () => {
   using directory = agentSocketDirectory();
   const unix = join(directory.path, 'api.sock');
   await Bun.write(unix, 'keep');
-  expect(() => apps.listenForAgents(unix)).toThrow();
+  expect(() => apps.listenInternal(unix)).toThrow();
   expect(await Bun.file(unix).text()).toBe('keep');
 });

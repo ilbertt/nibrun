@@ -18,7 +18,7 @@ export function agentSocketDirectory() {
 export function useAgentListener() {
   const directory = agentSocketDirectory();
   const unix = join(directory.path, 'api.sock');
-  const listener = apps.listenForAgents(unix);
+  const listener = apps.listenInternal(unix);
   afterAll(async () => {
     try {
       await listener.stop(true);

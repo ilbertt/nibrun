@@ -15,7 +15,7 @@ export function createPublicApp() {
   return createBaseApp().use(clientCorsPlugin).use(ApiController).use(RootController);
 }
 
-export function listenForAgents(unix: string) {
+export function listenInternal(unix: string) {
   // The API is the only writer on this volume. A killed process leaves
   // its socket behind and Bun refuses to bind over it.
   if (lstatSync(unix, { throwIfNoEntry: false })?.isSocket()) {
