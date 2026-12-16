@@ -35,7 +35,6 @@ services:
     image: &caddy-image caddy:2.11-alpine
     container_name: caddy
     restart: always
-    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile.fleet", "--adapter", "caddyfile"]
     ports:
       - "${INTERNAL_PORT}:${INTERNAL_PORT}"
       - "${LOG_INGEST_PORT}:${LOG_INGEST_PORT}"
@@ -54,7 +53,7 @@ services:
       - LOG_INGEST_PORT=${LOG_INGEST_PORT:?}
       - METRICS_INGEST_PORT=${METRICS_INGEST_PORT:?}
     volumes:
-      - ./caddy:/etc/caddy:ro
+      - ./caddy/private:/etc/caddy:ro
       - agent-socket:/run/nibrun:ro
     networks:
       - nibrun
@@ -72,7 +71,7 @@ services:
       - GRAFANA_HOSTNAME
       - UMAMI_MCP_API_KEY=${UMAMI_MCP_API_KEY:?}
     volumes:
-      - ./caddy:/etc/caddy:ro
+      - ./caddy/public:/etc/caddy:ro
       - umami-mcp-socket:/run/umami-mcp
     networks:
       nibrun:

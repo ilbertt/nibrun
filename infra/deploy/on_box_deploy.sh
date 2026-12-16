@@ -221,8 +221,9 @@ done
 
 # Compose does not recreate a container when only its mounted config changes.
 log "Reloading both Caddy proxies"
-$compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile.fleet --adapter caddyfile --force
-$compose exec -T public-caddy caddy reload --config /etc/caddy/Caddyfile --force
+for proxy in caddy public-caddy; do
+  $compose exec -T "$proxy" caddy reload --config /etc/caddy/Caddyfile --force
+done
 
 prune_unused_images
 
