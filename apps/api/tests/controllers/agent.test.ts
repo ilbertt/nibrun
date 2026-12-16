@@ -13,8 +13,10 @@ import {
 } from '@repo/protocol';
 import { Value } from '@sinclair/typebox/value';
 import { StatusMap } from 'elysia';
-import { postAgentRequest } from '#tests/controllers/support/agent.ts';
+import { shortenPoll, useAgentListener } from '#tests/controllers/support/agent.ts';
 import { stubHostRegistration } from '#tests/controllers/support/hosts.ts';
+
+const { postAgentRequest } = useAgentListener();
 
 beforeEach(stubHostRegistration);
 afterEach(() => mock.restore());
@@ -56,24 +58,18 @@ async function startSession() {
   return readSession(await openSession());
 }
 
-/**
- * A poll with a hold of the test's own. The route holds an idle one open for 25s, so a test that
- * did not end it itself would be waiting on that rather than on anything it wrote.
- */
 function pollFilesystem({
   sessionToken,
   servedAppIds = [],
-  signal = AbortSignal.timeout(A_BRIEF_HOLD_MS),
 }: {
   sessionToken?: string;
   servedAppIds?: readonly AppId[];
-  signal?: AbortSignal;
 }) {
+  shortenPoll(A_BRIEF_HOLD_MS);
   return postAgentRequest({
     route: AGENT_ROUTES.filesystemQuery,
     body: { servedAppIds },
     sessionToken,
-    signal,
   });
 }
 
@@ -165,10 +161,7 @@ describe('a host polls for filesystem reads on a channel of its own', () => {
     expect(body).toEqual({ result: 'none' });
   });
 
-  // The poll is where a host waits, so nothing comes back until there is something to say or the
-  // hold ends — here, the host's own request going away. Answering an idle poll on the spot is
-  // what used to leave a person browsing waiting on the host's next one.
-  test('and told so only once its request has ended', async () => {
+  test('an idle poll waits for the server deadline', async () => {
     const session = await startSession();
     const startedAt = Date.now();
 

@@ -84,7 +84,6 @@ const { auth } = await import('#services/plugins.ts');
 await auth.$context;
 
 const api = apps.createPublicApp();
-export const internalApi = apps.createInternalApp();
 
 // A bare path is not a URL, so every request here carries an origin. Nothing routes on it.
 export const ORIGIN = 'http://localhost';
