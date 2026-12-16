@@ -5,8 +5,12 @@ import { createLogger } from '#lib/logger.ts';
 await runMigrations();
 
 // Imported dynamically so the migrations run before the app opens its pool.
-const { createApp } = await import('#app.ts');
+const { createPublicApp, listenInternal } = await import('#app.ts');
 
-const { server } = createApp().listen({ port: env.PORT, hostname: '0.0.0.0' });
+if (env.AGENT_SOCKET) {
+  listenInternal(env.AGENT_SOCKET);
+}
+
+const { server } = createPublicApp().listen({ port: env.PORT, hostname: '0.0.0.0' });
 
 createLogger('api').info(`listening on ${server!.url.origin}`);

@@ -142,6 +142,7 @@ jobs:
       EXPORT_RETENTION_DAYS: ${{ fromJSON(needs.terraform.outputs.values).export_retention_days }}
       API_S3_ENDPOINT: ${{ fromJSON(needs.terraform.outputs.values).api_s3_endpoint }}
       PG_BACKUP_BUCKET: ${{ fromJSON(needs.terraform.outputs.values).pg_backup_bucket }}
+      VPC_IPV4_CIDR_BLOCK: ${{ fromJSON(needs.terraform.outputs.values).vpc_ipv4_cidr_block }}
       INTERNAL_PORT: ${{ fromJSON(needs.terraform.outputs.values).internal_port }}
       LOG_INGEST_PORT: ${{ fromJSON(needs.terraform.outputs.values).log_ingest_port }}
       API_IMAGE_URI: ${{ needs.api-images.outputs.repository }}/api:${{ github.sha }}

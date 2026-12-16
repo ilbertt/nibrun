@@ -216,3 +216,10 @@ constraint in the `nibrun` schema, selected by `dbSchemas` in `sqlgen.config.ts`
 Code that has to name one — matching a unique violation against the index it came
 from — reads it from there, so a rename in a migration breaks the build instead
 of the behaviour.
+
+## Listeners
+
+The public TCP listener mounts the API and root controllers. Only the Unix socket
+at `AGENT_SOCKET` serves the internal controller. Leave it unset for public-only
+local development. Use a dedicated directory with one API process as its sole writer
+so startup can remove a socket left behind by a crash.

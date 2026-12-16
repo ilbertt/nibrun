@@ -135,6 +135,7 @@ PG_BACKUP_BUCKET=${PG_BACKUP_BUCKET}
 DOZZLE_HOSTNAME=${DOZZLE_HOSTNAME}
 DOZZLE_PORT=${DOZZLE_PORT}
 
+VPC_IPV4_CIDR_BLOCK=${VPC_IPV4_CIDR_BLOCK:?}
 INTERNAL_PORT=${INTERNAL_PORT}
 LOG_INGEST_PORT=${LOG_INGEST_PORT}
 
@@ -154,17 +155,18 @@ compose="docker compose -f docker-compose.yml -f docker-compose.prod.yml"
 # costing a CI round trip to learn what the box knew before it started. The edge
 # binds every interface, so any listener on the port collides whatever address it
 # holds — including a loopback-only one, which is how Dozzle's 8080 broke this.
-# The edge is the expected holder on a redeploy, since nothing recreates it.
+# Compose removes the previous single proxy as an orphan on the first upgrade.
 require_free_port() {
   local name=$1 port=$2 holder
   log "Checking port ${port} is free"
   holder=$(ss -lntpH "sport = :${port}")
-  if [ -n "$holder" ] &&
-    [ "$(docker ps --filter "publish=${port}" --format '{{.Names}}')" != caddy ]; then
-    log "${name} ${port} is already held:"
-    printf '%s\n' "$holder"
-    exit 1
-  fi
+  [ -n "$holder" ] || return 0
+  case "$(docker ps --filter "publish=${port}" --format '{{.Names}}')" in
+    internal-caddy|caddy) return 0 ;;
+  esac
+  log "${name} ${port} is already held:"
+  printf '%s\n' "$holder"
+  exit 1
 }
 
 require_free_port INTERNAL_PORT "${INTERNAL_PORT}"
@@ -218,17 +220,11 @@ EOF
   sleep 5
 done
 
-# `up -d` leaves a container alone when only a bind-mounted file changed, so a
-# new Caddyfile or a re-issued certificate would go on being ignored. Reload
-# picks both up with no dropped connections, where recreating the edge would
-# drop them, and a config that does not load fails the deploy without disturbing
-# the one already running.
-#
-# --force because a rotated certificate does not change the Caddyfile, and
-# without it Caddy compares the two configs, finds them identical and skips the
-# reload — leaving the old certificate served until something restarts it.
-log "Reloading Caddy"
-$compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --force
+# Compose does not recreate a container when only its mounted config changes.
+log "Reloading both Caddy proxies"
+for proxy in internal-caddy public-caddy; do
+  $compose exec -T "$proxy" caddy reload --config /etc/caddy/Caddyfile --force
+done
 
 prune_unused_images
 
