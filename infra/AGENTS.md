@@ -75,11 +75,15 @@ DNS, every record **proxied** (orange cloud):
 The control plane and nibrunner use Tunnels and need no origin certificates or Authenticated
 Origin Pulls. The control plane publishes only its VPC control, log-ingest and metrics-ingest listeners.
 
-On the tunnel network, the origin name `caddy` resolves to `public-caddy`. The fleet
-service named `caddy` keeps the three published ports across upgrades and rollbacks.
-Only it and the API mount the agent socket volume. The fleet proxy checks the VPC
-source range on the control listener because Docker clients can reach published
-host ports without crossing the EC2 security group.
+On the tunnel network, the origin name `caddy` resolves to `public-caddy`.
+`internal-caddy` owns the three published ports and shares the agent socket volume
+only with the API. The internal proxy checks the VPC source range on the control
+listener because Docker clients can reach published host ports without crossing
+the EC2 security group.
+
+Before rolling back to a release with a single proxy, run `docker stop internal-caddy`
+on the control plane. The older deploy script accepts only `caddy` as the owner of
+the three ports. Agent traffic, logs and metrics pause until that proxy starts.
 
 Terraform protects the Grafana, Dozzle and Umami public hostnames with Cloudflare Access,
 allowing only members of `cloudflare_account_id` with 24-hour sessions. The account must

@@ -155,17 +155,18 @@ compose="docker compose -f docker-compose.yml -f docker-compose.prod.yml"
 # costing a CI round trip to learn what the box knew before it started. The edge
 # binds every interface, so any listener on the port collides whatever address it
 # holds — including a loopback-only one, which is how Dozzle's 8080 broke this.
-# The edge is the expected holder on a redeploy, since nothing recreates it.
+# Compose removes the previous single proxy as an orphan on the first upgrade.
 require_free_port() {
   local name=$1 port=$2 holder
   log "Checking port ${port} is free"
   holder=$(ss -lntpH "sport = :${port}")
-  if [ -n "$holder" ] &&
-    [ "$(docker ps --filter "publish=${port}" --format '{{.Names}}')" != caddy ]; then
-    log "${name} ${port} is already held:"
-    printf '%s\n' "$holder"
-    exit 1
-  fi
+  [ -n "$holder" ] || return 0
+  case "$(docker ps --filter "publish=${port}" --format '{{.Names}}')" in
+    internal-caddy|caddy) return 0 ;;
+  esac
+  log "${name} ${port} is already held:"
+  printf '%s\n' "$holder"
+  exit 1
 }
 
 require_free_port INTERNAL_PORT "${INTERNAL_PORT}"
@@ -221,7 +222,7 @@ done
 
 # Compose does not recreate a container when only its mounted config changes.
 log "Reloading both Caddy proxies"
-for proxy in caddy public-caddy; do
+for proxy in internal-caddy public-caddy; do
   $compose exec -T "$proxy" caddy reload --config /etc/caddy/Caddyfile --force
 done
 

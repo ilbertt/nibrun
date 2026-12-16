@@ -29,11 +29,10 @@ services:
       postgres-db:
         condition: service_healthy
 
-  # Keep the existing port owner across upgrades and rollbacks. Only this
-  # proxy and the API share the volume containing the agent socket.
-  caddy:
+  # Only this proxy and the API share the volume containing the agent socket.
+  internal-caddy:
     image: &caddy-image caddy:2.11-alpine
-    container_name: caddy
+    container_name: internal-caddy
     restart: always
     ports:
       - "${INTERNAL_PORT}:${INTERNAL_PORT}"
@@ -62,6 +61,7 @@ services:
   # interrupt requests that Caddy retries while the new API starts.
   public-caddy:
     image: *caddy-image
+    container_name: public-caddy
     restart: always
     healthcheck: *caddy-healthcheck
     environment:
