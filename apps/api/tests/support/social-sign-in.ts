@@ -200,20 +200,22 @@ try {
   const signup = await socialLogin({ provider: SignInProvider.GitHub });
   assert.equal(signup.session.user.email, `github-${NEW_GITHUB_ID}@example.test`);
   const [newAccount] =
-    await sql`SELECT "providerId", "accountId", issuer FROM auth.account WHERE "userId" = ${signup.session.user.id}`;
+    await sql`SELECT "providerId", "accountId" FROM auth.account WHERE "userId" = ${signup.session.user.id}`;
   assert.equal(newAccount.providerId, 'github');
   assert.equal(newAccount.accountId, String(NEW_GITHUB_ID));
-  assert.equal(newAccount.issuer, null);
 
   await sql`INSERT INTO auth."user" (id,name,email,"emailVerified") VALUES (${LEGACY_USER_ID}, 'Existing owner', ${`github-${LEGACY_GITHUB_ID}@example.test`}, true)`;
-  await sql`INSERT INTO auth.account (id,"accountId","providerId","userId",issuer,"updatedAt") VALUES (${LEGACY_ACCOUNT_ID},${String(LEGACY_GITHUB_ID)},'github',${LEGACY_USER_ID},'local:oauth:github',now())`;
+  await sql`INSERT INTO auth.account (id,"accountId","providerId","userId","updatedAt") VALUES (${LEGACY_ACCOUNT_ID},${String(LEGACY_GITHUB_ID)},'github',${LEGACY_USER_ID},now())`;
   githubId = LEGACY_GITHUB_ID;
   const returning = await socialLogin({ provider: SignInProvider.GitHub });
   assert.equal(returning.session.user.id, LEGACY_USER_ID);
   const [legacyAccount] =
-    await sql`SELECT id,issuer FROM auth.account WHERE "userId" = ${LEGACY_USER_ID}`;
-  assert.equal(legacyAccount.id, LEGACY_ACCOUNT_ID);
-  assert.equal(legacyAccount.issuer, 'local:oauth:github');
+    await sql`SELECT id, "providerId", "accountId" FROM auth.account WHERE "userId" = ${LEGACY_USER_ID}`;
+  assert.deepEqual(legacyAccount, {
+    id: LEGACY_ACCOUNT_ID,
+    providerId: 'github',
+    accountId: String(LEGACY_GITHUB_ID),
+  });
 
   const anonymous = await auth.api.signInAnonymous({ returnHeaders: true });
   githubId = ANONYMOUS_GITHUB_ID;

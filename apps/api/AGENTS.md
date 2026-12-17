@@ -175,7 +175,8 @@ matching `auth` CLI and `scripts/auth-schema.ts`, compare it with the complete m
 and follow upstream cleanup instructions for obsolete constraints the generator does not remove.
 Run the real GitHub callback against migrated Postgres, covering new accounts, returning accounts
 and anonymous account linking. Memory-adapter auth tests do not establish schema compatibility.
-The legacy `auth.account.issuer` column remains nullable to preserve existing account values.
+Keep Better Auth's tables, columns, constraints, and indexes aligned with its generated schema.
+The nibrun-owned `add_profile` trigger on `auth.user` is intentionally outside that schema.
 
 **Migrations carry schema and nothing else — never `INSERT`, `UPDATE` or
 `DELETE` on app tables.** Rows to repair are found by the state they are in and
