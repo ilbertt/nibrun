@@ -37,7 +37,7 @@ It asked for a directory it could write to and a port it could listen on.
 That is all nibrun hands it.
 
 Grab the Linux build from the [PocketBase releases
-page](https://github.com/pocketbase/pocketbase/releases) (`pocketbase_<version>_linux_amd64.zip`)
+page](https://ganigeorgiev.com/pocketbase/pocketbase/releases) (`pocketbase_<version>_linux_amd64.zip`)
 and unzip it. Inside is one file called `pocketbase`. That is the whole application.
 
 Drag and drop it onto [nibrun.com](https://nibrun.com). You land on the deploy screen with the

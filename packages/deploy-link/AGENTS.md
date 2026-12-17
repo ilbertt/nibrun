@@ -19,6 +19,7 @@ Initial-data release updates preserve the separately pinned runtime binary and
 checksum. A release archive used as both the binary and initial data updates both URLs
 and the binary checksum together. Drizzle Gateway uses its published Linux x64 download page.
 BugStage uses the latest stable release from its upstream default channel.
+PocketBase uses the stable Linux amd64 download listed in its docs and the release's `checksums.txt`.
 Keep rolling presets without checksums unpinned; they already follow upstream builds.
 OCI presets use a digest-pinned image with explicit startup paths. Update those pins manually.
 
