@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@better-auth/core": "catalog:",
-    "@better-auth/oauth-provider": "1.7.25",
+    "@better-auth/oauth-provider": "1.7.30",
     "@repo/analytics": "workspace:*",
     "@repo/api-client": "workspace:*",
     "@repo/api-constants": "workspace:*",
