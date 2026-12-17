@@ -14,15 +14,12 @@ Accounts, repositories, and uploads stay in `data/pb_data` across redeploys.
 ## Git access
 
 The web UI and read-only Git operations work over HTTPS. To clone a public repository, use
-`https://<your-app>.nibrun.app/git/<project>/<repository>`. BugStage does not support Git pushes
-over HTTPS.
+`https://<your-app>.nibrun.app/git/<project>/<repository>`.
 
-To push, request an **extra public port** in your app's **Configuration**. Once nibrun enables
-the paid port, replace the `--ssh=127.0.0.1:8022` startup argument with
-`--ssh=0.0.0.0:<assigned-port>` and redeploy. Add your public SSH key in BugStage. Use the
-public IPv4 address and assigned port in your remote, for example
-`ssh://<public-ipv4>:<assigned-port>/<project>/<repository>`, instead of the default address
-shown by BugStage.
+**Git pushes are currently unavailable on nibrun.** BugStage only accepts pushes over SSH, and
+nibrun does not expose a public SSH port for this preset. Requesting an extra public port
+registers interest; it does not enable SSH. The SSH remote shown by BugStage is not reachable
+from outside the app.
 
 BugStage is experimental. Keep repositories small: upstream warns that Git operations on large
 repositories can be slow and memory-intensive.
