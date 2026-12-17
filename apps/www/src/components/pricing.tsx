@@ -1,5 +1,5 @@
 import { ADD_ON_MONTHLY_USD, PRICING_PLANS } from '@repo/global-constants';
-import { CheckIcon, MinusIcon } from 'lucide-react';
+import { CheckIcon, HardDriveIcon, MemoryStickIcon, MinusIcon, ZapIcon } from 'lucide-react';
 import { usePricingView } from '#lib/hooks/use-pricing.ts';
 
 const FEATURES = [
@@ -8,39 +8,38 @@ const FEATURES = [
   { label: 'Always-on apps', key: 'alwaysOn' },
 ] as const;
 
-const ADD_ONS = ['Extra always-on app', 'Extra 256 MB RAM per app', 'Extra 8 GB storage per app'];
+const ADD_ONS = [
+  { label: '+1 always-on app', icon: ZapIcon },
+  { label: '+256 MB RAM', icon: MemoryStickIcon },
+  { label: '+8 GB storage', icon: HardDriveIcon },
+];
 
 export function Pricing() {
   const headingRef = usePricingView();
 
   return (
-    <section
-      id="pricing"
-      className="flex w-full flex-col gap-10 border-border/60 border-t py-16 sm:py-20"
-    >
-      <table className="w-full table-fixed text-center text-sm tabular-nums sm:text-base">
-        <caption className="sr-only">Monthly plan comparison</caption>
+    <section id="pricing" className="w-full border-border/60 border-t py-16 sm:py-20">
+      <table className="w-full table-fixed text-center text-sm tabular-nums sm:text-base [&_tbody_th]:text-left [&_tbody_th]:font-normal [&_tbody_tr]:border-foreground/15 [&_tbody_tr]:border-t">
+        <caption className="sr-only">Monthly plans and add-ons</caption>
         <thead>
-          <tr className="border-border/60 border-b">
-            <td className="w-[34%] pb-6 text-left sm:w-1/4">
-              <h2 ref={headingRef} className="font-semibold text-xl tracking-tight sm:text-3xl">
+          <tr className="border-border/60 border-b align-bottom">
+            <td className="w-[36%] pb-5 text-left sm:w-[31%]">
+              <h2 ref={headingRef} className="font-semibold text-2xl tracking-tight sm:text-3xl">
                 Pricing
               </h2>
+              <span className="text-muted-foreground text-sm">Per month</span>
             </td>
             {PRICING_PLANS.map(({ name, monthlyUsd }) => (
-              <th key={name} scope="col" className="pb-6 font-medium sm:text-lg">
+              <th key={name} scope="col" className="pb-5 text-center font-medium sm:text-lg">
                 {name}
-                <span className="mt-2 block font-semibold text-3xl tracking-tight sm:text-4xl lg:text-5xl">
+                <span className="mt-1 block font-semibold text-3xl tracking-tight sm:text-4xl lg:text-5xl">
                   ${monthlyUsd}
-                </span>
-                <span className="block font-normal text-muted-foreground text-xs sm:text-sm">
-                  /month
                 </span>
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-foreground/15 [&_th]:py-3 [&_th]:pr-1 [&_th]:text-left [&_th]:font-normal">
+        <tbody className="[&_th]:py-3 [&_th]:pr-1">
           {FEATURES.map(({ label, key }) => (
             <tr key={key}>
               <th scope="row">{label}</th>
@@ -74,20 +73,30 @@ export function Pricing() {
             ))}
           </tr>
         </tbody>
-      </table>
-      <div className="grid gap-5 border-border/60 border-t pt-6 sm:grid-cols-4 sm:gap-0">
-        <h3 className="font-semibold text-lg">Add-ons</h3>
-        <dl className="grid gap-3 text-sm sm:col-span-3 sm:text-base">
-          {ADD_ONS.map((name) => (
-            <div key={name} className="flex items-baseline justify-between gap-2">
-              <dt>{name}</dt>
-              <dd className="whitespace-nowrap text-muted-foreground text-sm">
-                <span className="font-semibold text-foreground">${ADD_ON_MONTHLY_USD}</span>/month
-              </dd>
-            </div>
+        <tbody>
+          <tr>
+            <th scope="rowgroup" colSpan={PRICING_PLANS.length + 1} className="pt-8 pb-3">
+              <span className="font-semibold text-lg">Add-ons</span>
+              <span className="ml-3 text-muted-foreground text-sm">Per app, per month</span>
+            </th>
+          </tr>
+          {ADD_ONS.map(({ label, icon: Icon }) => (
+            <tr key={label}>
+              <th scope="row" className="py-3">
+                <span className="flex items-center gap-2">
+                  <Icon aria-hidden="true" className="hidden size-4 text-primary sm:block" />
+                  {label}
+                </span>
+              </th>
+              {PRICING_PLANS.map(({ name }) => (
+                <td key={name} className="font-medium">
+                  ${ADD_ON_MONTHLY_USD}
+                </td>
+              ))}
+            </tr>
           ))}
-        </dl>
-      </div>
+        </tbody>
+      </table>
     </section>
   );
 }
