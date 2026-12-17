@@ -4,6 +4,10 @@ import { findUpdate, type PresetUpdate, type Release } from '#scripts/updates/re
 import { updatePresetSource } from '#scripts/updates/source.ts';
 
 const SHA256_HEX_LENGTH = 64;
+const POCKETBASE_DOWNLOADS = 'https://pocketbase.io/docs/';
+const POCKETBASE_RELEASE = 'https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v99.0.0/';
+const POCKETBASE_LINUX_AMD64 = 'pocketbase_99.0.0_linux_amd64.zip';
+const POCKETBASE_LINUX_ARM64 = 'pocketbase_99.0.0_linux_arm64.zip';
 const COMMIT_SHA = 'aef66c462abe817e33aad91d97aa782a1e2ad2c7';
 const COMMIT_ARCHIVES = [
   `https://github.com/example/studio/archive/${COMMIT_SHA}.tar.gz`,
@@ -121,13 +125,13 @@ test('a shared executable and dashboard archive updates both URLs and the checks
 });
 
 test('binary-only presets still update their executable and checksum', async () => {
-  const preset = DEPLOY_PRESETS.pocketbase;
+  const preset = DEPLOY_PRESETS.openbao;
   const release = releaseRequest({
     preset,
     version: 'v99.0.0',
-    assetName: 'pocketbase_99.0.0_linux_amd64.zip',
+    assetName: 'openbao_99.0.0_linux_amd64.tar.gz',
   });
-  const update = await findUpdate({ slug: 'pocketbase', preset, request: release.request });
+  const update = await findUpdate({ slug: 'openbao', preset, request: release.request });
 
   expect(update).toBeDefined();
   expect(update!.next).toEqual({
@@ -137,6 +141,54 @@ test('binary-only presets still update their executable and checksum', async () 
     'initial-data': undefined,
   });
   await writtenUpdate({ preset, update: update! });
+});
+
+function pocketBaseReleaseRequest(checksums: string) {
+  function request(url: string): Promise<Response> {
+    if (url === POCKETBASE_DOWNLOADS) {
+      return Promise.resolve(
+        new Response(
+          `<a href="${POCKETBASE_RELEASE}${POCKETBASE_LINUX_ARM64}">ARM64</a>
+           <a href="${POCKETBASE_RELEASE}${POCKETBASE_LINUX_AMD64}">x64</a>`,
+        ),
+      );
+    }
+    if (url === `${POCKETBASE_RELEASE}checksums.txt`) {
+      return Promise.resolve(new Response(checksums));
+    }
+    throw new Error(`Unexpected PocketBase release request: ${url}`);
+  }
+  return request;
+}
+
+test('PocketBase updates to the Linux amd64 release with its published checksum', async () => {
+  const preset = DEPLOY_PRESETS.pocketbase;
+  const sha256 = 'a'.repeat(SHA256_HEX_LENGTH);
+  const request = pocketBaseReleaseRequest(
+    `${'b'.repeat(SHA256_HEX_LENGTH)}  ${POCKETBASE_LINUX_ARM64}\n${sha256}  ${POCKETBASE_LINUX_AMD64}\n`,
+  );
+  const update = await findUpdate({ slug: 'pocketbase', preset, request });
+
+  if (!update) {
+    throw new Error('Expected a new PocketBase release');
+  }
+  expect(update.next).toEqual({
+    version: 'v99.0.0',
+    binary: `${POCKETBASE_RELEASE}${POCKETBASE_LINUX_AMD64}`,
+    sha256,
+    'initial-data': undefined,
+  });
+  await writtenUpdate({ preset, update });
+});
+
+test('PocketBase refuses a release without a checksum for the selected archive', async () => {
+  const request = pocketBaseReleaseRequest(
+    `${'b'.repeat(SHA256_HEX_LENGTH)}  ${POCKETBASE_LINUX_ARM64}\n`,
+  );
+
+  await expect(
+    findUpdate({ slug: 'pocketbase', preset: DEPLOY_PRESETS.pocketbase, request }),
+  ).rejects.toThrow(`No SHA-256 checksum for ${POCKETBASE_LINUX_AMD64}`);
 });
 
 test('BugStage advances to the newer default-channel archive and hashes its bytes', async () => {
@@ -216,7 +268,7 @@ test.each(COMMIT_ARCHIVES)('a source application commit stays fixed: %s', async 
 test.each(COMMIT_ARCHIVES)(
   'a binary release updates without rewriting source seed data: %s',
   async (archive) => {
-    const binaryPreset = DEPLOY_PRESETS.pocketbase;
+    const binaryPreset = DEPLOY_PRESETS.openbao;
     const preset = {
       ...binaryPreset,
       deployLink: { ...binaryPreset.deployLink, 'initial-data': archive },
@@ -224,9 +276,9 @@ test.each(COMMIT_ARCHIVES)(
     const release = releaseRequest({
       preset: binaryPreset,
       version: 'v99.0.0',
-      assetName: 'pocketbase_99.0.0_linux_amd64.zip',
+      assetName: 'openbao_99.0.0_linux_amd64.tar.gz',
     });
-    const update = await findUpdate({ slug: 'pocketbase', preset, request: release.request });
+    const update = await findUpdate({ slug: 'openbao', preset, request: release.request });
 
     expect(update!.next).toEqual({
       version: 'v99.0.0',
@@ -266,7 +318,7 @@ test('the binary release updater leaves OCI pins alone', async () => {
 });
 
 test('a seed release from another project is preserved during a binary update', async () => {
-  const binaryPreset = DEPLOY_PRESETS.pocketbase;
+  const binaryPreset = DEPLOY_PRESETS.openbao;
   const initialData = ARCHIVE_PRESET.deployLink['initial-data'];
   const preset = {
     ...binaryPreset,
@@ -275,9 +327,9 @@ test('a seed release from another project is preserved during a binary update', 
   const release = releaseRequest({
     preset: binaryPreset,
     version: 'v99.0.0',
-    assetName: 'pocketbase_99.0.0_linux_amd64.zip',
+    assetName: 'openbao_99.0.0_linux_amd64.tar.gz',
   });
-  const update = await findUpdate({ slug: 'pocketbase', preset, request: release.request });
+  const update = await findUpdate({ slug: 'openbao', preset, request: release.request });
 
   expect(update!.next.binary).toBe(release.binary);
   expect(update!.next['initial-data']).toBe(initialData);

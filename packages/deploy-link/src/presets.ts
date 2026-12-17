@@ -91,8 +91,8 @@ const EXCALIDRAW_NGINX_CONFIG = [
 export const DEPLOY_PRESETS = {
   pocketbase: {
     isRecommended: true,
-    projectUrl: 'https://github.com/pocketbase/pocketbase',
-    version: 'v0.40.6',
+    projectUrl: 'https://ganigeorgiev.com/pocketbase/pocketbase',
+    version: 'v0.43.1',
     markdownContent: pocketbasePage,
     category: DeployCategory.Backends,
     title: 'PocketBase',
@@ -100,8 +100,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'pocketbase',
       binary:
-        'https://github.com/pocketbase/pocketbase/releases/download/v0.40.6/pocketbase_0.40.6_linux_amd64.zip',
-      sha256: '0e1f609158ed945f809f8a02ae012aa0427129c66ebb63c1aee76f2c0309373f',
+        'https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.1/pocketbase_0.43.1_linux_amd64.zip',
+      sha256: '1e36956cd0bffa047fc62974cb42d190964eb33658952c9dbf9bd3aa3d5b3d2f',
       port: 8090,
       arg: ['serve', '--http=0.0.0.0:8090', '--dir=./data/pb_data', '--publicDir=./data/pb_public'],
       minimal: true,

@@ -8,6 +8,7 @@ const GITHUB_LATEST_RELEASE_PATH = /^\/repos\/[^/]+\/[^/]+\/releases\/latest$/;
 const SHA256_DIGEST = /^sha256:([0-9a-f]{64})$/;
 
 const BUGSTAGE_RELEASE_PATH = /^\/meta\/bugstage\/bugstage\/download\/([^/]+)\/([^/]+)$/;
+const POCKETBASE_RELEASE_PATH = /^\/meta\/pocketbase\/pocketbase\/download\/([^/]+)\/([^/]+)$/;
 const STABLE_TAG = /^v\d+\.\d+\.\d+$/;
 
 type UpdateArtifact = { url: URL; field: 'binary' | 'initial-data' };
@@ -66,6 +67,12 @@ export async function findUpdate(options: UpdateOptions): Promise<PresetUpdate |
     BUGSTAGE_RELEASE_PATH.test(artifact.url.pathname)
   ) {
     return findBugStageUpdate({ ...options, previous });
+  }
+  if (
+    artifact.url.origin === 'https://ganigeorgiev.com' &&
+    POCKETBASE_RELEASE_PATH.test(artifact.url.pathname)
+  ) {
+    return findPocketBaseUpdate({ ...options, previous, binary: artifact.url });
   }
   return findDrizzleUpdate({ ...options, previous });
 }
@@ -221,6 +228,57 @@ async function findBugStageUpdate(options: UpdateOptions & { previous: PresetPin
     },
     releaseUrl: new URL('/bugstage/bugstage/releases', pinned).href,
   };
+}
+
+async function findPocketBaseUpdate(
+  options: UpdateOptions & { previous: PresetPin; binary: URL },
+): Promise<PresetUpdate | undefined> {
+  const { preset, previous, binary, request, slug } = options;
+  const page = await (await request('https://pocketbase.io/docs/')).text();
+  const latest = pocketBaseDownload({ page, previous, binary });
+  if (!Bun.semver.satisfies(latest.version, `>${previous.version}`)) {
+    return undefined;
+  }
+  const manifestUrl = new URL('checksums.txt', latest.binary);
+  const manifest = await (await request(manifestUrl.href)).text();
+  const sha256 = manifest
+    .split(/\r?\n/)
+    .map((line) => /^([0-9a-f]{64})[ \t]+\*?(\S+)$/.exec(line))
+    .find((match) => match?.[2] === latest.filename)?.[1];
+  if (sha256 === undefined) {
+    throw new Error(`No SHA-256 checksum for ${latest.filename} in ${manifestUrl}`);
+  }
+  return {
+    slug,
+    previous,
+    next: { ...previous, version: latest.version, binary: latest.binary, sha256 },
+    releaseUrl: `${preset.projectUrl}/releases`,
+  };
+}
+
+function pocketBaseDownload(options: { page: string; previous: PresetPin; binary: URL }) {
+  const { page, previous, binary } = options;
+  const base = new URL('../', binary).href;
+  const name = binary.pathname.slice(binary.pathname.lastIndexOf('/') + 1);
+  const downloads = new Map<string, { version: string; binary: string; filename: string }>();
+  for (const [, href] of page.matchAll(/\bhref="([^"]+)"/g)) {
+    if (!href?.startsWith(base)) {
+      continue;
+    }
+    const [version] = href.slice(base.length).split('/');
+    if (version === undefined || !STABLE_TAG.test(version)) {
+      continue;
+    }
+    const filename = updatedAssetName({ name, previous, latest: { tag_name: version } });
+    if (href === `${base}${version}/${filename}`) {
+      downloads.set(href, { version, binary: href, filename });
+    }
+  }
+  const [download] = downloads.values();
+  if (downloads.size !== 1 || download === undefined) {
+    throw new Error('Expected one current PocketBase Linux amd64 download');
+  }
+  return download;
 }
 
 async function findDrizzleUpdate(options: UpdateOptions & { previous: PresetPin }) {
