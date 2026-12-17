@@ -312,7 +312,7 @@ export const DEPLOY_PRESETS = {
   'open-connector': {
     isRecommended: false,
     projectUrl: 'https://github.com/oomol-lab/open-connector',
-    version: 'v1.12.0',
+    version: 'v1.12.1',
     markdownContent: openConnectorPage,
     category: DeployCategory.DeveloperTools,
     title: 'OpenConnector',
@@ -320,8 +320,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'open-connector',
       binary:
-        'https://github.com/oomol-lab/open-connector/releases/download/v1.12.0/open-connector-linux-x64',
-      sha256: '68f0957c5edce8c88bedc5abe79a01f37d464234176acc92edc746aee360cd8d',
+        'https://github.com/oomol-lab/open-connector/releases/download/v1.12.1/open-connector-linux-x64',
+      sha256: '5b100c09f7ce06ff6f9dc97bdfbd6dfc6d34ea93ebac232b29c8af3a7ff03ae5',
       port: 3000,
       env: [
         'HOST=0.0.0.0',
