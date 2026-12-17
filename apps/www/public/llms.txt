@@ -22,7 +22,13 @@ HTTPS requests pass through Cloudflare's global network.
 - Hobby ($5/month): unlimited apps, 5 awake at a time, 1 always-on app included.
 - Pro ($15/month): unlimited apps, 15 awake at a time, 5 always-on apps included.
 
-Paid plans include custom domains. Add-ons cost $1/month each.
+Paid plans include custom domains.
+
+### Add-ons
+
+- Extra always-on app: $1/month.
+- Extra 256 MB RAM per app: $1/month.
+- Extra 8 GB storage per app: $1/month.
 
 ## Deploying
 

@@ -1,8 +1,10 @@
 export const PRICING_PLANS = [
-  { name: 'Free', monthlyUsd: 0, apps: '1 app, free forever', alwaysOn: 0 },
-  { name: 'Hobby', monthlyUsd: 5, apps: 'Unlimited apps, 5 awake at a time', alwaysOn: 1 },
-  { name: 'Pro', monthlyUsd: 15, apps: 'Unlimited apps, 15 awake at a time', alwaysOn: 5 },
+  { name: 'Free', monthlyUsd: 0, apps: 1, awake: 1, alwaysOn: 0, customDomains: false },
+  { name: 'Hobby', monthlyUsd: 5, apps: 'Unlimited', awake: 5, alwaysOn: 1, customDomains: true },
+  { name: 'Pro', monthlyUsd: 15, apps: 'Unlimited', awake: 15, alwaysOn: 5, customDomains: true },
 ] as const;
+
+export const ADD_ON_MONTHLY_USD = 1;
 
 export const CUSTOM_DOMAIN_PRICING_NOTICE =
   'Custom domains are a paid feature. Request access for your app before adding a domain.';
