@@ -29,8 +29,7 @@ export {
 export {
   ANONYMOUS_APP_LIFETIME_MINUTES,
   CUSTOM_DOMAIN_PRICING_NOTICE,
-  FREE_APPS_COUNT,
-  PRICE_PER_APP_USD,
+  PRICING_PLANS,
 } from '#pricing.ts';
 export {
   BASE_DOMAIN,

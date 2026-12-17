@@ -18,10 +18,11 @@ HTTPS requests pass through Cloudflare's global network.
 
 ## Pricing
 
-The first 3 apps are free forever, and each app after that is $1/month. Every app gets the same
-machine either way — 1 vCPU, 256 MiB, 8 GiB disk. Past 10 apps, or for a bigger machine, email hello@nibrun.com.
+- Free: 1 app, free forever.
+- Hobby ($5/month): unlimited apps, 5 awake at a time, 1 always-on app included.
+- Pro ($15/month): unlimited apps, 15 awake at a time, 5 always-on apps included.
 
-Custom domains are a paid feature. Request access in the app’s Domains section or with `nib paid-request --type custom-domain --app <name-or-slug>`. A request does not enable the feature or charge you.
+Paid plans include custom domains. Add-ons cost $1/month each.
 
 ## Deploying
 
