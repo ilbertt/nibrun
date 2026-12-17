@@ -2,7 +2,9 @@ import { createHash } from 'node:crypto';
 import type { DeployPreset } from '#presets.ts';
 
 const REQUEST_TIMEOUT_MS = 120_000;
+const HTTP_NOT_FOUND = 404;
 const GITHUB_RELEASE_PATH = /^\/([^/]+\/[^/]+)\/releases\/download\/([^/]+)\/([^/]+)$/;
+const GITHUB_LATEST_RELEASE_PATH = /^\/repos\/[^/]+\/[^/]+\/releases\/latest$/;
 const SHA256_DIGEST = /^sha256:([0-9a-f]{64})$/;
 
 type UpdateArtifact = { url: URL; field: 'binary' | 'initial-data' };
@@ -95,11 +97,22 @@ async function findGithubUpdate(
     throw new Error(`Version and release tag disagree for ${slug}`);
   }
   const endpoint = `https://api.github.com/repos/${repository}/releases`;
-  const latest = (await (await request(`${endpoint}/latest`)).json()) as Release;
-  if (latest.tag_name === previous.version || latest.draft || latest.prerelease) {
+  const latestUrl = `${endpoint}/latest`;
+  const latestResponse = await request(latestUrl);
+  const latest =
+    latestResponse.status === HTTP_NOT_FOUND
+      ? undefined
+      : ((await latestResponse.json()) as Release);
+  if (latest && (latest.tag_name === previous.version || latest.draft || latest.prerelease)) {
     return undefined;
   }
   const current = (await (await request(`${endpoint}/tags/${tag}`)).json()) as Release;
+  if (!latest) {
+    if (current.prerelease) {
+      return undefined;
+    }
+    throw new Error(`${latestUrl}: HTTP ${latestResponse.status}`);
+  }
   if (Date.parse(latest.published_at) <= Date.parse(current.published_at)) {
     return undefined;
   }
@@ -214,7 +227,14 @@ export async function requestRelease(input: Parameters<typeof fetch>[0]): Promis
     }
   }
   const response = await fetch(input, { headers, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
-  if (!response.ok) {
+  if (
+    !response.ok &&
+    !(
+      response.status === HTTP_NOT_FOUND &&
+      url.hostname === 'api.github.com' &&
+      GITHUB_LATEST_RELEASE_PATH.test(url.pathname)
+    )
+  ) {
     throw new Error(`${url}: HTTP ${response.status}`);
   }
   return response;
