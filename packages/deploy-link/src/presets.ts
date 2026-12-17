@@ -1,6 +1,7 @@
 import { interpolableRuntimeValue, RUNTIME_VALUES } from '@repo/protocol/runtime-values';
 import type { DeployLink } from '#link.ts';
 import boopPage from '../content/boop.md?raw';
+import bugstagePage from '../content/bugstage.md?raw';
 import calnodePage from '../content/calnode.md?raw';
 import contextUsePage from '../content/context-use.md?raw';
 import drizzleGatewayPage from '../content/drizzle-gateway.md?raw';
@@ -252,6 +253,24 @@ export const DEPLOY_PRESETS = {
       sha256: 'af760ba79cc9633ab686433806344227d6c8d1dd69536026a3c03281a72ccaf6',
       port: 3000,
       arg: ['nibrun'],
+      minimal: true,
+    },
+  },
+  bugstage: {
+    isRecommended: false,
+    projectUrl: 'https://bugstage.dev',
+    version: 'v0.2.1',
+    markdownContent: bugstagePage,
+    category: DeployCategory.DeveloperTools,
+    title: 'BugStage',
+    subtitle: 'A lightweight Git web server and discussion board for solo maintainers.',
+    deployLink: {
+      name: 'bugstage',
+      binary:
+        'https://ganigeorgiev.com/meta/bugstage/bugstage/download/v0.2.1/bugstage_0.2.1_linux_amd64.zip',
+      sha256: '27b545ca93060a69504c316b2ce6fcd329487420c05cbe3e8e5b0ffd0fc73281',
+      port: 8090,
+      arg: ['serve', '--http=0.0.0.0:8090', '--dir=./data/pb_data', '--ssh=127.0.0.1:8022'],
       minimal: true,
     },
   },

@@ -139,6 +139,36 @@ test('binary-only presets still update their executable and checksum', async () 
   await writtenUpdate({ preset, update: update! });
 });
 
+test('BugStage advances to the newer default-channel archive and hashes its bytes', async () => {
+  const preset = DEPLOY_PRESETS.bugstage;
+  const origin = 'https://ganigeorgiev.com';
+  const version = 'v9.1.2';
+  const name = 'bugstage_9.1.2_linux_amd64.zip';
+  const binary = `${origin}/meta/bugstage/bugstage/download/${version}/${name}`;
+  function request(url: string): Promise<Response> {
+    const endpoint = new URL(url);
+    if (
+      endpoint.origin === origin &&
+      endpoint.pathname === '/api/collections/releases/records' &&
+      endpoint.searchParams.get('filter')?.includes('channel.name="default"')
+    ) {
+      return Promise.resolve(Response.json({ items: [{ tag: version, files: [name] }] }));
+    }
+    if (url === binary) {
+      return Promise.resolve(new Response('abc'));
+    }
+    throw new Error(`Unexpected release request: ${url}`);
+  }
+
+  const update = await findUpdate({ slug: 'bugstage', preset, request });
+
+  expect(update?.next).toMatchObject({
+    version,
+    binary,
+    sha256: 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+  });
+});
+
 test('a pinned prerelease is left unchanged when GitHub has no stable release', async () => {
   const preset = DEPLOY_PRESETS.pocketone;
   const release = releaseRequest({ preset, version: 'v1.0.0', assetName: 'unused.zip' });
