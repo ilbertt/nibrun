@@ -1,7 +1,7 @@
 export const PRICING_PLANS = [
-  { name: 'Free', monthlyUsd: 0, apps: 1, awake: 1, alwaysOn: 0, customDomains: false },
-  { name: 'Hobby', monthlyUsd: 5, apps: 'Unlimited', awake: 5, alwaysOn: 1, customDomains: true },
-  { name: 'Pro', monthlyUsd: 15, apps: 'Unlimited', awake: 15, alwaysOn: 5, customDomains: true },
+  { name: 'Free', monthlyUsd: 0, detail: 'One app, free forever.' },
+  { name: 'Hobby', monthlyUsd: 5, detail: '5 awake at once · 1 always-on' },
+  { name: 'Pro', monthlyUsd: 15, detail: '15 awake at once · 5 always-on' },
 ] as const;
 
 export const ADD_ON_MONTHLY_USD = 1;

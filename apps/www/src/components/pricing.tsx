@@ -1,14 +1,38 @@
 import { ADD_ON_MONTHLY_USD, PRICING_PLANS } from '@repo/global-constants';
-import { CheckIcon, MinusIcon } from 'lucide-react';
 import { usePricingView } from '#lib/hooks/use-pricing.ts';
 
-const FEATURES = [
-  { label: 'Apps', key: 'apps' },
-  { label: 'Awake at once', key: 'awake' },
-  { label: 'Always-on apps', key: 'alwaysOn' },
-] as const;
+const ADD_ONS = [
+  { name: 'Always-on', detail: 'Keep one more app awake.' },
+  { name: 'Memory', detail: '256 MB more RAM per app.' },
+  { name: 'Storage', detail: '8 GB more storage per app.' },
+];
 
-const ADD_ONS = ['Extra always-on app', '+256 MB RAM per app', '+8 GB storage per app'];
+function PriceRow({
+  name,
+  detail,
+  monthlyUsd,
+}: {
+  name: string;
+  detail: string;
+  monthlyUsd: number;
+}) {
+  return (
+    <tr>
+      <th scope="row" className="text-left font-medium">
+        {name}
+        <span className="mt-1 block text-pretty font-normal text-muted-foreground text-sm">
+          {detail}
+        </span>
+      </th>
+      <td className="whitespace-nowrap pl-3 text-right text-muted-foreground text-sm">
+        <span className="mr-1 font-semibold text-2xl text-foreground tracking-tight sm:text-3xl">
+          ${monthlyUsd}
+        </span>
+        /mo
+      </td>
+    </tr>
+  );
+}
 
 export function Pricing() {
   const headingRef = usePricingView();
@@ -16,83 +40,38 @@ export function Pricing() {
   return (
     <section
       id="pricing"
-      className="flex w-full flex-col gap-10 border-border/60 border-t py-16 sm:py-20"
+      className="grid w-full gap-10 border-border/60 border-t py-16 sm:py-20 md:grid-cols-2 md:gap-0"
     >
-      <h2 ref={headingRef} className="font-semibold text-2xl tracking-tight sm:text-3xl">
-        One app, free forever.
-      </h2>
-      <div className="sm:-mx-4">
-        <table
-          aria-label="Monthly pricing"
-          className="w-full text-center text-sm sm:table-fixed sm:text-left sm:text-base sm:[&_td]:px-4 sm:[&_th]:px-4"
+      <div className="md:pr-10 lg:pr-16">
+        <h2
+          ref={headingRef}
+          id="plans"
+          className="font-semibold text-2xl tracking-tight sm:text-3xl"
         >
-          <thead>
-            <tr className="align-top">
-              <th scope="col" className="text-left font-medium">
-                <span className="block border-border/60 border-t pt-4">Pricing</span>
-              </th>
-              {PRICING_PLANS.map(({ name, monthlyUsd }) => (
-                <th scope="col" key={name} className="w-[23%] pb-5 font-medium sm:w-1/4">
-                  <span className="block border-border/60 border-t pt-4">{name}</span>
-                  <span className="mt-2 block font-semibold text-4xl tracking-tight max-[360px]:text-3xl lg:text-5xl">
-                    ${monthlyUsd}
-                    <span className="block font-normal text-muted-foreground text-xs tracking-normal sm:ml-1 sm:inline sm:text-sm">
-                      /month
-                    </span>
-                  </span>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="tabular-nums [&_th]:py-2 [&_th]:text-left [&_th]:font-normal [&_th]:text-muted-foreground">
-            {FEATURES.map(({ label, key }) => (
-              <tr key={key}>
-                <th scope="row">{label}</th>
-                {PRICING_PLANS.map((plan) => (
-                  <td key={plan.name}>
-                    {plan[key] === 'Unlimited' ? (
-                      <>
-                        <span className="max-[380px]:sr-only">{plan[key]}</span>
-                        <span aria-hidden="true" className="text-2xl min-[380px]:hidden">
-                          ∞
-                        </span>
-                      </>
-                    ) : (
-                      plan[key]
-                    )}
-                  </td>
-                ))}
-              </tr>
+          Pricing
+        </h2>
+        <table aria-labelledby="plans" className="w-full [&_tr>*]:pt-6">
+          <tbody>
+            {PRICING_PLANS.map(({ name, monthlyUsd, detail }) => (
+              <PriceRow key={name} name={name} detail={detail} monthlyUsd={monthlyUsd} />
             ))}
-            <tr>
-              <th scope="row">Custom domains</th>
-              {PRICING_PLANS.map(({ name, customDomains }) => (
-                <td key={name}>
-                  <span className="sr-only">{customDomains ? 'Yes' : 'No'}</span>
-                  {customDomains ? (
-                    <CheckIcon aria-hidden="true" className="size-5 text-primary max-sm:mx-auto" />
-                  ) : (
-                    <MinusIcon
-                      aria-hidden="true"
-                      className="size-4 text-muted-foreground max-sm:mx-auto"
-                    />
-                  )}
-                </td>
-              ))}
-            </tr>
           </tbody>
         </table>
+        <p className="mt-6 text-pretty text-muted-foreground text-sm">
+          Paid plans include unlimited apps and custom domains.
+        </p>
       </div>
-      <div className="grid gap-3 border-border/60 border-t pt-4 md:grid-cols-4 md:gap-8">
-        <h3 className="font-medium">Add-ons</h3>
-        {ADD_ONS.map((name) => (
-          <p key={name} className="flex justify-between gap-2 text-sm md:flex-col">
-            <span>{name}</span>
-            <span className="whitespace-nowrap text-muted-foreground">
-              <span className="font-medium text-foreground">${ADD_ON_MONTHLY_USD}</span>/month
-            </span>
-          </p>
-        ))}
+      <div className="md:border-border/60 md:border-l md:pl-10 lg:pl-16">
+        <h2 id="add-ons" className="font-semibold text-2xl tracking-tight sm:text-3xl">
+          Add-ons
+        </h2>
+        <table aria-labelledby="add-ons" className="w-full [&_tr>*]:pt-6">
+          <tbody>
+            {ADD_ONS.map(({ name, detail }) => (
+              <PriceRow key={name} name={name} detail={detail} monthlyUsd={ADD_ON_MONTHLY_USD} />
+            ))}
+          </tbody>
+        </table>
       </div>
     </section>
   );
