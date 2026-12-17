@@ -1,5 +1,5 @@
 import { ADD_ON_MONTHLY_USD, PRICING_PLANS } from '@repo/global-constants';
-import { CheckIcon, HardDriveIcon, MemoryStickIcon, MinusIcon, ZapIcon } from 'lucide-react';
+import { CheckIcon, MinusIcon } from 'lucide-react';
 import { usePricingView } from '#lib/hooks/use-pricing.ts';
 
 const FEATURES = [
@@ -8,43 +8,35 @@ const FEATURES = [
   { label: 'Always-on apps', key: 'alwaysOn' },
 ] as const;
 
-const ADD_ONS = [
-  { name: 'One more always-on app', icon: ZapIcon },
-  { name: '+256 MB RAM per app', icon: MemoryStickIcon },
-  { name: '+8 GB storage per app', icon: HardDriveIcon },
-];
+const ADD_ONS = ['Extra always-on app', '+256 MB RAM per app', '+8 GB storage per app'];
 
 export function Pricing() {
   const headingRef = usePricingView();
 
   return (
-    <section id="pricing" className="w-full border-border/60 border-t py-16 sm:py-20">
-      <h2
-        ref={headingRef}
-        id="pricing-title"
-        className="mb-8 font-semibold text-2xl tracking-tight sm:text-3xl"
-      >
-        Pricing
+    <section
+      id="pricing"
+      className="flex w-full flex-col gap-10 border-border/60 border-t py-16 sm:py-20"
+    >
+      <h2 ref={headingRef} className="font-semibold text-2xl tracking-tight sm:text-3xl">
+        One app, free forever.
       </h2>
-      <div className="panel-face rounded-4xl border border-border/30 bg-card px-3 pb-2 sm:px-8 sm:pb-4">
-        <table aria-labelledby="pricing-title" className="w-full text-center text-sm sm:text-base">
+      <div className="sm:-mx-4">
+        <table
+          aria-label="Monthly pricing"
+          className="w-full text-center text-sm sm:table-fixed sm:text-left sm:text-base sm:[&_td]:px-4 sm:[&_th]:px-4"
+        >
           <thead>
-            <tr>
-              <th scope="col" className="text-left font-medium text-muted-foreground">
-                <span className="hidden sm:inline">Monthly plans</span>
-                <span className="sm:hidden">Plans</span>
+            <tr className="align-top">
+              <th scope="col" className="text-left font-medium">
+                <span className="block border-border/60 border-t pt-4">Pricing</span>
               </th>
               {PRICING_PLANS.map(({ name, monthlyUsd }) => (
-                <th key={name} scope="col" className="w-[23%] py-6 font-medium sm:py-9">
-                  <span className="block text-base sm:text-xl">{name}</span>
-                  <span className="mt-2 flex flex-col items-center justify-center gap-1 sm:flex-row sm:items-baseline sm:gap-2">
-                    <span className="font-bold text-3xl tracking-tight sm:text-5xl lg:text-6xl min-[360px]:text-4xl">
-                      <span className="mr-0.5 align-top font-medium text-[0.65em] leading-[1.4]">
-                        $
-                      </span>
-                      {monthlyUsd}
-                    </span>
-                    <span className="font-normal text-muted-foreground text-xs sm:text-sm">
+                <th scope="col" key={name} className="w-[23%] pb-5 font-medium sm:w-1/4">
+                  <span className="block border-border/60 border-t pt-4">{name}</span>
+                  <span className="mt-2 block font-semibold text-4xl tracking-tight max-[360px]:text-3xl lg:text-5xl">
+                    ${monthlyUsd}
+                    <span className="block font-normal text-muted-foreground text-xs tracking-normal sm:ml-1 sm:inline sm:text-sm">
                       /month
                     </span>
                   </span>
@@ -52,7 +44,7 @@ export function Pricing() {
               ))}
             </tr>
           </thead>
-          <tbody className="font-medium tabular-nums [&_th]:py-4 [&_th]:text-left [&_th]:font-normal [&_tr]:border-foreground/10 [&_tr]:border-t">
+          <tbody className="tabular-nums [&_th]:py-2 [&_th]:text-left [&_th]:font-normal [&_th]:text-muted-foreground">
             {FEATURES.map(({ label, key }) => (
               <tr key={key}>
                 <th scope="row">{label}</th>
@@ -78,11 +70,11 @@ export function Pricing() {
                 <td key={name}>
                   <span className="sr-only">{customDomains ? 'Yes' : 'No'}</span>
                   {customDomains ? (
-                    <CheckIcon aria-hidden="true" className="mx-auto size-5 text-primary" />
+                    <CheckIcon aria-hidden="true" className="size-5 text-primary max-sm:mx-auto" />
                   ) : (
                     <MinusIcon
                       aria-hidden="true"
-                      className="mx-auto size-4 text-muted-foreground"
+                      className="size-4 text-muted-foreground max-sm:mx-auto"
                     />
                   )}
                 </td>
@@ -91,24 +83,17 @@ export function Pricing() {
           </tbody>
         </table>
       </div>
-      <h3 className="mt-10 mb-5 font-semibold text-xl">Add-ons</h3>
-      <dl className="grid gap-4 md:grid-cols-3 md:gap-8">
-        {ADD_ONS.map(({ name, icon: Icon }) => (
-          <div
-            key={name}
-            className="flex items-center justify-between gap-2 md:flex-col md:items-start"
-          >
-            <dt className="flex items-center gap-2 text-sm sm:text-base">
-              <Icon aria-hidden="true" className="size-4 shrink-0 text-primary" />
-              {name}
-            </dt>
-            <dd className="whitespace-nowrap text-muted-foreground text-sm md:pl-6">
-              <span className="font-semibold text-foreground text-lg">${ADD_ON_MONTHLY_USD}</span>
-              /month
-            </dd>
-          </div>
+      <div className="grid gap-3 border-border/60 border-t pt-4 md:grid-cols-4 md:gap-8">
+        <h3 className="font-medium">Add-ons</h3>
+        {ADD_ONS.map((name) => (
+          <p key={name} className="flex justify-between gap-2 text-sm md:flex-col">
+            <span>{name}</span>
+            <span className="whitespace-nowrap text-muted-foreground">
+              <span className="font-medium text-foreground">${ADD_ON_MONTHLY_USD}</span>/month
+            </span>
+          </p>
         ))}
-      </dl>
+      </div>
     </section>
   );
 }
