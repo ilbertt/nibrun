@@ -7,6 +7,9 @@ const GITHUB_RELEASE_PATH = /^\/([^/]+\/[^/]+)\/releases\/download\/([^/]+)\/([^
 const GITHUB_LATEST_RELEASE_PATH = /^\/repos\/[^/]+\/[^/]+\/releases\/latest$/;
 const SHA256_DIGEST = /^sha256:([0-9a-f]{64})$/;
 
+const BUGSTAGE_RELEASE_PATH = /^\/meta\/bugstage\/bugstage\/download\/([^/]+)\/([^/]+)$/;
+const STABLE_TAG = /^v\d+\.\d+\.\d+$/;
+
 type UpdateArtifact = { url: URL; field: 'binary' | 'initial-data' };
 
 export type PresetPin = Pick<DeployPreset, 'version'> & {
@@ -55,10 +58,16 @@ export async function findUpdate(options: UpdateOptions): Promise<PresetUpdate |
   if (!artifact) {
     return undefined;
   }
-  if (artifact.url.hostname !== 'github.com') {
-    return findDrizzleUpdate({ ...options, previous });
+  if (artifact.url.hostname === 'github.com') {
+    return await findGithubUpdate({ ...options, previous, artifact });
   }
-  return await findGithubUpdate({ ...options, previous, artifact });
+  if (
+    artifact.url.origin === 'https://ganigeorgiev.com' &&
+    BUGSTAGE_RELEASE_PATH.test(artifact.url.pathname)
+  ) {
+    return findBugStageUpdate({ ...options, previous });
+  }
+  return findDrizzleUpdate({ ...options, previous });
 }
 
 function updateArtifact(previous: PresetPin): UpdateArtifact | undefined {
@@ -169,6 +178,49 @@ export function updatedAssetName(options: {
     .replaceAll(previous.version.replace(/^v/, ''), placeholder)
     .replaceAll(tagPlaceholder, latest.tag_name)
     .replaceAll(placeholder, latest.tag_name.replace(/^v/, ''));
+}
+
+async function findBugStageUpdate(options: UpdateOptions & { previous: PresetPin }) {
+  const { previous, request, slug } = options;
+  const pinned = new URL(previous.binary);
+  const [, tag, name] = BUGSTAGE_RELEASE_PATH.exec(pinned.pathname) ?? [];
+  if (tag !== previous.version || name === undefined) {
+    throw new Error(`Version and release tag disagree for ${slug}`);
+  }
+  const endpoint = new URL('/api/collections/releases/records', pinned);
+  endpoint.search = new URLSearchParams({
+    filter:
+      '(draft=false && channel.name="default" && channel.repository.name="bugstage" && channel.repository.project.name="bugstage")',
+    sort: '-semver',
+    fields: 'tag,files',
+    perPage: '1',
+  }).toString();
+  const { items } = (await (await request(endpoint.href)).json()) as {
+    items: { tag: string; files: string[] }[];
+  };
+  const latest = items[0];
+  if (!latest || !STABLE_TAG.test(latest.tag)) {
+    throw new Error('Expected a stable BugStage release on the default channel');
+  }
+  if (!Bun.semver.satisfies(latest.tag, `>${previous.version}`)) {
+    return undefined;
+  }
+  const asset = updatedAssetName({ name, previous, latest: { tag_name: latest.tag } });
+  if (!latest.files.includes(asset)) {
+    throw new Error(`${latest.tag} has no asset named ${asset}`);
+  }
+  const binary = new URL(`../${latest.tag}/${asset}`, pinned).href;
+  return {
+    slug,
+    previous,
+    next: {
+      ...previous,
+      version: latest.tag,
+      binary,
+      sha256: await downloadChecksum({ request, url: binary }),
+    },
+    releaseUrl: new URL('/bugstage/bugstage/releases', pinned).href,
+  };
 }
 
 async function findDrizzleUpdate(options: UpdateOptions & { previous: PresetPin }) {
