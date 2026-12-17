@@ -28,7 +28,6 @@ Paid plans include custom domains.
 
 - Extra always-on app: $1/month.
 - Extra 256 MB RAM per app: $1/month.
-- Extra 8 GB storage per app: $1/month.
 
 ## Deploying
 

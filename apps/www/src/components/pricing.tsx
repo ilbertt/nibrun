@@ -1,5 +1,5 @@
 import { ADD_ON_MONTHLY_USD, PRICING_PLANS } from '@repo/global-constants';
-import { CheckIcon, HardDriveIcon, MemoryStickIcon, MinusIcon, ZapIcon } from 'lucide-react';
+import { CheckIcon, MemoryStickIcon, MinusIcon, ZapIcon } from 'lucide-react';
 import { usePricingView } from '#lib/hooks/use-pricing.ts';
 
 const FEATURES = [
@@ -11,7 +11,6 @@ const FEATURES = [
 const ADD_ONS = [
   { label: '+1 always-on app', icon: ZapIcon },
   { label: '+256 MB RAM', icon: MemoryStickIcon },
-  { label: '+8 GB storage', icon: HardDriveIcon },
 ];
 
 export function Pricing() {
