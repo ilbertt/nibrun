@@ -108,7 +108,7 @@ export const DEPLOY_PRESETS = {
   },
   pocketone: {
     isRecommended: false,
-    projectUrl: 'https://pocketone.dev',
+    projectUrl: 'https://github.com/pocketonehq/pocketone',
     version: 'v0.0.1-alpha.15',
     markdownContent: pocketonePage,
     category: DeployCategory.Backends,
