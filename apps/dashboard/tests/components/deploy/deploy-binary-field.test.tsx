@@ -56,9 +56,14 @@ test('switching to an empty image draft keeps the form neutral and blocks submis
   expect(markup).not.toContain('data-slot="field-error"');
 });
 
-test('an invalid image reference entered by the user still shows the error', () => {
+test('a tag is not an error while its startup can be read from the image', () => {
   const value = { ...emptyImageSource(), reference: 'docker.io/library/busybox:latest' };
   const markup = renderToStaticMarkup(<ImageDraft value={value} />);
+  expect(markup).not.toContain('aria-invalid="true"');
+});
+
+test('a URL is still refused as an image reference', () => {
+  const value = { ...emptyImageSource(), reference: 'https://example.com/app' };
+  const markup = renderToStaticMarkup(<ImageDraft value={value} />);
   expect(markup).toContain('aria-invalid="true"');
-  expect(markup).toContain('Use a full registry/repository@sha256:digest image reference.');
 });

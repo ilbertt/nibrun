@@ -1,14 +1,11 @@
 import { WWW_SITE } from '@repo/global-constants';
+import { PageBackdrop } from '@repo/ui/custom/page-backdrop';
 import { createFileRoute } from '@tanstack/react-router';
-import { BinaryDrop } from '#components/binary-drop.tsx';
-import { DeployCta } from '#components/deploy-cta.tsx';
 import { Explore } from '#components/explore.tsx';
 import { Hero } from '#components/hero.tsx';
 import { OpenSource } from '#components/open-source.tsx';
-import { PageBackdrop } from '#components/page-backdrop.tsx';
 import { Pricing } from '#components/pricing.tsx';
 import { SiteHeader } from '#components/site-header.tsx';
-import { TryItOut } from '#components/try-it-out.tsx';
 import { WhatItActuallyNeeds } from '#components/what-it-actually-needs.tsx';
 import { WhatYourAppGets } from '#components/what-your-app-gets.tsx';
 import { pageHead } from '#lib/page-head.ts';
@@ -24,20 +21,14 @@ function RouteComponent() {
       <PageBackdrop />
       <main className="mx-auto flex w-full max-w-5xl flex-col items-center px-6">
         <SiteHeader />
-        {/* Short of the viewport on purpose: the section below has to peek, or nobody scrolls. */}
-        <section className="flex min-h-[78svh] w-full max-w-xl flex-col items-center justify-center gap-12 pb-16">
+        <section className="w-full max-w-xl pb-16">
           <Hero />
-          <div className="flex w-full flex-col items-center gap-6">
-            <BinaryDrop />
-            <TryItOut />
-          </div>
         </section>
         <WhatItActuallyNeeds />
         <WhatYourAppGets />
         <Pricing />
         <OpenSource />
         <Explore />
-        <DeployCta />
       </main>
     </>
   );

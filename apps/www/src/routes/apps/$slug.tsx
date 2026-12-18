@@ -1,11 +1,11 @@
 import { recordEntry, trackEvent } from '@repo/analytics';
 import { Button } from '@repo/ui/components/button';
+import { PageBackdrop } from '@repo/ui/custom/page-backdrop';
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { ArrowLeftIcon } from 'lucide-react';
 import { AppBody } from '#components/app-body.tsx';
 import { AppSidebar } from '#components/app-sidebar.tsx';
 import { AskYourAgent } from '#components/ask-your-agent.tsx';
-import { PageBackdrop } from '#components/page-backdrop.tsx';
 import { RecommendedBadge } from '#components/recommended-badge.tsx';
 import { RelatedApps } from '#components/related-apps.tsx';
 import { SiteHeader } from '#components/site-header.tsx';

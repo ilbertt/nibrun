@@ -46,9 +46,15 @@ export function WhatYourAppGets() {
           </li>
         ))}
       </ul>
+      <p className="text-pretty text-sm">
+        <span className="font-semibold text-2xl text-foreground tracking-tight">~120 ms</span>{' '}
+        <span className="text-muted-foreground">
+          to wake a sleeping app. It sleeps after five minutes without a request.
+        </span>
+      </p>
       <p className="text-pretty text-muted-foreground text-sm">
-        Apps and persistent storage are hosted in Frankfurt, Germany (AWS eu-central-1). HTTPS
-        requests pass through Cloudflare&apos;s global network.
+        A binary or a public image is enough. Apps and persistent storage are hosted in Frankfurt,
+        Germany (AWS eu-central-1). HTTPS requests pass through Cloudflare&apos;s global network.
       </p>
     </section>
   );

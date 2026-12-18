@@ -37,7 +37,17 @@ const outputSchema = fromTypeBox(
 type GetAppInput = StandardSchemaWithJSON.InferOutput<typeof inputSchema>;
 type GetAppOutput = StandardSchemaWithJSON.InferOutput<typeof outputSchema>;
 
-export function registerGetAppTool({
+export const getAppTool = {
+  name: MCP_TOOL_NAMES.getApp,
+  config: {
+    title: 'Get application details',
+    description:
+      'Inspect an app in the connected account. app contains its settings and hostnames, with environment values redacted. currentDeployment gives the newest release and its state, or null before the first deployment. url is the preferred public HTTPS address.',
+  },
+  register: registerGetAppTool,
+};
+
+function registerGetAppTool({
   server,
   appsService,
   deploymentsService,
@@ -50,11 +60,9 @@ export function registerGetAppTool({
 }) {
   registerTool({
     server,
-    name: MCP_TOOL_NAMES.getApp,
+    name: getAppTool.name,
     config: {
-      title: 'Get application details',
-      description:
-        'Inspect an app in the connected account. app contains its settings and hostnames, with environment values redacted. currentDeployment gives the newest release and its state, or null before the first deployment. url is the preferred public HTTPS address.',
+      ...getAppTool.config,
       inputSchema,
       outputSchema,
       annotations: {
