@@ -92,7 +92,7 @@ export const DEPLOY_PRESETS = {
   pocketbase: {
     isRecommended: true,
     projectUrl: 'https://ganigeorgiev.com/pocketbase/pocketbase',
-    version: 'v0.43.1',
+    version: 'v0.43.3',
     markdownContent: pocketbasePage,
     category: DeployCategory.Backends,
     title: 'PocketBase',
@@ -100,8 +100,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'pocketbase',
       binary:
-        'https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.1/pocketbase_0.43.1_linux_amd64.zip',
-      sha256: '1e36956cd0bffa047fc62974cb42d190964eb33658952c9dbf9bd3aa3d5b3d2f',
+        'https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.3/pocketbase_0.43.3_linux_amd64.zip',
+      sha256: '9e34bd66faa6fbb972d17964f980a47947c1f1e8175edaecc9ad02845f07f607',
       port: 8090,
       arg: ['serve', '--http=0.0.0.0:8090', '--dir=./data/pb_data', '--publicDir=./data/pb_public'],
       minimal: true,
@@ -136,7 +136,7 @@ export const DEPLOY_PRESETS = {
   openbao: {
     isRecommended: false,
     projectUrl: 'https://github.com/openbao/openbao',
-    version: 'v2.7.3',
+    version: 'v2.7.4',
     markdownContent: openbaoPage,
     category: DeployCategory.DeveloperTools,
     title: 'OpenBao',
@@ -144,8 +144,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'openbao',
       binary:
-        'https://github.com/openbao/openbao/releases/download/v2.7.3/openbao_2.7.3_linux_amd64.tar.gz',
-      sha256: '131df9a21cf3dd2dff47107110b369c9974cbdaa482bcbc723b81b3403c68ecd',
+        'https://github.com/openbao/openbao/releases/download/v2.7.4/openbao_2.7.4_linux_amd64.tar.gz',
+      sha256: '07da74902ea02b35acf06dd5e446e02fd8dd982f82ca06a0ae6c4e27a38d0cd4',
       port: 8200,
       arg: ['server', '-config=/app/data/openbao.hcl'],
       env: [
@@ -259,7 +259,7 @@ export const DEPLOY_PRESETS = {
   bugstage: {
     isRecommended: false,
     projectUrl: 'https://bugstage.dev',
-    version: 'v0.2.1',
+    version: 'v0.2.3',
     markdownContent: bugstagePage,
     category: DeployCategory.DeveloperTools,
     title: 'BugStage',
@@ -267,8 +267,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'bugstage',
       binary:
-        'https://ganigeorgiev.com/meta/bugstage/bugstage/download/v0.2.1/bugstage_0.2.1_linux_amd64.zip',
-      sha256: '27b545ca93060a69504c316b2ce6fcd329487420c05cbe3e8e5b0ffd0fc73281',
+        'https://ganigeorgiev.com/meta/bugstage/bugstage/download/v0.2.3/bugstage_0.2.3_linux_amd64.zip',
+      sha256: 'b3f30f5c06cd09ecc963e801a2efeed2f7acada30e7d429f0c6f0b5eb50700ea',
       port: 8090,
       arg: ['serve', '--http=0.0.0.0:8090', '--dir=./data/pb_data', '--ssh=127.0.0.1:8022'],
       minimal: true,
