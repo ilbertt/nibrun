@@ -1,10 +1,16 @@
 import { Button } from '@repo/ui/components/button';
 import { FieldError } from '@repo/ui/components/field';
 import { Spinner } from '@repo/ui/components/spinner';
-import { usePaidAlwaysOnRequest } from '#lib/hooks/use-paid-always-on-request.ts';
+import { usePaidAppFeatureRequest } from '#lib/hooks/use-paid-app-feature-request.ts';
 
-export function PaidAlwaysOnRequestForm() {
-  const form = usePaidAlwaysOnRequest();
+export function PaidAppFeatureRequestForm({
+  requestType,
+  confirmation,
+}: {
+  requestType: Parameters<typeof usePaidAppFeatureRequest>[0];
+  confirmation: string;
+}) {
+  const form = usePaidAppFeatureRequest(requestType);
 
   return (
     <form
@@ -15,7 +21,7 @@ export function PaidAlwaysOnRequestForm() {
       }}
     >
       {form.saved ? (
-        <p role="status">Thanks! We recorded your request to keep this app always on.</p>
+        <p role="status">{confirmation}</p>
       ) : (
         <Button type="submit" disabled={form.pending}>
           {form.pending && <Spinner />}

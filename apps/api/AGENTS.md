@@ -159,6 +159,13 @@ Paid-request values live in feature-specific columns, such as `requested_apps_am
 Each column's `CHECK` requires a valid, non-null value for its matching `request_type`
 and `NULL` for every other type. Apply the same rule when adding paid-request types.
 
+The `custom-domain` request records interest for one app; only an operator sets
+`nibrun.apps.quota_custom_domains_max_count` (default 0). Each custom hostname counts,
+including pending and failed claims; the platform hostname does not. Lowering the limit
+blocks new claims without affecting serving, revalidation or removal of existing names.
+Existing apps also start at zero. Assign their quotas manually after rollout;
+neither the migration nor API startup backfills quotas.
+
 Migrations are ordered `src/db/migrations/NNNN_*.sql`, applied on startup by
 `src/db/migrate.ts`. Add one by dropping in the next-numbered file. The runner's
 ledger lives in the `api_migrations` schema — never put app tables there.
@@ -168,7 +175,8 @@ matching `auth` CLI and `scripts/auth-schema.ts`, compare it with the complete m
 and follow upstream cleanup instructions for obsolete constraints the generator does not remove.
 Run the real GitHub callback against migrated Postgres, covering new accounts, returning accounts
 and anonymous account linking. Memory-adapter auth tests do not establish schema compatibility.
-The legacy `auth.account.issuer` column remains nullable to preserve existing account values.
+Keep Better Auth's tables, columns, constraints, and indexes aligned with its generated schema.
+The nibrun-owned `add_profile` trigger on `auth.user` is intentionally outside that schema.
 
 **Migrations carry schema and nothing else — never `INSERT`, `UPDATE` or
 `DELETE` on app tables.** Rows to repair are found by the state they are in and
@@ -209,3 +217,10 @@ constraint in the `nibrun` schema, selected by `dbSchemas` in `sqlgen.config.ts`
 Code that has to name one — matching a unique violation against the index it came
 from — reads it from there, so a rename in a migration breaks the build instead
 of the behaviour.
+
+## Listeners
+
+The public TCP listener mounts the API and root controllers. Only the Unix socket
+at `AGENT_SOCKET` serves the internal controller. Leave it unset for public-only
+local development. Use a dedicated directory with one API process as its sole writer
+so startup can remove a socket left behind by a crash.

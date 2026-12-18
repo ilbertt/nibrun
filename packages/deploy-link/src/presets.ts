@@ -1,6 +1,7 @@
 import { interpolableRuntimeValue, RUNTIME_VALUES } from '@repo/protocol/runtime-values';
 import type { DeployLink } from '#link.ts';
 import boopPage from '../content/boop.md?raw';
+import bugstagePage from '../content/bugstage.md?raw';
 import calnodePage from '../content/calnode.md?raw';
 import contextUsePage from '../content/context-use.md?raw';
 import drizzleGatewayPage from '../content/drizzle-gateway.md?raw';
@@ -20,9 +21,12 @@ import openSyncPage from '../content/open-sync.md?raw';
 import openbaoPage from '../content/openbao.md?raw';
 import opencloudPage from '../content/opencloud.md?raw';
 import openlistPage from '../content/openlist.md?raw';
+import orbitPage from '../content/orbit.md?raw';
+import owleePage from '../content/owlee.md?raw';
 import pdfSignerPage from '../content/pdf-signer.md?raw';
 import picosharePage from '../content/picoshare.md?raw';
 import pocketbasePage from '../content/pocketbase.md?raw';
+import pocketonePage from '../content/pocketone.md?raw';
 import remark42Page from '../content/remark42.md?raw';
 import sharkordPage from '../content/sharkord.md?raw';
 import shioriPage from '../content/shiori.md?raw';
@@ -64,6 +68,7 @@ export type DeployPreset = {
 
 const EXCALIDRAW_IMAGE_DIGEST = '4542f30bea392b833822d0e7db4fa2220e6706ca962c082add2665159fa91758';
 const EXCALIDRAW_PORT = 8080;
+const OWLEE_IMAGE_DIGEST = 'ade19a33060c1ad214a0893defcdefe9ccf63ed347aa30e48160d9c3b673738b';
 const SHORT_DIGEST_LENGTH = 12;
 
 const EXCALIDRAW_NGINX_CONFIG = [
@@ -86,8 +91,8 @@ const EXCALIDRAW_NGINX_CONFIG = [
 export const DEPLOY_PRESETS = {
   pocketbase: {
     isRecommended: true,
-    projectUrl: 'https://github.com/pocketbase/pocketbase',
-    version: 'v0.40.6',
+    projectUrl: 'https://ganigeorgiev.com/pocketbase/pocketbase',
+    version: 'v0.43.3',
     markdownContent: pocketbasePage,
     category: DeployCategory.Backends,
     title: 'PocketBase',
@@ -95,17 +100,43 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'pocketbase',
       binary:
-        'https://github.com/pocketbase/pocketbase/releases/download/v0.40.6/pocketbase_0.40.6_linux_amd64.zip',
-      sha256: '0e1f609158ed945f809f8a02ae012aa0427129c66ebb63c1aee76f2c0309373f',
+        'https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.3/pocketbase_0.43.3_linux_amd64.zip',
+      sha256: '9e34bd66faa6fbb972d17964f980a47947c1f1e8175edaecc9ad02845f07f607',
       port: 8090,
       arg: ['serve', '--http=0.0.0.0:8090', '--dir=./data/pb_data', '--publicDir=./data/pb_public'],
+      minimal: true,
+    },
+  },
+  pocketone: {
+    isRecommended: false,
+    projectUrl: 'https://github.com/pocketonehq/pocketone',
+    version: 'v0.0.1-alpha.15',
+    markdownContent: pocketonePage,
+    category: DeployCategory.Backends,
+    title: 'PocketOne',
+    subtitle: 'A PocketBase fork with server-rendered pages, point-in-time restore, and MCP.',
+    deployLink: {
+      name: 'pocketone',
+      binary:
+        'https://github.com/pocketonehq/pocketone/releases/download/v0.0.1-alpha.15/pocketone_0.0.1-alpha.15_linux_amd64.zip',
+      sha256: '151ad0f71e1065f057cd2427388e00a4c825ba2a97e8f0fb53db45df781803ac',
+      port: 8090,
+      arg: [
+        'serve',
+        '--http=0.0.0.0:8090',
+        '--dir=./data/pb_data',
+        '--publicDir=./data/pb_public',
+        '--hooksDir=./data/pb_hooks',
+        '--migrationsDir=./data/pb_migrations',
+        '--pagesDir=./data/pb_pages',
+      ],
       minimal: true,
     },
   },
   openbao: {
     isRecommended: false,
     projectUrl: 'https://github.com/openbao/openbao',
-    version: 'v2.7.3',
+    version: 'v2.7.4',
     markdownContent: openbaoPage,
     category: DeployCategory.DeveloperTools,
     title: 'OpenBao',
@@ -113,8 +144,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'openbao',
       binary:
-        'https://github.com/openbao/openbao/releases/download/v2.7.3/openbao_2.7.3_linux_amd64.tar.gz',
-      sha256: '131df9a21cf3dd2dff47107110b369c9974cbdaa482bcbc723b81b3403c68ecd',
+        'https://github.com/openbao/openbao/releases/download/v2.7.4/openbao_2.7.4_linux_amd64.tar.gz',
+      sha256: '07da74902ea02b35acf06dd5e446e02fd8dd982f82ca06a0ae6c4e27a38d0cd4',
       port: 8200,
       arg: ['server', '-config=/app/data/openbao.hcl'],
       env: [
@@ -129,7 +160,7 @@ export const DEPLOY_PRESETS = {
   opencloud: {
     isRecommended: false,
     projectUrl: 'https://github.com/opencloud-eu/opencloud',
-    version: 'v9.2.0',
+    version: 'v9.3.0',
     markdownContent: opencloudPage,
     category: DeployCategory.FilesAndSharing,
     title: 'OpenCloud',
@@ -137,8 +168,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'opencloud',
       binary:
-        'https://github.com/opencloud-eu/opencloud/releases/download/v9.2.0/opencloud-9.2.0-linux-amd64',
-      sha256: '6dd961024170b77838b9c61f0b03767fe9bf27d4ba8265d6537cb2e6a228b9be',
+        'https://github.com/opencloud-eu/opencloud/releases/download/v9.3.0/opencloud-9.3.0-linux-amd64',
+      sha256: 'b481d520b383e8fe2c1cac2cd0e2b08c65a1dddd1be857f89d33b75c70c7897c',
       port: 9200,
       arg: ['server'],
       env: [
@@ -166,15 +197,15 @@ export const DEPLOY_PRESETS = {
   sharkord: {
     isRecommended: false,
     projectUrl: 'https://github.com/sharkord/sharkord',
-    version: 'v0.0.33',
+    version: 'v0.0.34',
     markdownContent: sharkordPage,
     category: DeployCategory.Communication,
     title: 'Sharkord',
     subtitle: 'A self-hosted chat server with voice, video and screen sharing.',
     deployLink: {
       name: 'sharkord',
-      binary: 'https://github.com/Sharkord/sharkord/releases/download/v0.0.33/sharkord-linux-x64',
-      sha256: '858ec4173babc99fe9bc669c9812f3aafd66936a1d95d6791b5f61ef03f2e7b2',
+      binary: 'https://github.com/Sharkord/sharkord/releases/download/v0.0.34/sharkord-linux-x64',
+      sha256: '87ae59bf1e9bca56eb5f593c4b2ecc622f8b23ed1d24a60ca5a9bbd7ba0b864a',
       port: 4991,
       env: ['SHARKORD_DATA_PATH=data', 'SHARKORD_AUTOUPDATE=false'],
       minimal: true,
@@ -225,6 +256,24 @@ export const DEPLOY_PRESETS = {
       minimal: true,
     },
   },
+  bugstage: {
+    isRecommended: false,
+    projectUrl: 'https://bugstage.dev',
+    version: 'v0.2.3',
+    markdownContent: bugstagePage,
+    category: DeployCategory.DeveloperTools,
+    title: 'BugStage',
+    subtitle: 'A lightweight Git web server and discussion board for solo maintainers.',
+    deployLink: {
+      name: 'bugstage',
+      binary:
+        'https://ganigeorgiev.com/meta/bugstage/bugstage/download/v0.2.3/bugstage_0.2.3_linux_amd64.zip',
+      sha256: 'b3f30f5c06cd09ecc963e801a2efeed2f7acada30e7d429f0c6f0b5eb50700ea',
+      port: 8090,
+      arg: ['serve', '--http=0.0.0.0:8090', '--dir=./data/pb_data', '--ssh=127.0.0.1:8022'],
+      minimal: true,
+    },
+  },
   'drizzle-gateway': {
     isRecommended: false,
     projectUrl: 'https://gateway.drizzle.team',
@@ -245,23 +294,25 @@ export const DEPLOY_PRESETS = {
   'libredb-studio': {
     isRecommended: false,
     projectUrl: 'https://github.com/libredb/libredb-studio',
-    version: '1.3.0',
+    version: '2.0.0',
     markdownContent: libredbStudioPage,
     category: DeployCategory.DeveloperTools,
     title: 'LibreDB Studio',
     subtitle: 'A SQL workspace for browsing and querying your databases from one browser tab.',
     deployLink: {
       name: 'libredb-studio',
-      binary:
-        'https://github.com/oven-sh/bun/releases/download/bun-v1.4.4/bun-linux-x64-baseline.zip',
-      sha256: 'e0446eb55995772eb9894bebae9a6be368d985a8b9271ee124486f9946eedd76',
-      'initial-data':
-        'https://github.com/libredb/libredb-studio/releases/download/1.3.0/libredb-studio-standalone-1.3.0-linux-x64.tar.gz',
+      image:
+        'ghcr.io/libredb/libredb-studio@sha256:d2c238af97da7b95ad3798b5ca491d347947161deb65d1c77f82ec220eb28d1b',
+      program: '/usr/local/bin/node',
+      'working-directory': '/app',
       port: 3000,
-      arg: ['--smol', '/app/data/server.js'],
+      arg: ['/app/server.js'],
       env: [
         'NODE_ENV=production',
         'NEXT_TELEMETRY_DISABLED=1',
+        'NODE_OPTIONS=--max-old-space-size=128',
+        'GLIBC_TUNABLES=glibc.malloc.mmap_threshold=131072',
+        'LIBREDB_BUNDLED_PROVIDERS_DIR=/app/providers',
         'HOSTNAME=0.0.0.0',
         `HOME=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}`,
         'AUTH_BOOTSTRAP=off',
@@ -280,7 +331,7 @@ export const DEPLOY_PRESETS = {
   'open-connector': {
     isRecommended: false,
     projectUrl: 'https://github.com/oomol-lab/open-connector',
-    version: 'v1.11.0',
+    version: 'v1.12.1',
     markdownContent: openConnectorPage,
     category: DeployCategory.DeveloperTools,
     title: 'OpenConnector',
@@ -288,8 +339,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'open-connector',
       binary:
-        'https://github.com/oomol-lab/open-connector/releases/download/v1.11.0/open-connector-linux-x64',
-      sha256: 'a90507a98ccdc08be458bc0904f11397daeda339e5841cc8058d852b0175bb41',
+        'https://github.com/oomol-lab/open-connector/releases/download/v1.12.1/open-connector-linux-x64',
+      sha256: '5b100c09f7ce06ff6f9dc97bdfbd6dfc6d34ea93ebac232b29c8af3a7ff03ae5',
       port: 3000,
       env: [
         'HOST=0.0.0.0',
@@ -499,6 +550,63 @@ export const DEPLOY_PRESETS = {
       minimal: true,
     },
   },
+  owlee: {
+    isRecommended: false,
+    projectUrl: 'https://github.com/coollabsio/owlee',
+    version: `sha256:${OWLEE_IMAGE_DIGEST.slice(0, SHORT_DIGEST_LENGTH)}`,
+    markdownContent: owleePage,
+    title: 'Owlee',
+    subtitle: 'Uptime monitoring, status pages, error tracking, and cookieless web analytics.',
+    category: DeployCategory.DeveloperTools,
+    deployLink: {
+      name: 'owlee',
+      image: `ghcr.io/coollabsio/owlee@sha256:${OWLEE_IMAGE_DIGEST}`,
+      program: '/owlee',
+      'working-directory': '/app',
+      arg: ['serve'],
+      port: 8080,
+      env: [
+        'OWLEE_ENV=production',
+        'OWLEE_BIND=0.0.0.0',
+        `OWLEE_PORT=${interpolableRuntimeValue(RUNTIME_VALUES.HTTP_PORT.name)}`,
+        `OWLEE_DATABASE_PATH=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}/owlee.sqlite`,
+        `OWLEE_PUBLIC_ORIGIN=https://${interpolableRuntimeValue(RUNTIME_VALUES.HOSTNAME.name)}`,
+        'OWLEE_APP_KEY',
+      ],
+      minimal: true,
+    },
+  },
+  orbit: {
+    isRecommended: false,
+    projectUrl: 'https://github.com/coollabsio/orbit',
+    version: 'v0.6.0',
+    markdownContent: orbitPage,
+    title: 'Orbit',
+    subtitle: 'A self-hosted workspace for team tasks, collaborative docs, and chat.',
+    category: DeployCategory.Productivity,
+    deployLink: {
+      name: 'orbit',
+      image:
+        'ghcr.io/coollabsio/orbit@sha256:2481c36f0d5009f8d8cbf5cb8c749d97bc4c1b3694c772ff48dabb2da2fd4b29',
+      program: '/orbit',
+      'working-directory': '/app',
+      arg: ['serve'],
+      port: 8080,
+      env: [
+        'ORBIT_ENV=production',
+        'ORBIT_BIND=0.0.0.0',
+        `ORBIT_PORT=${interpolableRuntimeValue(RUNTIME_VALUES.HTTP_PORT.name)}`,
+        `ORBIT_DATABASE_PATH=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}/orbit.sqlite`,
+        `ORBIT_ATTACHMENTS_PATH=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}/attachments`,
+        `ORBIT_BACKUPS_PATH=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}/backups`,
+        `ORBIT_PUBLIC_ORIGIN=https://${interpolableRuntimeValue(RUNTIME_VALUES.HOSTNAME.name)}`,
+        // nibrunner's guest subnet; its firewall only permits HTTP ingress through the host proxy.
+        'ORBIT_TRUSTED_PROXIES=127.0.0.1/32,10.201.0.0/16',
+        'ORBIT_APP_KEY',
+      ],
+      minimal: true,
+    },
+  },
   excalidraw: {
     isRecommended: false,
     projectUrl: 'https://github.com/excalidraw/excalidraw',
@@ -524,7 +632,7 @@ export const DEPLOY_PRESETS = {
   webdav: {
     isRecommended: false,
     projectUrl: 'https://github.com/rclone/rclone',
-    version: 'v1.76.0',
+    version: 'v1.76.1',
     markdownContent: webdavPage,
     category: DeployCategory.FilesAndSharing,
     title: 'WebDAV',
@@ -532,8 +640,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'webdav',
       binary:
-        'https://github.com/rclone/rclone/releases/download/v1.76.0/rclone-v1.76.0-linux-amd64.zip',
-      sha256: 'b00f00b3266c3764413afe599d3ec316f6f43b3e0ea8a0bc1d186d2133e46df7',
+        'https://github.com/rclone/rclone/releases/download/v1.76.1/rclone-v1.76.1-linux-amd64.zip',
+      sha256: '76e009a1d5d9325eeec3f9e0f6140c48f7b06a8cc66cec4d8ce8f1024ffa6c31',
       port: 8080,
       arg: [
         'serve',
@@ -610,7 +718,7 @@ export const DEPLOY_PRESETS = {
   remark42: {
     isRecommended: false,
     projectUrl: 'https://github.com/umputun/remark42',
-    version: 'v1.18.0',
+    version: 'v1.19.0',
     markdownContent: remark42Page,
     category: DeployCategory.Communication,
     title: 'Remark42',
@@ -618,8 +726,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'remark42',
       binary:
-        'https://github.com/umputun/remark42/releases/download/v1.18.0/remark42.linux-amd64.tar.gz',
-      sha256: '0f7fa39f30e30123bbbeaf2956fc335ea13d7b5d6799cee20060a303be730d9a',
+        'https://github.com/umputun/remark42/releases/download/v1.19.0/remark42.linux-amd64.tar.gz',
+      sha256: 'c9f0f07623e4dc9119dc4f91b5d3bb513322caa381dc1a33e8788816a738e12f',
       port: 8080,
       arg: ['server'],
       env: [
@@ -688,15 +796,15 @@ export const DEPLOY_PRESETS = {
   gotify: {
     isRecommended: false,
     projectUrl: 'https://github.com/gotify/server',
-    version: 'v3.1.1',
+    version: 'v3.2.0',
     markdownContent: gotifyPage,
     title: 'Gotify',
     subtitle: 'A push notification server your own scripts post to, with apps to receive them.',
     category: DeployCategory.Communication,
     deployLink: {
       name: 'gotify',
-      binary: 'https://github.com/gotify/server/releases/download/v3.1.1/gotify-linux-amd64.zip',
-      sha256: 'd452faad071981d191d5c95f70d0f9520dc2ef2336b2b03055e12cfabfbae2d2',
+      binary: 'https://github.com/gotify/server/releases/download/v3.2.0/gotify-linux-amd64.zip',
+      sha256: 'fc2d43dd405df179df2b1d2dd1295a020777987193c3f4b368fc49db6452cda2',
       port: 8080,
       env: [
         `GOTIFY_SERVER_PORT=${interpolableRuntimeValue(RUNTIME_VALUES.HTTP_PORT.name)}`,
@@ -712,7 +820,7 @@ export const DEPLOY_PRESETS = {
   flipt: {
     isRecommended: false,
     projectUrl: 'https://github.com/flipt-io/flipt',
-    version: 'v2.14.2',
+    version: 'v2.14.3',
     markdownContent: fliptPage,
     title: 'Flipt',
     subtitle: 'Feature flags with a UI, evaluated over HTTP or gRPC.',
@@ -720,8 +828,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'flipt',
       binary:
-        'https://github.com/flipt-io/flipt/releases/download/v2.14.2/flipt_linux_x86_64.tar.gz',
-      sha256: '5fd81c3b3139cb1865bb901e7d3613bedb5c4cb2a3fdc7183d3e8e3f0a06e5da',
+        'https://github.com/flipt-io/flipt/releases/download/v2.14.3/flipt_linux_x86_64.tar.gz',
+      sha256: 'd138c8d626a757b9e7c6ffc72650bad6e6ebf32fe5bed172d8d08ccfa3044481',
       port: 8080,
       arg: ['server'],
       env: [
@@ -795,7 +903,7 @@ export const DEPLOY_PRESETS = {
   zeroclaw: {
     isRecommended: false,
     projectUrl: 'https://github.com/zeroclaw-labs/zeroclaw',
-    version: 'v0.9.0',
+    version: 'v0.9.1',
     markdownContent: zeroclawPage,
     category: DeployCategory.Productivity,
     title: 'ZeroClaw',
@@ -803,11 +911,11 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'zeroclaw',
       binary:
-        'https://github.com/zeroclaw-labs/zeroclaw/releases/download/v0.9.0/zeroclaw-x86_64-unknown-linux-musl.tar.gz',
-      sha256: '8b9bc6735946158a8effbaa3c130efd8d4c1c983504cf20f08bb745af3544fd0',
+        'https://github.com/zeroclaw-labs/zeroclaw/releases/download/v0.9.1/zeroclaw-x86_64-unknown-linux-musl.tar.gz',
+      sha256: '0fee052e761f3c36ac83c39f2003ab3b5c58d36059f1ab3c4457051f6b1700ff',
       // The gateway executable and its web/dist dashboard ship in the same release archive.
       'initial-data':
-        'https://github.com/zeroclaw-labs/zeroclaw/releases/download/v0.9.0/zeroclaw-x86_64-unknown-linux-musl.tar.gz',
+        'https://github.com/zeroclaw-labs/zeroclaw/releases/download/v0.9.1/zeroclaw-x86_64-unknown-linux-musl.tar.gz',
       port: 42617,
       arg: ['daemon'],
       env: [

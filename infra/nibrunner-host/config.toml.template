@@ -44,9 +44,17 @@ checkpoint_cache_dir = "/data/zerofs-checkpoint"
 store_url = {{EXPORTS_DIRECTORY}}
 staging_dir = {{EXPORTS_STAGING_DIRECTORY}}
 
-[network]
-denied_egress_addresses_v4 = ["{{VPC_IPV4_CIDR_BLOCK}}"]
-denied_egress_addresses_v6 = ["{{VPC_IPV6_CIDR_BLOCK}}"]
+[network.egress]
+denied_addresses_v4 = ["{{VPC_IPV4_CIDR_BLOCK}}"]
+denied_addresses_v6 = ["{{VPC_IPV6_CIDR_BLOCK}}"]
+
+[network.egress.tcp]
+# Block direct mail delivery and the conventional BitTorrent peer range without blocking mail submission.
+denied_ports = ["25", "6881-6889"]
+
+[network.egress.udp]
+# The stock guest resolver uses UDP DNS. Do not roll out without a compatible DNS path.
+denied_ports = ["*"]
 
 [proxy.http]
 listen_address = "0.0.0.0"

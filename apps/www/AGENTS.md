@@ -8,8 +8,9 @@ static assets. Keep indexable content, links, and metadata in the initial HTML.
   the build if their canonical URLs disagree with their paths. Keep the standard
   sitemap namespace and omit `lastmod` until actual content modification dates
   are available; deployment dates are not content modification dates.
-- Markdown responses point to their HTML equivalents with an HTTP canonical link.
-  Deploy redirects and dashboard screens are outside the public search index.
+- Markdown responses point to their HTML equivalents with an HTTP canonical link
+  and are not indexed. Deploy redirects and private dashboard screens are not
+  search destinations; the clean, signed-out deploy form has its own sitemap.
 - Keep catalog and blog links available on mobile. Featured links derive from
   the existing catalogs rather than a separate maintained list.
 - Markdown rendering belongs in article components, separate from metadata

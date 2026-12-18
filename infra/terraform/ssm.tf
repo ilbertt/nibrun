@@ -72,6 +72,16 @@ resource "aws_ssm_parameter" "api_google_client_secret" {
   }
 }
 
+resource "aws_ssm_parameter" "api_agentid_client_secret" {
+  name  = "${var.ssm_secret_prefix}/api_agentid_client_secret"
+  type  = "SecureString"
+  value = var.api_agentid_client_secret
+
+  tags = {
+    Name = "${local.resource_name_prefix}-api-agentid-client-secret"
+  }
+}
+
 # The token the api registers custom hostnames with. Here rather than in the
 # deploy's environment for the same reason the OAuth App secret is: RunCommand
 # keeps its parameters in command history, in the clear, for 30 days.

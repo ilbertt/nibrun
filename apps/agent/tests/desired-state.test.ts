@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { ExportIdSchema, SecretStringSchema } from '@repo/protocol';
+import { AppIdSchema, ExportIdSchema, SecretStringSchema, VolumeIdSchema } from '@repo/protocol';
 import { Value } from '@sinclair/typebox/value';
 import { emptyDataArchive } from '#artifact.ts';
 import { nibrunnerDesiredState } from '#desired-state.ts';
@@ -129,4 +129,26 @@ test('only the oldest pending export reaches the engine while acknowledgements r
   expect(next.exports.filter((item) => item.desiredState === 'present')).toMatchObject([
     { exportId: queued.exportId },
   ]);
+});
+
+test('a completed export does not block a customer volume migration', () => {
+  const customerVolume = desiredVolume({ storage: s3Storage({}) });
+  const completed = desiredExport({ desiredState: 'absent' });
+  const otherVolume = desiredVolume({
+    appId: Value.Parse(AppIdSchema, 'app-2'),
+    volumeId: Value.Parse(VolumeIdSchema, 'vol-2'),
+  });
+  const otherCompleted = desiredExport({
+    appId: otherVolume.appId,
+    volumeId: otherVolume.volumeId,
+    exportId: Value.Parse(ExportIdSchema, 'export-2'),
+    desiredState: 'absent',
+  });
+  const desired = desiredState({
+    volumes: [customerVolume, otherVolume],
+    exports: [completed, otherCompleted],
+  });
+  const converted = nibrunnerDesiredState({ desired, revision: 'customer-migration' });
+  expect(converted.volumes[0]?.storage).not.toBeNull();
+  expect(converted.exports.map((item) => item.exportId)).toEqual([otherCompleted.exportId]);
 });

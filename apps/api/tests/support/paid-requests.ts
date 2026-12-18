@@ -28,6 +28,7 @@ export const EXTRA_PUBLIC_PORT_REQUEST = {
 };
 
 export const APP_PAID_REQUESTS = [
+  { requestType: 'custom-domain' as const, appId: CUSTOM_BUCKET_REQUEST.appId },
   CUSTOM_BUCKET_REQUEST,
   ALWAYS_ON_REQUEST,
   RESOURCES_REQUEST,

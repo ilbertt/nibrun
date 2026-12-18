@@ -2,8 +2,14 @@ import { createHash } from 'node:crypto';
 import type { DeployPreset } from '#presets.ts';
 
 const REQUEST_TIMEOUT_MS = 120_000;
+const HTTP_NOT_FOUND = 404;
 const GITHUB_RELEASE_PATH = /^\/([^/]+\/[^/]+)\/releases\/download\/([^/]+)\/([^/]+)$/;
+const GITHUB_LATEST_RELEASE_PATH = /^\/repos\/[^/]+\/[^/]+\/releases\/latest$/;
 const SHA256_DIGEST = /^sha256:([0-9a-f]{64})$/;
+
+const BUGSTAGE_RELEASE_PATH = /^\/meta\/bugstage\/bugstage\/download\/([^/]+)\/([^/]+)$/;
+const POCKETBASE_RELEASE_PATH = /^\/meta\/pocketbase\/pocketbase\/download\/([^/]+)\/([^/]+)$/;
+const STABLE_TAG = /^v\d+\.\d+\.\d+$/;
 
 type UpdateArtifact = { url: URL; field: 'binary' | 'initial-data' };
 
@@ -53,10 +59,22 @@ export async function findUpdate(options: UpdateOptions): Promise<PresetUpdate |
   if (!artifact) {
     return undefined;
   }
-  if (artifact.url.hostname !== 'github.com') {
-    return findDrizzleUpdate({ ...options, previous });
+  if (artifact.url.hostname === 'github.com') {
+    return await findGithubUpdate({ ...options, previous, artifact });
   }
-  return await findGithubUpdate({ ...options, previous, artifact });
+  if (
+    artifact.url.origin === 'https://ganigeorgiev.com' &&
+    BUGSTAGE_RELEASE_PATH.test(artifact.url.pathname)
+  ) {
+    return findBugStageUpdate({ ...options, previous });
+  }
+  if (
+    artifact.url.origin === 'https://ganigeorgiev.com' &&
+    POCKETBASE_RELEASE_PATH.test(artifact.url.pathname)
+  ) {
+    return findPocketBaseUpdate({ ...options, previous, binary: artifact.url });
+  }
+  return findDrizzleUpdate({ ...options, previous });
 }
 
 function updateArtifact(previous: PresetPin): UpdateArtifact | undefined {
@@ -95,11 +113,22 @@ async function findGithubUpdate(
     throw new Error(`Version and release tag disagree for ${slug}`);
   }
   const endpoint = `https://api.github.com/repos/${repository}/releases`;
-  const latest = (await (await request(`${endpoint}/latest`)).json()) as Release;
-  if (latest.tag_name === previous.version || latest.draft || latest.prerelease) {
+  const latestUrl = `${endpoint}/latest`;
+  const latestResponse = await request(latestUrl);
+  const latest =
+    latestResponse.status === HTTP_NOT_FOUND
+      ? undefined
+      : ((await latestResponse.json()) as Release);
+  if (latest && (latest.tag_name === previous.version || latest.draft || latest.prerelease)) {
     return undefined;
   }
   const current = (await (await request(`${endpoint}/tags/${tag}`)).json()) as Release;
+  if (!latest) {
+    if (current.prerelease) {
+      return undefined;
+    }
+    throw new Error(`${latestUrl}: HTTP ${latestResponse.status}`);
+  }
   if (Date.parse(latest.published_at) <= Date.parse(current.published_at)) {
     return undefined;
   }
@@ -158,6 +187,100 @@ export function updatedAssetName(options: {
     .replaceAll(placeholder, latest.tag_name.replace(/^v/, ''));
 }
 
+async function findBugStageUpdate(options: UpdateOptions & { previous: PresetPin }) {
+  const { previous, request, slug } = options;
+  const pinned = new URL(previous.binary);
+  const [, tag, name] = BUGSTAGE_RELEASE_PATH.exec(pinned.pathname) ?? [];
+  if (tag !== previous.version || name === undefined) {
+    throw new Error(`Version and release tag disagree for ${slug}`);
+  }
+  const endpoint = new URL('/api/collections/releases/records', pinned);
+  endpoint.search = new URLSearchParams({
+    filter:
+      '(draft=false && channel.name="default" && channel.repository.name="bugstage" && channel.repository.project.name="bugstage")',
+    sort: '-semver',
+    fields: 'tag,files',
+    perPage: '1',
+  }).toString();
+  const { items } = (await (await request(endpoint.href)).json()) as {
+    items: { tag: string; files: string[] }[];
+  };
+  const latest = items[0];
+  if (!latest || !STABLE_TAG.test(latest.tag)) {
+    throw new Error('Expected a stable BugStage release on the default channel');
+  }
+  if (!Bun.semver.satisfies(latest.tag, `>${previous.version}`)) {
+    return undefined;
+  }
+  const asset = updatedAssetName({ name, previous, latest: { tag_name: latest.tag } });
+  if (!latest.files.includes(asset)) {
+    throw new Error(`${latest.tag} has no asset named ${asset}`);
+  }
+  const binary = new URL(`../${latest.tag}/${asset}`, pinned).href;
+  return {
+    slug,
+    previous,
+    next: {
+      ...previous,
+      version: latest.tag,
+      binary,
+      sha256: await downloadChecksum({ request, url: binary }),
+    },
+    releaseUrl: new URL('/bugstage/bugstage/releases', pinned).href,
+  };
+}
+
+async function findPocketBaseUpdate(
+  options: UpdateOptions & { previous: PresetPin; binary: URL },
+): Promise<PresetUpdate | undefined> {
+  const { preset, previous, binary, request, slug } = options;
+  const page = await (await request('https://pocketbase.io/docs/')).text();
+  const latest = pocketBaseDownload({ page, previous, binary });
+  if (!Bun.semver.satisfies(latest.version, `>${previous.version}`)) {
+    return undefined;
+  }
+  const manifestUrl = new URL('checksums.txt', latest.binary);
+  const manifest = await (await request(manifestUrl.href)).text();
+  const sha256 = manifest
+    .split(/\r?\n/)
+    .map((line) => /^([0-9a-f]{64})[ \t]+\*?(\S+)$/.exec(line))
+    .find((match) => match?.[2] === latest.filename)?.[1];
+  if (sha256 === undefined) {
+    throw new Error(`No SHA-256 checksum for ${latest.filename} in ${manifestUrl}`);
+  }
+  return {
+    slug,
+    previous,
+    next: { ...previous, version: latest.version, binary: latest.binary, sha256 },
+    releaseUrl: `${preset.projectUrl}/releases`,
+  };
+}
+
+function pocketBaseDownload(options: { page: string; previous: PresetPin; binary: URL }) {
+  const { page, previous, binary } = options;
+  const base = new URL('../', binary).href;
+  const name = binary.pathname.slice(binary.pathname.lastIndexOf('/') + 1);
+  const downloads = new Map<string, { version: string; binary: string; filename: string }>();
+  for (const [, href] of page.matchAll(/\bhref="([^"]+)"/g)) {
+    if (!href?.startsWith(base)) {
+      continue;
+    }
+    const [version] = href.slice(base.length).split('/');
+    if (version === undefined || !STABLE_TAG.test(version)) {
+      continue;
+    }
+    const filename = updatedAssetName({ name, previous, latest: { tag_name: version } });
+    if (href === `${base}${version}/${filename}`) {
+      downloads.set(href, { version, binary: href, filename });
+    }
+  }
+  const [download] = downloads.values();
+  if (downloads.size !== 1 || download === undefined) {
+    throw new Error('Expected one current PocketBase Linux amd64 download');
+  }
+  return download;
+}
+
 async function findDrizzleUpdate(options: UpdateOptions & { previous: PresetPin }) {
   const { preset, previous, request, slug } = options;
   if (preset.projectUrl !== 'https://gateway.drizzle.team') {
@@ -214,7 +337,14 @@ export async function requestRelease(input: Parameters<typeof fetch>[0]): Promis
     }
   }
   const response = await fetch(input, { headers, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
-  if (!response.ok) {
+  if (
+    !response.ok &&
+    !(
+      response.status === HTTP_NOT_FOUND &&
+      url.hostname === 'api.github.com' &&
+      GITHUB_LATEST_RELEASE_PATH.test(url.pathname)
+    )
+  ) {
     throw new Error(`${url}: HTTP ${response.status}`);
   }
   return response;

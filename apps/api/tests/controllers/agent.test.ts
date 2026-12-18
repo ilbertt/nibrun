@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import {
-  AGENT_API_PREFIX,
   AGENT_ROUTES,
   type AgentSessionRequest,
   AgentSessionSchema,
@@ -10,13 +9,14 @@ import {
   type HostCapacity,
   type HostVersions,
   PROTOCOL_VERSION,
-  PROTOCOL_VERSION_HEADER,
   parseMessage,
 } from '@repo/protocol';
 import { Value } from '@sinclair/typebox/value';
 import { StatusMap } from 'elysia';
-import { ORIGIN, sendJson } from '#tests/controllers/support/api.ts';
+import { shortenPoll, useAgentListener } from '#tests/controllers/support/agent.ts';
 import { stubHostRegistration } from '#tests/controllers/support/hosts.ts';
+
+const { postAgentRequest } = useAgentListener();
 
 beforeEach(stubHostRegistration);
 afterEach(() => mock.restore());
@@ -36,31 +36,6 @@ const versions: HostVersions = {
 
 const capacity: HostCapacity = { vcpuCount: 2, memoryMib: 8192, cacheBytes: 100_000_000_000 };
 
-function post({
-  route,
-  body,
-  sessionToken,
-  protocolVersion = PROTOCOL_VERSION,
-  signal,
-}: {
-  route: string;
-  body: unknown;
-  sessionToken?: string;
-  protocolVersion?: number;
-  signal?: AbortSignal;
-}) {
-  return sendJson({
-    method: 'POST',
-    url: `${ORIGIN}${AGENT_API_PREFIX}${route}`,
-    headers: {
-      [PROTOCOL_VERSION_HEADER]: String(protocolVersion),
-      ...(sessionToken && { authorization: `Bearer ${sessionToken}` }),
-    },
-    body,
-    signal,
-  });
-}
-
 // Every response is read back through the protocol's own schema, so the test
 // fails if the api answers something the agent could not have parsed — the same
 // check the agent performs, run from the other side.
@@ -73,7 +48,7 @@ async function readFilesystemQuery(response: Response) {
 }
 
 function openSession(overrides: Partial<AgentSessionRequest> = {}) {
-  return post({
+  return postAgentRequest({
     route: AGENT_ROUTES.session,
     body: { hostId: 'agent-origin', versions, capacity, ...overrides },
   });
@@ -83,29 +58,23 @@ async function startSession() {
   return readSession(await openSession());
 }
 
-/**
- * A poll with a hold of the test's own. The route holds an idle one open for 25s, so a test that
- * did not end it itself would be waiting on that rather than on anything it wrote.
- */
 function pollFilesystem({
   sessionToken,
   servedAppIds = [],
-  signal = AbortSignal.timeout(A_BRIEF_HOLD_MS),
 }: {
   sessionToken?: string;
   servedAppIds?: readonly AppId[];
-  signal?: AbortSignal;
 }) {
-  return post({
+  shortenPoll(A_BRIEF_HOLD_MS);
+  return postAgentRequest({
     route: AGENT_ROUTES.filesystemQuery,
     body: { servedAppIds },
     sessionToken,
-    signal,
   });
 }
 
 function answerFilesystem({ sessionToken, queryId }: { sessionToken?: string; queryId: string }) {
-  return post({
+  return postAgentRequest({
     route: AGENT_ROUTES.filesystemQueryResult,
     body: { queryId, outcome: { status: 'failed', message: 'no device is attached on this host' } },
     sessionToken,
@@ -129,12 +98,15 @@ function report(hostId: string) {
 
 describe('a host report belongs to its session', () => {
   test('a report without a session is refused before it reaches storage', async () => {
-    const response = await post({ route: AGENT_ROUTES.reportedState, body: report('host-1') });
+    const response = await postAgentRequest({
+      route: AGENT_ROUTES.reportedState,
+      body: report('host-1'),
+    });
     expect(response.status).toBe(StatusMap.Unauthorized);
   });
 
   test('a report with an unknown session is refused', async () => {
-    const response = await post({
+    const response = await postAgentRequest({
       route: AGENT_ROUTES.reportedState,
       body: report('host-1'),
       sessionToken: 'unknown-session',
@@ -144,7 +116,7 @@ describe('a host report belongs to its session', () => {
 
   test('a session cannot submit a report for another host', async () => {
     const session = await startSession();
-    const response = await post({
+    const response = await postAgentRequest({
       route: AGENT_ROUTES.reportedState,
       body: report('a-different-host'),
       sessionToken: session.sessionToken,
@@ -155,7 +127,10 @@ describe('a host report belongs to its session', () => {
 
 describe('an agent can register and be told what to run', () => {
   test('registration without an identity is refused before it reaches storage', async () => {
-    const response = await post({ route: AGENT_ROUTES.session, body: { versions, capacity } });
+    const response = await postAgentRequest({
+      route: AGENT_ROUTES.session,
+      body: { versions, capacity },
+    });
     expect(response.status).toBe(StatusMap['Bad Request']);
   });
 
@@ -186,10 +161,7 @@ describe('a host polls for filesystem reads on a channel of its own', () => {
     expect(body).toEqual({ result: 'none' });
   });
 
-  // The poll is where a host waits, so nothing comes back until there is something to say or the
-  // hold ends — here, the host's own request going away. Answering an idle poll on the spot is
-  // what used to leave a person browsing waiting on the host's next one.
-  test('and told so only once its request has ended', async () => {
+  test('an idle poll waits for the server deadline', async () => {
     const session = await startSession();
     const startedAt = Date.now();
 
@@ -246,7 +218,7 @@ describe('nothing reaches desired state without proving what it is', () => {
   });
 
   test('an unknown session is refused rather than served a default host', async () => {
-    const response = await post({
+    const response = await postAgentRequest({
       route: AGENT_ROUTES.desiredState,
       body: {},
       sessionToken: 'not-a-session',
@@ -256,7 +228,7 @@ describe('nothing reaches desired state without proving what it is', () => {
   });
 
   test('a missing session is refused too', async () => {
-    const response = await post({
+    const response = await postAgentRequest({
       route: AGENT_ROUTES.desiredState,
       body: {},
     });
@@ -267,7 +239,7 @@ describe('nothing reaches desired state without proving what it is', () => {
   // The two sides ship in different pipelines, so version skew is the normal state during
   // every rollout. It has to be a rejected message rather than one read as something else.
   test('an agent speaking a different protocol is turned away', async () => {
-    const response = await post({
+    const response = await postAgentRequest({
       route: AGENT_ROUTES.session,
       body: { versions, capacity },
       protocolVersion: PROTOCOL_VERSION + PROTOCOL_VERSION_SKEW,

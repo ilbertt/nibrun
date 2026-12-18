@@ -1,6 +1,7 @@
 interface CustomProcessEnv {
   // Entries here must match the .env.example file
   readonly PORT?: string;
+  readonly AGENT_SOCKET?: string;
   readonly BASE_URL?: string;
   readonly DATABASE_URL: string;
   readonly BETTER_AUTH_SECRET: string;
@@ -9,6 +10,8 @@ interface CustomProcessEnv {
   readonly GITHUB_CLIENT_SECRET: string;
   readonly GOOGLE_CLIENT_ID: string;
   readonly GOOGLE_CLIENT_SECRET: string;
+  readonly AGENTID_CLIENT_ID: string;
+  readonly AGENTID_CLIENT_SECRET: string;
   readonly S3_ENDPOINT: string;
   readonly VICTORIALOGS_ENDPOINT: string;
   readonly ARTIFACTS_BUCKET: string;
@@ -51,6 +54,7 @@ function optional({
 
 type Env = {
   PORT: number;
+  AGENT_SOCKET: string | undefined;
   BASE_URL: URL;
   DATABASE_URL: string;
   BETTER_AUTH_SECRET: string;
@@ -59,6 +63,8 @@ type Env = {
   GITHUB_CLIENT_SECRET: string;
   GOOGLE_CLIENT_ID: string;
   GOOGLE_CLIENT_SECRET: string;
+  AGENTID_CLIENT_ID: string;
+  AGENTID_CLIENT_SECRET: string;
   S3_ENDPOINT: URL;
   VICTORIALOGS_ENDPOINT: URL;
   ARTIFACTS_BUCKET: string;
@@ -75,6 +81,7 @@ type Env = {
 
 function loadEnv(): Env {
   return {
+    AGENT_SOCKET: process.env.AGENT_SOCKET,
     PORT: Number(optional({ name: 'PORT', defaultValue: DEFAULT_PORT })),
     BASE_URL: new URL(optional({ name: 'BASE_URL', defaultValue: DEFAULT_BASE_URL })),
     DATABASE_URL: required('DATABASE_URL'),
@@ -84,6 +91,8 @@ function loadEnv(): Env {
     GITHUB_CLIENT_SECRET: required('GITHUB_CLIENT_SECRET'),
     GOOGLE_CLIENT_ID: required('GOOGLE_CLIENT_ID'),
     GOOGLE_CLIENT_SECRET: required('GOOGLE_CLIENT_SECRET'),
+    AGENTID_CLIENT_ID: required('AGENTID_CLIENT_ID'),
+    AGENTID_CLIENT_SECRET: required('AGENTID_CLIENT_SECRET'),
     S3_ENDPOINT: new URL(required('S3_ENDPOINT')),
     VICTORIALOGS_ENDPOINT: new URL(required('VICTORIALOGS_ENDPOINT')),
     ARTIFACTS_BUCKET: required('ARTIFACTS_BUCKET'),

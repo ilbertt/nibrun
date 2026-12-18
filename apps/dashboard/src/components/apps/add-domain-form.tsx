@@ -1,6 +1,5 @@
-import { CUSTOM_DOMAIN_PRICING_NOTICE } from '@repo/global-constants';
 import { Button } from '@repo/ui/components/button';
-import { Field, FieldDescription, FieldError, FieldLabel } from '@repo/ui/components/field';
+import { Field, FieldError, FieldLabel } from '@repo/ui/components/field';
 import { Input } from '@repo/ui/components/input';
 import { Spinner } from '@repo/ui/components/spinner';
 import { revalidateLogic, useForm } from '@tanstack/react-form';
@@ -52,7 +51,6 @@ export function AddDomainForm() {
                   {addition.isPending ? <Spinner /> : 'Add'}
                 </Button>
               </div>
-              <FieldDescription>{CUSTOM_DOMAIN_PRICING_NOTICE}</FieldDescription>
               {refused === undefined ? null : <FieldError>{refused}</FieldError>}
             </Field>
           );

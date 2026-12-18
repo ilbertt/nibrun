@@ -20,7 +20,7 @@ const OWNED_SCHEMAS = ['nibrun', 'auth'];
  * developer's machine as it does in CI. Nothing is configured and nothing is skipped: a rule that
  * only holds where somebody remembered to provide a database is a rule that stops being checked.
  */
-export async function startTestDatabase(): Promise<SQL> {
+export async function startTestDatabase(stopBefore?: string): Promise<SQL> {
   await compose(['up', '-d', '--wait']);
 
   const sql = new SQL(DATABASE_URL);
@@ -29,7 +29,10 @@ export async function startTestDatabase(): Promise<SQL> {
   }
   // Read through the same accessor the server migrates from, so a test cannot drift onto a copy
   // of the schema: what it queries is what a deploy would have built.
-  for (const [, file] of getMigrations()) {
+  for (const [name, file] of getMigrations()) {
+    if (name === stopBefore) {
+      break;
+    }
     await sql.unsafe(await file.text());
   }
   await seedReadyHost(sql);

@@ -114,6 +114,7 @@ function appRow(slug: DnsLabel): AppRow {
     state: 'active',
     activation: 'always',
     idle_timeout_ms: MIN_IDLE_TIMEOUT_MS,
+    quota_custom_domains_max_count: 0,
     config_id: 'config-1',
     volume_storage_bucket: null,
     volume_storage_prefix: null,

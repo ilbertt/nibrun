@@ -1,152 +1,101 @@
-import { DEFAULT_INSTANCE_RESOURCES, DEFAULT_VOLUME_SIZE_BYTES } from '@repo/api-constants';
-import {
-  CUSTOM_DOMAIN_PRICING_NOTICE,
-  FREE_APPS_COUNT,
-  HELLO_EMAIL,
-  PRICE_PER_APP_USD,
-} from '@repo/global-constants';
-import { Button } from '@repo/ui/components/button';
-import { CpuIcon, HardDriveIcon, MemoryStickIcon, MinusIcon, PlusIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
-import { usePricing } from '#lib/hooks/use-pricing.ts';
+import { ADD_ON_MONTHLY_USD, PRICING_PLANS } from '@repo/global-constants';
+import { CheckIcon, MemoryStickIcon, MinusIcon, ZapIcon } from 'lucide-react';
+import { usePricingView } from '#lib/hooks/use-pricing.ts';
 
-const BYTES_PER_GIB = 1_073_741_824;
+const FEATURES = [
+  { label: 'Total apps', key: 'apps' },
+  { label: 'Awake at once', key: 'awake' },
+  { label: 'Always-on apps', key: 'alwaysOn' },
+] as const;
 
-/** What "bigger" starts at, so the second card moves with the machine rather than beside it. */
-const BIGGER_MACHINE_FACTOR = 2;
-
-const CONTACT_BODY = "Hi,\n\nI'd like to know more.\n\nThanks!";
-
-// Percent-encoded rather than form-encoded: a mail client reads `+` in these as a plus sign
-// rather than a space, so `URLSearchParams` would put one in every subject it wrote.
-function contactUrl(subject: string) {
-  const query = `subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(CONTACT_BODY)}`;
-  return `mailto:${HELLO_EMAIL}?${query}`;
-}
-
-const VOLUME_GIB = DEFAULT_VOLUME_SIZE_BYTES / BYTES_PER_GIB;
-
-type MachineResource = { icon: typeof CpuIcon; label: string };
-
-const STANDARD_RESOURCES: MachineResource[] = [
-  { icon: CpuIcon, label: `${DEFAULT_INSTANCE_RESOURCES.vcpuCount} vCPU` },
-  { icon: MemoryStickIcon, label: `${DEFAULT_INSTANCE_RESOURCES.memoryMib} MB memory` },
-  { icon: HardDriveIcon, label: `${VOLUME_GIB} GB disk` },
+const ADD_ONS = [
+  { label: '+1 always-on app', icon: ZapIcon },
+  { label: '+256 MB RAM', icon: MemoryStickIcon },
 ];
-
-const BIGGER_RESOURCES: MachineResource[] = [
-  { icon: CpuIcon, label: `${DEFAULT_INSTANCE_RESOURCES.vcpuCount * BIGGER_MACHINE_FACTOR}+ vCPU` },
-  {
-    icon: MemoryStickIcon,
-    label: `${DEFAULT_INSTANCE_RESOURCES.memoryMib * BIGGER_MACHINE_FACTOR}+ MB memory`,
-  },
-  { icon: HardDriveIcon, label: `${VOLUME_GIB * BIGGER_MACHINE_FACTOR}+ GB disk` },
-];
-
-function MachineColumn({
-  title,
-  resources,
-  note,
-  action,
-  className,
-}: {
-  title: string;
-  resources: MachineResource[];
-  note: string | undefined;
-  action: ReactNode;
-  className: string;
-}) {
-  return (
-    <div className={`flex h-full flex-col gap-6 ${className}`}>
-      <div className="flex flex-col gap-3">
-        <span className="font-medium text-lg">{title}</span>
-        <ul className="flex flex-col gap-2">
-          {resources.map(({ icon: ResourceIcon, label }) => (
-            <li key={label} className="flex items-center gap-2 text-muted-foreground text-sm">
-              <ResourceIcon className="size-4 text-primary" />
-              {label}
-            </li>
-          ))}
-        </ul>
-        {note && <span className="text-muted-foreground text-sm">{note}</span>}
-      </div>
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-4 border-border/60 border-t pt-6">
-        {action}
-      </div>
-    </div>
-  );
-}
 
 export function Pricing() {
-  const { appCount, monthly, volumePricing, headingRef, fewer, more } = usePricing();
+  const headingRef = usePricingView();
 
   return (
-    <section
-      id="pricing"
-      className="flex w-full flex-col gap-10 border-border/60 border-t py-16 sm:py-20"
-    >
-      <div ref={headingRef} className="flex max-w-2xl flex-col gap-3">
-        <h2 className="font-semibold text-2xl tracking-tight sm:text-3xl">
-          First {FREE_APPS_COUNT} apps free. Forever.
-        </h2>
-        <span className="text-muted-foreground">Then ${PRICE_PER_APP_USD}/app, per month.</span>
-      </div>
-      <div className="grid gap-10 sm:grid-cols-2 sm:gap-0">
-        <MachineColumn
-          className="sm:pr-10"
-          title="Your binary runs on"
-          resources={STANDARD_RESOURCES}
-          note="Managed. Isolated. Persistent disk. Unlimited exports."
-          action={
-            <>
-              <div className="flex items-center gap-3">
-                <Button variant="outline" size="icon-sm" onClick={fewer} aria-label="One app fewer">
-                  <MinusIcon />
-                </Button>
-                <span className="min-w-16 text-center font-medium tabular-nums">
-                  {appCount} app{appCount === 1 ? '' : 's'}
+    <section id="pricing" className="w-full border-border/60 border-t py-16 sm:py-20">
+      <table className="w-full table-fixed text-center text-sm tabular-nums sm:text-base [&_tbody_th]:text-left [&_tbody_th]:font-normal [&_tbody_tr]:border-foreground/15 [&_tbody_tr]:border-t">
+        <caption className="sr-only">Monthly plans and add-ons</caption>
+        <thead>
+          <tr className="border-border/60 border-b align-bottom">
+            <td className="w-[36%] pb-5 text-left sm:w-[31%]">
+              <h2 ref={headingRef} className="font-semibold text-2xl tracking-tight sm:text-3xl">
+                Pricing
+              </h2>
+              <span className="text-muted-foreground text-sm">Per month</span>
+            </td>
+            {PRICING_PLANS.map(({ name, monthlyUsd }) => (
+              <th key={name} scope="col" className="pb-5 text-center font-medium sm:text-lg">
+                {name}
+                <span className="mt-1 block font-semibold text-3xl tracking-tight sm:text-4xl lg:text-5xl">
+                  ${monthlyUsd}
                 </span>
-                <Button variant="outline" size="icon-sm" onClick={more} aria-label="One app more">
-                  <PlusIcon />
-                </Button>
-              </div>
-              {volumePricing ? (
-                <a
-                  href={contactUrl(`Volume pricing for ${appCount} apps`)}
-                  className="flex h-9 items-center font-medium text-primary text-sm underline underline-offset-4"
-                >
-                  Contact us for a volume price
-                </a>
-              ) : (
-                <span className="flex h-9 items-baseline gap-1.5">
-                  <span className="font-semibold text-3xl text-primary tabular-nums tracking-tight">
-                    {monthly === 0 ? 'Free' : `$${monthly}`}
-                  </span>
-                  <span className="text-muted-foreground text-sm">
-                    {monthly === 0 ? 'forever' : '/month'}
-                  </span>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="[&_th]:py-3 [&_th]:pr-1">
+          {FEATURES.map(({ label, key }) => (
+            <tr key={key}>
+              <th scope="row">{label}</th>
+              {PRICING_PLANS.map((plan) => (
+                <td key={plan.name}>
+                  {plan[key] === 'Unlimited' ? (
+                    <>
+                      <span className="max-[400px]:sr-only">{plan[key]}</span>
+                      <span aria-hidden="true" className="text-2xl min-[400px]:hidden">
+                        ∞
+                      </span>
+                    </>
+                  ) : (
+                    plan[key]
+                  )}
+                </td>
+              ))}
+            </tr>
+          ))}
+          <tr>
+            <th scope="row">Custom domains</th>
+            {PRICING_PLANS.map(({ name, customDomains }) => (
+              <td key={name}>
+                <span className="sr-only">{customDomains ? 'Included' : 'Not included'}</span>
+                {customDomains ? (
+                  <CheckIcon aria-hidden="true" className="mx-auto size-5 text-primary" />
+                ) : (
+                  <MinusIcon aria-hidden="true" className="mx-auto size-4 text-muted-foreground" />
+                )}
+              </td>
+            ))}
+          </tr>
+        </tbody>
+        <tbody>
+          <tr>
+            <th scope="rowgroup" colSpan={PRICING_PLANS.length + 1} className="pt-8 pb-3">
+              <span className="font-semibold text-lg">Add-ons</span>
+              <span className="ml-3 text-muted-foreground text-sm">Per app, per month</span>
+            </th>
+          </tr>
+          {ADD_ONS.map(({ label, icon: Icon }) => (
+            <tr key={label}>
+              <th scope="row" className="py-3">
+                <span className="flex items-center gap-2">
+                  <Icon aria-hidden="true" className="hidden size-4 text-primary sm:block" />
+                  {label}
                 </span>
-              )}
-            </>
-          }
-        />
-        <MachineColumn
-          className="sm:border-border/60 sm:border-l sm:pl-10 lg:pl-16"
-          title="Need a bigger machine?"
-          resources={BIGGER_RESOURCES}
-          note={undefined}
-          action={
-            <Button
-              variant="outline"
-              className="ml-auto h-9"
-              render={<a href={contactUrl('A bigger machine')} />}
-            >
-              Contact us
-            </Button>
-          }
-        />
-      </div>
-      <p className="text-pretty text-muted-foreground text-sm">{CUSTOM_DOMAIN_PRICING_NOTICE}</p>
+              </th>
+              {PRICING_PLANS.map(({ name }) => (
+                <td key={name} className="font-medium">
+                  ${ADD_ON_MONTHLY_USD}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </section>
   );
 }

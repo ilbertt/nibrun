@@ -207,7 +207,7 @@ test('the API refuses unsupported types, invalid totals and owner spoofing', asy
     (
       await sendJson({
         method: 'PUT',
-        url: `${URL}/custom-domain`,
+        url: `${URL}/unknown-feature`,
         body: { requestedAppsAmount: 10 },
         headers,
       })

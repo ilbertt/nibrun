@@ -1,0 +1,67 @@
+{
+	auto_https off
+	servers {
+		timeouts {
+			read_header 10s
+		}
+	}
+}
+
+:{$INTERNAL_PORT} {
+	# Check the TCP peer even on the published host port, which local Docker
+	# clients can reach without going through the EC2 security group.
+	@agent {
+		remote_ip {$VPC_IPV4_CIDR_BLOCK}
+		path /internal/*
+	}
+	handle @agent {
+		reverse_proxy unix/{$AGENT_SOCKET} {
+			lb_try_duration 30s
+			lb_try_interval 250ms
+		}
+	}
+	handle {
+		respond 404
+	}
+}
+
+# Log ingest from the fleet. Admitted from the nibrunner host's security group only,
+# exactly as the control channel above, and plain HTTP for the same reason.
+#
+# A listener of its own rather than another matcher on the internal port: the two
+# carry different traffic — one long poll per host against a continuous stream of
+# writes — and a mistake in a shared matcher would put one of them on whichever
+# port was meant to answer for the other.
+#
+# Only /insert. Reads go through the api, which is what decides whether a caller
+# may see the app it is asking about; nibrunner never reads logs back, so
+# exposing /select here would only widen what a compromised host can do.
+:{$LOG_INGEST_PORT} {
+	@insert path /insert/*
+	handle @insert {
+		# Held rather than refused while the store is away: a shipper that gets an
+		# error here drops the lines it was carrying, and they are the record of
+		# what the fleet was doing at the one moment worth reading back.
+		reverse_proxy victorialogs:9428 {
+			lb_try_duration 30s
+			lb_try_interval 250ms
+		}
+	}
+
+	handle {
+		respond 404
+	}
+}
+
+:{$METRICS_INGEST_PORT} {
+	@write {
+		method POST
+		path /api/v1/write
+	}
+	handle @write {
+		reverse_proxy prometheus:9090
+	}
+	handle {
+		respond 404
+	}
+}

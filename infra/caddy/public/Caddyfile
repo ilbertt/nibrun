@@ -1,0 +1,74 @@
+# Cloudflare terminates TLS and reaches this HTTP listener over Docker networking.
+{
+	auto_https off
+	servers {
+		timeouts {
+			read_header 10s
+		}
+	}
+}
+
+http://{$API_HOSTNAME} {
+	@internal path /internal /internal/*
+	handle @internal {
+		respond 404
+	}
+
+	# A deploy replaces the api container, and its address with it. Dialling by
+	# name re-resolves on every attempt, and lb_try_duration holds the request
+	# open across the gap where nothing is listening rather than answering 502 —
+	# measured surviving 8s of downtime and a changed container address.
+	handle {
+		reverse_proxy api:3000 {
+			header_up X-Forwarded-Proto https
+			lb_try_duration 30s
+			lb_try_interval 250ms
+		}
+	}
+}
+
+http://{$GRAFANA_HOSTNAME} {
+	reverse_proxy grafana:3000 {
+		header_up X-Forwarded-Proto https
+		lb_try_duration 30s
+		lb_try_interval 250ms
+	}
+}
+
+http://{$DOZZLE_HOSTNAME} {
+	# Log streaming is a websocket; reverse_proxy upgrades it as-is, and the
+	# retries below sit before the upgrade, where a dial that never connected is
+	# safe to repeat.
+	reverse_proxy dozzle:8080 {
+		header_up X-Forwarded-Proto https
+		lb_try_duration 30s
+		lb_try_interval 250ms
+	}
+}
+
+http://{$UMAMI_HOSTNAME} {
+	reverse_proxy umami:3000 {
+		header_up X-Forwarded-Proto https
+		lb_try_duration 30s
+		lb_try_interval 250ms
+	}
+}
+
+# Only the tunnel route that validates the Umami Access audience can reach this socket.
+:0 {
+	bind unix//run/umami-mcp/caddy.sock|0222
+	handle /mcp {
+		reverse_proxy umami:3000 {
+			rewrite /mcp
+			header_up Authorization "Bearer {env.UMAMI_MCP_API_KEY}"
+			header_up X-Forwarded-Proto https
+		}
+	}
+	handle {
+		respond 404
+	}
+}
+
+http:// {
+	respond 404
+}

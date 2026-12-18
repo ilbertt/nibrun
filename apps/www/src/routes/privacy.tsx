@@ -18,7 +18,7 @@ function PrivacyPage() {
   return (
     <ContentPage title={TITLE} description={DESCRIPTION}>
       <p>
-        Last updated: <time dateTime="2026-11-27">27 November 2026</time>.
+        Last updated: <time dateTime="2026-12-13">13 December 2026</time>.
       </p>
       <p>
         In this policy, “nibrun”, “we”, “us”, and “our” refer to the operator of the nibrun service.
@@ -32,10 +32,14 @@ function PrivacyPage() {
       <ul>
         <li>
           <strong>Account and sign-in information.</strong> When you sign in with GitHub or Google,
-          we receive account identifiers, your name, email address, and profile image. We store
-          authentication records, sessions, tokens, and connection information, which can include IP
-          addresses and browser details. For pre-provisioned demo accounts, we also store a password
-          hash. Anonymous sessions let us associate a temporary app with its creator before sign-in.
+          we receive account identifiers, your name, email address, and profile image. With AgentID,
+          we receive the agent’s identifier, inbox address, and display name if provided. The
+          sign-in response can also include an opaque identifier for the AgentMail organization or
+          pod that owns the agent. We do not request the human owner’s name or email address. We
+          store authentication records, sessions, tokens, and connection information, which can
+          include IP addresses and browser details. For pre-provisioned demo accounts, we also store
+          a password hash. Anonymous sessions let us associate a temporary app with its creator
+          before sign-in.
         </li>
         <li>
           <strong>Your apps.</strong> We process uploaded executables, app settings, environment
@@ -93,13 +97,13 @@ function PrivacyPage() {
       <h2>Service providers and connected services</h2>
       <p>
         nibrun uses Amazon Web Services for application hosting and storage, Cloudflare for website
-        delivery, HTTPS traffic, and domain services, and GitHub and Google for sign-in. Support
-        messages are processed through email. These providers process information needed for their
-        role in delivering the service.
+        delivery, HTTPS traffic, and domain services, and GitHub, Google, and AgentID (by AgentMail)
+        for sign-in. Support messages are processed through email. These providers process
+        information needed for their role in delivering the service.
       </p>
       <p>
         Application hosting and persistent storage are based in Frankfurt, Germany. Requests can
-        pass through Cloudflare’s global network. GitHub, Google, and any AI provider you connect
+        pass through Cloudflare’s global network. Sign-in providers and any AI provider you connect
         handle information under their own terms and privacy policies; their processing may take
         place in other countries.
       </p>

@@ -69,7 +69,7 @@ the layout under `src/commands/` is the command tree.
   require `--requested-apps-amount`. A strict options variant for each type requires
   its own fields and rejects fields belonging to other types. App-limit refusals
   point to this command.
-- `nib paid-request --type always-on --app <name-or-slug>` and `--type custom-bucket`
+- `nib paid-request --type always-on --app <name-or-slug>`, `--type custom-domain`, and `--type custom-bucket`
   record interest for the selected app without enabling the feature or charging.
   `--type extra-public-port` records the requested total extra TCP/UDP ports for the app.
   It prompts for the total in a terminal; scripts require `--requested-ports-amount`.

@@ -2,6 +2,18 @@
 
 All notable changes to `nib` are documented in this file.
 
+## [2026.12.1]
+
+### 🚀 Features
+
+- *(domains)* Enforce per-app quotas for custom domains (#1387)
+- *(api)* Accept app-scoped custom domain requests (#1386)
+- Link to the public status page (#1374)
+
+### 🐛 Bug Fixes
+
+- *(seo)* Index the public deploy page and exclude dashboard screens (#1385)
+
 ## [2026.12.0]
 
 ### 🚀 Features

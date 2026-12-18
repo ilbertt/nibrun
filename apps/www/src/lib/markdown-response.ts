@@ -22,6 +22,7 @@ export function markdownResponse(request: Request): Response | undefined {
         headers: {
           'content-type': 'text/markdown; charset=utf-8',
           link: `<${WWW_SITE.url}${pathname.slice(0, -'.md'.length)}>; rel="canonical"`,
+          'x-robots-tag': 'noindex',
         },
       });
 }

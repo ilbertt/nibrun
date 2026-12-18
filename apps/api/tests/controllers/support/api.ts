@@ -1,6 +1,7 @@
 import { mock } from 'bun:test';
 import { type MemoryDB, memoryAdapter } from 'better-auth/adapters/memory';
 import { getSchema } from 'better-auth/db';
+import { agentIdCredentials, agentIdDiscovery } from '#tests/support/agent-id.ts';
 import { TEST_API_ORIGIN } from '#tests/support/api-origin.ts';
 import { fetchTestClientMetadataResource } from '#tests/support/cimd.ts';
 import { TEST_SECRETS_KEY_BASE64 } from '#tests/support/secrets.ts';
@@ -18,6 +19,7 @@ Object.assign(process.env, {
   GITHUB_CLIENT_SECRET: 'test',
   GOOGLE_CLIENT_ID: 'test',
   GOOGLE_CLIENT_SECRET: 'test',
+  ...agentIdCredentials,
   S3_ENDPOINT: 'http://127.0.0.1:1',
   VICTORIALOGS_ENDPOINT: 'http://127.0.0.1:1',
   ARTIFACTS_BUCKET: 'test',
@@ -28,6 +30,25 @@ Object.assign(process.env, {
   S3_REGION: 'test',
   APP_HOST_DOMAIN: 'apps.test',
   TENANT_SECRETS_KEY: TEST_SECRETS_KEY_BASE64,
+});
+
+const { agentid } = await import('@agentmail/agentid-better-auth');
+using agentIdDiscoveryServer = Bun.serve({
+  hostname: '127.0.0.1',
+  port: 0,
+  fetch() {
+    return Response.json(agentIdDiscovery);
+  },
+});
+mock.module('@agentmail/agentid-better-auth', function controllerAgentIdProvider() {
+  return {
+    agentid(input: Parameters<typeof agentid>[0]) {
+      return {
+        ...agentid(input),
+        discoveryUrl: agentIdDiscoveryServer.url.href,
+      };
+    },
+  };
 });
 
 const cimdModule = await import('@better-auth/cimd');
@@ -58,9 +79,11 @@ mock.module('#lib/auth/better-auth.ts', function controllerAuthFactory() {
   };
 });
 
-const { createApp } = await import('#app.ts');
+export const apps = await import('#app.ts');
+const { auth } = await import('#services/plugins.ts');
+await auth.$context;
 
-const api = createApp();
+const api = apps.createPublicApp();
 
 // A bare path is not a URL, so every request here carries an origin. Nothing routes on it.
 export const ORIGIN = 'http://localhost';

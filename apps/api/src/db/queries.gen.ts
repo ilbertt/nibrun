@@ -200,6 +200,7 @@ export interface ISelectAppHostnamesByAppResult {
 
 /** Result of query `ClaimCustomAppHostname`. */
 export interface IClaimCustomAppHostnameResult {
+    has_capacity: boolean | null;
     created: boolean | null;
     hostname: import("@repo/protocol").Hostname | null;
     kind: import("@repo/protocol").AppHostnameKind | null;
@@ -304,6 +305,7 @@ export interface ISelectCreatedAppResult {
     state: IAppsColumns["state"];
     activation: IAppsColumns["activation"];
     idle_timeout_ms: IAppsColumns["idle_timeout_ms"];
+    quota_custom_domains_max_count: IAppsColumns["quota_custom_domains_max_count"];
     access_kind: IAppConfigsColumns["access_kind"];
     access_header: IAppConfigsColumns["access_header"];
     access_format: IAppConfigsColumns["access_format"];
@@ -367,6 +369,7 @@ export interface ISelectAppsByOwnerResult {
     state: IAppsColumns["state"];
     activation: IAppsColumns["activation"];
     idle_timeout_ms: IAppsColumns["idle_timeout_ms"];
+    quota_custom_domains_max_count: IAppsColumns["quota_custom_domains_max_count"];
     access_kind: IAppConfigsColumns["access_kind"];
     access_header: IAppConfigsColumns["access_header"];
     access_format: IAppConfigsColumns["access_format"];
@@ -430,6 +433,7 @@ export interface ISelectAppByIdResult {
     state: IAppsColumns["state"];
     activation: IAppsColumns["activation"];
     idle_timeout_ms: IAppsColumns["idle_timeout_ms"];
+    quota_custom_domains_max_count: IAppsColumns["quota_custom_domains_max_count"];
     access_kind: IAppConfigsColumns["access_kind"];
     access_header: IAppConfigsColumns["access_header"];
     access_format: IAppConfigsColumns["access_format"];
@@ -662,6 +666,7 @@ export interface ISelectAppAsChangedResult {
     state: IAppsColumns["state"];
     activation: IAppsColumns["activation"];
     idle_timeout_ms: IAppsColumns["idle_timeout_ms"];
+    quota_custom_domains_max_count: IAppsColumns["quota_custom_domains_max_count"];
     access_kind: IAppConfigsColumns["access_kind"];
     access_header: IAppConfigsColumns["access_header"];
     access_format: IAppConfigsColumns["access_format"];
@@ -1859,6 +1864,7 @@ export interface IAppsColumns {
     volume_storage_migration_started_at: Date | null;
     /** The host that owns this started attempt; recovery must not accept another host's cleanup. */
     volume_storage_migration_host_id: import("@repo/protocol").HostId | null;
+    quota_custom_domains_max_count: number;
 }
 
 /** Schema of `apps`. */
@@ -2320,6 +2326,7 @@ export interface ILiveAppsColumns {
     volume_storage_migration_message: string | null;
     /** Recorded before any host-side migration work. Once set, timeout recovery must wait for host cleanup confirmation. */
     volume_storage_migration_started_at: Date | null;
+    quota_custom_domains_max_count: number | null;
 }
 
 /** Schema of `live_apps`. */
@@ -2365,6 +2372,10 @@ export interface IPaidRequestsColumns {
     requested_memory_mib: number | null;
     requested_volume_gib: number | null;
     requested_ports_amount: number | null;
+    /** Admin-managed follow-up status. Resubmissions do not reset it. */
+    request_status: string;
+    /** When the current status was first set, even if the request was last updated later. */
+    request_status_changed_at: Date;
 }
 
 /** Schema of `paid_requests`. */
@@ -2698,7 +2709,8 @@ export const schema = {
             volume_storage_migration_state: { _columnName: "volume_storage_migration_state", _foreignKeys: {} },
             volume_storage_migration_message: { _columnName: "volume_storage_migration_message", _foreignKeys: {} },
             volume_storage_migration_started_at: { _columnName: "volume_storage_migration_started_at", _foreignKeys: {} },
-            volume_storage_migration_host_id: { _columnName: "volume_storage_migration_host_id", _foreignKeys: {} }
+            volume_storage_migration_host_id: { _columnName: "volume_storage_migration_host_id", _foreignKeys: {} },
+            quota_custom_domains_max_count: { _columnName: "quota_custom_domains_max_count", _foreignKeys: {} }
         },
         _indexes: {
             apps_deleted_idx: { _indexName: "apps_deleted_idx" },
@@ -2712,6 +2724,7 @@ export const schema = {
             apps_idle_timeout_ms_check: { _constraintName: "apps_idle_timeout_ms_check" },
             apps_owner_id_fkey: { _constraintName: "apps_owner_id_fkey" },
             apps_pkey: { _constraintName: "apps_pkey" },
+            apps_quota_custom_domains_max_count_check: { _constraintName: "apps_quota_custom_domains_max_count_check" },
             apps_slug_key: { _constraintName: "apps_slug_key" },
             apps_state_check: { _constraintName: "apps_state_check" },
             apps_volume_storage_migration_host_check: { _constraintName: "apps_volume_storage_migration_host_check" },
@@ -3115,7 +3128,8 @@ export const schema = {
             name: { _columnName: "name", _foreignKeys: {} },
             volume_storage_migration_state: { _columnName: "volume_storage_migration_state", _foreignKeys: {} },
             volume_storage_migration_message: { _columnName: "volume_storage_migration_message", _foreignKeys: {} },
-            volume_storage_migration_started_at: { _columnName: "volume_storage_migration_started_at", _foreignKeys: {} }
+            volume_storage_migration_started_at: { _columnName: "volume_storage_migration_started_at", _foreignKeys: {} },
+            quota_custom_domains_max_count: { _columnName: "quota_custom_domains_max_count", _foreignKeys: {} }
         },
         _indexes: {},
         _constraints: {}
@@ -3162,7 +3176,9 @@ export const schema = {
             requested_vcpu_count: { _columnName: "requested_vcpu_count", _foreignKeys: {} },
             requested_memory_mib: { _columnName: "requested_memory_mib", _foreignKeys: {} },
             requested_volume_gib: { _columnName: "requested_volume_gib", _foreignKeys: {} },
-            requested_ports_amount: { _columnName: "requested_ports_amount", _foreignKeys: {} }
+            requested_ports_amount: { _columnName: "requested_ports_amount", _foreignKeys: {} },
+            request_status: { _columnName: "request_status", _foreignKeys: {} },
+            request_status_changed_at: { _columnName: "request_status_changed_at", _foreignKeys: {} }
         },
         _indexes: {
             paid_requests_app_id_idx: { _indexName: "paid_requests_app_id_idx" },
@@ -3180,6 +3196,7 @@ export const schema = {
             paid_requests_requested_ports_amount_check: { _constraintName: "paid_requests_requested_ports_amount_check" },
             paid_requests_requested_vcpu_count_check: { _constraintName: "paid_requests_requested_vcpu_count_check" },
             paid_requests_requested_volume_gib_check: { _constraintName: "paid_requests_requested_volume_gib_check" },
+            paid_requests_status_check: { _constraintName: "paid_requests_status_check" },
             paid_requests_type_check: { _constraintName: "paid_requests_type_check" }
         }
     },
