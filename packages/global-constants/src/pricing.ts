@@ -1,12 +1,10 @@
-/**
- * Kept in step by hand with the `quota_apps_max_count` default in
- * `apps/api/src/db/migrations/0040_a_profile_carries_an_app_quota.sql`: a migration is frozen once
- * it has run, so the number an owner is actually held to is the database's, and this is only what
- * the price is quoted from.
- */
-export const FREE_APPS_COUNT = 3;
+export const PRICING_PLANS = [
+  { name: 'Free', monthlyUsd: 0, apps: 1, awake: 1, alwaysOn: 0, customDomains: false },
+  { name: 'Hobby', monthlyUsd: 5, apps: 'Unlimited', awake: 5, alwaysOn: 1, customDomains: true },
+  { name: 'Pro', monthlyUsd: 15, apps: 'Unlimited', awake: 15, alwaysOn: 5, customDomains: true },
+] as const;
 
-export const PRICE_PER_APP_USD = 1;
+export const ADD_ON_MONTHLY_USD = 1;
 
 export const CUSTOM_DOMAIN_PRICING_NOTICE =
   'Custom domains are a paid feature. Request access for your app before adding a domain.';
@@ -14,7 +12,6 @@ export const CUSTOM_DOMAIN_PRICING_NOTICE =
 /**
  * Kept in step by hand with the `app_lifetime_seconds` the `add_profile` trigger writes for a user
  * without an identity, in `apps/api/src/db/migrations/0053_a_stranger_gets_fifteen_minutes.sql`,
- * for the same reason as `FREE_APPS_COUNT`: the deadline an app is held to is the database's, and
- * this is only what the copy is quoted from.
+ * since the database enforces the deadline and this value is only for display.
  */
 export const ANONYMOUS_APP_LIFETIME_MINUTES = 15;
