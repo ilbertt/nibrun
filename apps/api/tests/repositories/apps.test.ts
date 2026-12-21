@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { withTypes } from '@ilbertt/bun-sqlgen';
-import { FREE_PLAN } from '@repo/global-constants';
+import { PRICING_PLANS } from '@repo/global-constants';
 import type { AppAccessPolicy } from '@repo/protocol';
 import {
   type AppId,
@@ -938,7 +938,10 @@ describe('an owner may have the apps they were given and no more', () => {
   const FRIEND_ID = Value.Parse(OwnerIdSchema, 'friend');
 
   /** What an owner nobody has said anything about gets, which is the free tier. */
-  const BY_DEFAULT = FREE_PLAN.apps;
+  const BY_DEFAULT = PRICING_PLANS.free.apps;
+  if (BY_DEFAULT === null) {
+    throw new Error('The free tier must have a finite app quota.');
+  }
   const GRANTED = 5;
 
   async function makeApp({ ownerId, slug }: { ownerId: OwnerId; slug: string }) {

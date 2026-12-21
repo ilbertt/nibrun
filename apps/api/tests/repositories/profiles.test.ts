@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { FREE_PLAN } from '@repo/global-constants';
+import { PRICING_PLANS } from '@repo/global-constants';
 import type { SQL } from 'bun';
 import { startTestDatabase, stopTestDatabase } from '#tests/support/database.ts';
 
@@ -118,7 +118,7 @@ describe('a person nibrun has signed up has a profile from the moment they exist
 
   test('the profile is there without anything having asked for one', async () => {
     expect(await profileFor(SIGNED_UP)).toMatchObject({
-      quota_apps_max_count: FREE_PLAN.apps,
+      quota_apps_max_count: PRICING_PLANS.free.apps,
       app_lifetime_seconds: null,
     });
   });
