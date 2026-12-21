@@ -44,9 +44,9 @@ export function Pricing() {
               <th scope="row">{label}</th>
               {PRICING_PLANS.map((plan) => (
                 <td key={plan.name}>
-                  {plan[key] === 'Unlimited' ? (
+                  {plan[key] === null ? (
                     <>
-                      <span className="max-[400px]:sr-only">{plan[key]}</span>
+                      <span className="max-[400px]:sr-only">Unlimited</span>
                       <span aria-hidden="true" className="text-2xl min-[400px]:hidden">
                         ∞
                       </span>

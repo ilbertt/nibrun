@@ -1,8 +1,37 @@
-export const PRICING_PLANS = [
-  { name: 'Free', monthlyUsd: 0, apps: 1, awake: 1, alwaysOn: 0, customDomains: false },
-  { name: 'Hobby', monthlyUsd: 5, apps: 'Unlimited', awake: 5, alwaysOn: 1, customDomains: true },
-  { name: 'Pro', monthlyUsd: 15, apps: 'Unlimited', awake: 15, alwaysOn: 5, customDomains: true },
+export const FREE_PLAN = {
+  id: 'free',
+  name: 'Free',
+  monthlyUsd: 0,
+  apps: 1,
+  awake: 1,
+  alwaysOn: 0,
+  customDomains: false,
+} as const;
+
+export const PAID_PLANS = [
+  {
+    id: 'hobby',
+    name: 'Hobby',
+    monthlyUsd: 5,
+    apps: null,
+    awake: 5,
+    alwaysOn: 1,
+    customDomains: true,
+  },
+  {
+    id: 'pro',
+    name: 'Pro',
+    monthlyUsd: 15,
+    apps: null,
+    awake: 15,
+    alwaysOn: 5,
+    customDomains: true,
+  },
 ] as const;
+
+export const PRICING_PLANS = [FREE_PLAN, ...PAID_PLANS] as const;
+export type PlanId = (typeof PRICING_PLANS)[number]['id'];
+export type PaidPlanId = (typeof PAID_PLANS)[number]['id'];
 
 export const ADD_ON_MONTHLY_USD = 1;
 
