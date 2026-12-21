@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { withTypes } from '@ilbertt/bun-sqlgen';
+import { FREE_PLAN } from '@repo/global-constants';
 import type { AppAccessPolicy } from '@repo/protocol';
 import {
   type AppId,
@@ -937,7 +938,7 @@ describe('an owner may have the apps they were given and no more', () => {
   const FRIEND_ID = Value.Parse(OwnerIdSchema, 'friend');
 
   /** What an owner nobody has said anything about gets, which is the free tier. */
-  const BY_DEFAULT = 3;
+  const BY_DEFAULT = FREE_PLAN.apps;
   const GRANTED = 5;
 
   async function makeApp({ ownerId, slug }: { ownerId: OwnerId; slug: string }) {
@@ -1013,7 +1014,8 @@ describe('an owner may have the apps they were given and no more', () => {
       [RACER_ID, `${RACER_ID}@example.com`],
     );
 
-    const attempts = [...Array(BY_DEFAULT * 2).keys()];
+    const CONCURRENT_CREATES = 6;
+    const attempts = [...Array(CONCURRENT_CREATES).keys()];
     const asked = await Promise.all(
       attempts.map((index) => makeApp({ ownerId: RACER_ID, slug: `racer-${index}` })),
     );
@@ -1241,9 +1243,9 @@ describe('every app a stranger held changes hands at once', () => {
   }
 
   test('the live ones and the deleted ones alike, and then the stranger can go', async () => {
-    const kept = await createFor('kept-swift');
     const gone = await createFor('gone-swift');
     await sql.unsafe(`UPDATE nibrun.apps SET state = 'deleted' WHERE id = $1`, [gone]);
+    const kept = await createFor('kept-swift');
     const theirs = await createApp('theirs-swift');
 
     const moved = await repo.reassign({ from: PASSERBY_ID, to: SOMEBODY_ID });

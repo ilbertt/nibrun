@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { FREE_PLAN } from '@repo/global-constants';
 import type { SQL } from 'bun';
 import { startTestDatabase, stopTestDatabase } from '#tests/support/database.ts';
 
@@ -14,9 +15,6 @@ const CLAIMANT = 'claimant';
 const ONE_APP = 1;
 const FIFTEEN_MINUTES_SECONDS = 900;
 const MS_PER_SECOND = 1000;
-
-// The defaults a person with an identity gets — the column default, and no lifetime at all.
-const DEFAULT_APPS = 3;
 
 type ProfileRow = {
   owner_id: string;
@@ -120,7 +118,7 @@ describe('a person nibrun has signed up has a profile from the moment they exist
 
   test('the profile is there without anything having asked for one', async () => {
     expect(await profileFor(SIGNED_UP)).toMatchObject({
-      quota_apps_max_count: DEFAULT_APPS,
+      quota_apps_max_count: FREE_PLAN.apps,
       app_lifetime_seconds: null,
     });
   });
