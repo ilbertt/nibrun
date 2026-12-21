@@ -30,10 +30,10 @@ export {
   ADD_ON_MONTHLY_USD,
   ANONYMOUS_APP_LIFETIME_MINUTES,
   CUSTOM_DOMAIN_PRICING_NOTICE,
-  getPricingPlan,
   type PaidPlanId,
   type PlanId,
   PRICING_PLANS,
+  PRICING_PLANS_LIST,
   type PricingPlan,
 } from '#pricing.ts';
 export {
