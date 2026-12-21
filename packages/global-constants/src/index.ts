@@ -30,11 +30,11 @@ export {
   ADD_ON_MONTHLY_USD,
   ANONYMOUS_APP_LIFETIME_MINUTES,
   CUSTOM_DOMAIN_PRICING_NOTICE,
-  FREE_PLAN,
-  PAID_PLANS,
+  getPricingPlan,
   type PaidPlanId,
   type PlanId,
   PRICING_PLANS,
+  type PricingPlan,
 } from '#pricing.ts';
 export {
   BASE_DOMAIN,

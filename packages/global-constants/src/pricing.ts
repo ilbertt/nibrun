@@ -1,14 +1,26 @@
-export const FREE_PLAN = {
-  id: 'free',
-  name: 'Free',
-  monthlyUsd: 0,
-  apps: 1,
-  awake: 1,
-  alwaysOn: 0,
-  customDomains: false,
-} as const;
+export type PlanId = 'free' | 'hobby' | 'pro';
+export type PaidPlanId = Exclude<PlanId, 'free'>;
 
-export const PAID_PLANS = [
+export type PricingPlan = {
+  id: PlanId;
+  name: string;
+  monthlyUsd: number;
+  apps: number | null;
+  awake: number;
+  alwaysOn: number;
+  customDomains: boolean;
+};
+
+export const PRICING_PLANS: readonly PricingPlan[] = [
+  {
+    id: 'free',
+    name: 'Free',
+    monthlyUsd: 0,
+    apps: 1,
+    awake: 1,
+    alwaysOn: 0,
+    customDomains: false,
+  },
   {
     id: 'hobby',
     name: 'Hobby',
@@ -27,11 +39,15 @@ export const PAID_PLANS = [
     alwaysOn: 5,
     customDomains: true,
   },
-] as const;
+];
 
-export const PRICING_PLANS = [FREE_PLAN, ...PAID_PLANS] as const;
-export type PlanId = (typeof PRICING_PLANS)[number]['id'];
-export type PaidPlanId = (typeof PAID_PLANS)[number]['id'];
+export function getPricingPlan(id: PlanId): PricingPlan {
+  const plan = PRICING_PLANS.find((entry) => entry.id === id);
+  if (!plan) {
+    throw new Error(`Missing pricing plan: ${id}`);
+  }
+  return plan;
+}
 
 export const ADD_ON_MONTHLY_USD = 1;
 
