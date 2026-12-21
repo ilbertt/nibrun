@@ -1356,6 +1356,20 @@ export interface IUpsertPaidRequestResult {
     requested_ports_amount: IPaidRequestsColumns["requested_ports_amount"];
 }
 
+/** Result of query `SelectPlanProfile`. */
+export interface ISelectPlanProfileResult {
+    quota_apps_max_count: IProfilesColumns["quota_apps_max_count"];
+    feature_custom_buckets_allowed: IProfilesColumns["feature_custom_buckets_allowed"];
+}
+
+/** Result of query `SelectAppGrants`. */
+export interface ISelectAppGrantsResult {
+    id: IAppsColumns["id"];
+    activation: IAppsColumns["activation"];
+    quota_custom_domains_max_count: IAppsColumns["quota_custom_domains_max_count"];
+    memory_mib: number;
+}
+
 /** Result of query `InsertSqliteConnection`. */
 export interface IInsertSqliteConnectionResult {
     id: ISqliteConnectionsColumns["id"];
@@ -1623,6 +1637,8 @@ export interface Queries {
     SelectSpentImports: ISelectSpentImportsResult;
     ForgetImportObject: IForgetImportObjectResult;
     UpsertPaidRequest: IUpsertPaidRequestResult;
+    SelectPlanProfile: ISelectPlanProfileResult;
+    SelectAppGrants: ISelectAppGrantsResult;
     InsertSqliteConnection: IInsertSqliteConnectionResult;
     SelectSqliteConnectionsByApp: ISelectSqliteConnectionsByAppResult;
     SelectSqliteConnectionById: ISelectSqliteConnectionByIdResult;
