@@ -63,6 +63,17 @@ test('the Owlee deploy link asks the owner for an app key without carrying a sec
   expect(suggested.environment).toContainEqual({ name: 'OWLEE_APP_KEY', value: '' });
 });
 
+test('the PurJam deploy link keeps SQLite on the volume and uses the app’s HTTPS origin', () => {
+  const search = defaultStringifySearch(DEPLOY_PRESETS.purjam.deployLink);
+  const suggested = deploySuggestion(deployLink(defaultParseSearch(search)));
+
+  expect(suggested.environment).toContainEqual({ name: 'DATA', value: '${NIBRUN_DATA_DIR}' });
+  expect(suggested.environment).toContainEqual({
+    name: 'PUBLIC_URL',
+    value: 'https://${NIBRUN_HOSTNAME}',
+  });
+});
+
 test('the Excalidraw preset keeps its nginx setup as one shell argument', () => {
   const parsed = deployLink(
     defaultParseSearch(defaultStringifySearch(DEPLOY_PRESETS.excalidraw.deployLink)),
