@@ -1,4 +1,4 @@
-import { FREE_PLAN, PAID_PLANS } from '@repo/global-constants';
+import { type PlanId, PRICING_PLANS } from '@repo/global-constants';
 import type { OwnerId } from '#lib/api/identifiers.ts';
 import type { PlanGrantsRepositoryContract } from '#repositories/plan-grants.repository.ts';
 import type {
@@ -6,7 +6,7 @@ import type {
   SubscriptionsRepositoryContract,
 } from '#repositories/subscriptions.repository.ts';
 
-function currentPlan(subscription: SubscriptionRow | null) {
+function currentPlanId(subscription: SubscriptionRow | null): PlanId {
   const now = Date.now();
   if (
     !subscription ||
@@ -14,9 +14,9 @@ function currentPlan(subscription: SubscriptionRow | null) {
     subscription.current_period_end.getTime() <= now ||
     (subscription.ends_at && subscription.ends_at.getTime() <= now)
   ) {
-    return FREE_PLAN;
+    return 'free';
   }
-  return PAID_PLANS.find((plan) => plan.id === subscription.plan_id) ?? FREE_PLAN;
+  return subscription.plan_id;
 }
 
 export class AccountPlanService {
@@ -37,9 +37,10 @@ export class AccountPlanService {
       throw new Error('Missing account profile.');
     }
 
-    const plan = currentPlan(subscription);
+    const planId = currentPlanId(subscription);
+    const plan = PRICING_PLANS[planId];
     return {
-      planId: plan.id,
+      planId,
       appLimit: plan.apps === null ? null : profile.quota_apps_max_count,
       awakeLimit: plan.awake,
       includedAlwaysOn: plan.alwaysOn,
