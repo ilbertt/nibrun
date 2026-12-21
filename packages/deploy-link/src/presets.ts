@@ -28,6 +28,7 @@ import pdfSignerPage from '../content/pdf-signer.md?raw';
 import picosharePage from '../content/picoshare.md?raw';
 import pocketbasePage from '../content/pocketbase.md?raw';
 import pocketonePage from '../content/pocketone.md?raw';
+import purjamPage from '../content/purjam.md?raw';
 import remark42Page from '../content/remark42.md?raw';
 import sharkordPage from '../content/sharkord.md?raw';
 import shioriPage from '../content/shiori.md?raw';
@@ -821,6 +822,27 @@ export const DEPLOY_PRESETS = {
         'TRUSTED_PROXY_CIDRS=127.0.0.1',
         'CALNODE_ENCRYPTION_KEY',
         'CALNODE_RECOVERY_SECRET',
+      ],
+      minimal: true,
+    },
+  },
+  purjam: {
+    isRecommended: false,
+    projectUrl: 'https://github.com/boracomet/purjam',
+    version: 'v0.2.0',
+    markdownContent: purjamPage,
+    title: 'PurJam',
+    subtitle: 'A real-time whiteboard with sticky notes, tasks, and a focus timer.',
+    category: DeployCategory.Productivity,
+    deployLink: {
+      name: 'purjam',
+      binary:
+        'https://github.com/boracomet/purjam/releases/download/v0.2.0/purjam-0.2.0-linux-amd64.tar.gz',
+      sha256: '7c63f5983fea066a9f8be7de7debf7931d38615b0f10d320aa68d345dffabc71',
+      port: 3000,
+      env: [
+        `DATA=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}`,
+        `PUBLIC_URL=https://${interpolableRuntimeValue(RUNTIME_VALUES.HOSTNAME.name)}`,
       ],
       minimal: true,
     },
