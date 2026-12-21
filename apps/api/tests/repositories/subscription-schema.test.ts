@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
-import { FREE_PLAN, PAID_PLANS } from '@repo/global-constants';
+import { PRICING_PLANS } from '@repo/global-constants';
 import type { SQL } from 'bun';
 import { startTestDatabase, stopTestDatabase } from '#tests/support/database.ts';
 
@@ -25,12 +25,15 @@ function insert({ plan, units, status }: { plan: string; units: number; status: 
 }
 
 test('only paid plans with a known status and at least one unit can be stored', async () => {
-  const valid = { plan: PAID_PLANS[0].id, units: 1, status: 'active' };
-  for (const invalid of [{ plan: FREE_PLAN.id }, { units: 0 }, { status: 'unknown' }]) {
+  const valid = { plan: 'hobby', units: 1, status: 'active' };
+  for (const invalid of [{ plan: 'free' }, { units: 0 }, { status: 'unknown' }]) {
     await expect(insert({ ...valid, ...invalid })).rejects.toMatchObject({ errno: '23514' });
   }
-  for (const plan of PAID_PLANS) {
-    await insert({ ...valid, plan: plan.id });
+  for (const [plan, { monthlyUsd }] of Object.entries(PRICING_PLANS)) {
+    if (monthlyUsd === 0) {
+      continue;
+    }
+    await insert({ ...valid, plan });
     await expect(insert(valid)).rejects.toMatchObject({ errno: '23505' });
     await sql`DELETE FROM nibrun.subscriptions WHERE owner_id = 'owner'`;
   }
