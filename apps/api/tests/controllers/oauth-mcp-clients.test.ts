@@ -15,8 +15,10 @@ const VERIFIER_LENGTH = 64;
 const VERIFIER = 'v'.repeat(VERIFIER_LENGTH);
 const CLIENT_ASSERTION_TYPE = 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer';
 const MS_PER_SECOND = 1_000;
+const REFRESH_IDLE_DAYS = 8;
+const MS_PER_DAY = 86_400_000;
 
-type TestClient = { clientId: string; privateKey: CryptoKey | undefined };
+type TestClient = { clientId: string; privateKey: CryptoKey | undefined; scope: string };
 type ClientMode = 'DCR' | 'CIMD public' | 'CIMD signed';
 type TokenResponse = Awaited<ReturnType<typeof auth.api.oauth2Token>>;
 type ClientRegistrationResponse = Awaited<ReturnType<typeof auth.api.registerOAuthClient>>;
@@ -58,9 +60,9 @@ test('a reviewer can sign in before connecting MCP and proceed directly to conse
     .getSetCookie()
     .map((value) => value.split(';')[0])
     .join('; ');
-  const client = await createClient('DCR');
+  const client = await createClient({ mode: 'DCR' });
   const authorization = await send({
-    url: `${AUTH_URL}/oauth2/authorize?${authorizationQuery(client.clientId)}`,
+    url: `${AUTH_URL}/oauth2/authorize?${authorizationQuery(client)}`,
     headers: { cookie },
   });
   expect(new URL(authorization.headers.get('location')!, OAUTH_ISSUER).pathname).toBe('/consent');
@@ -69,9 +71,9 @@ test('a reviewer can sign in before connecting MCP and proceed directly to conse
 test('a password account completes MCP login, consent, and PKCE token exchange', async () => {
   const { ownerId, email, password } = await passwordAccount();
   const credentials = { email, password };
-  const client = await createClient('DCR');
+  const client = await createClient({ mode: 'DCR' });
   const authorization = await send({
-    url: `${AUTH_URL}/oauth2/authorize?${authorizationQuery(client.clientId)}`,
+    url: `${AUTH_URL}/oauth2/authorize?${authorizationQuery(client)}`,
   });
   const loginPage = new URL(authorization.headers.get('location')!, OAUTH_ISSUER);
   expect(loginPage.pathname).toBe('/login');
@@ -120,40 +122,53 @@ test('a password account completes MCP login, consent, and PKCE token exchange',
   expect(payload.scope).toContain(MCP_SCOPE);
 });
 
-test.each(['DCR', 'CIMD public', 'CIMD signed'] as const)(
-  '%s clients can authorize with PKCE, exchange a code, and refresh',
-  async (mode) => {
-    const client = await createClient(mode);
-    const code = await authorizationCode(client);
-    const tokensResponse = await tokenRequest({
-      grant_type: 'authorization_code',
-      code,
-      redirect_uri: CALLBACK,
-      code_verifier: VERIFIER,
-      resource: MCP_RESOURCE.href,
-      ...(await clientAuthentication(client)),
-    });
-    expect(tokensResponse.status, await tokensResponse.clone().text()).toBe(StatusMap.OK);
-    const tokens = (await tokensResponse.json()) as TokenResponse;
+const CLIENT_MODES = ['DCR', 'CIMD public', 'CIMD signed'] as const;
+const REFRESH_CASES = CLIENT_MODES.flatMap(function scopesForClient(mode) {
+  return [[{ mode, scope: SCOPES }], [{ mode, scope: MCP_SCOPE }]] as const;
+});
+
+test.each(REFRESH_CASES)(
+  '%o can authorize and silently refresh after days of inactivity',
+  async ({ mode, scope }) => {
+    const client = await createClient({ mode, scope });
+    const tokens = await issueTokens(client);
     await verifyIssuedToken({ token: tokens.access_token, client });
-    expect(tokens.refresh_token).toBeString();
-    const refresh = await tokenRequest({
-      grant_type: 'refresh_token',
-      refresh_token: tokens.refresh_token!,
-      resource: MCP_RESOURCE.href,
-      ...(await clientAuthentication(client)),
-    });
-    expect(refresh.status, await refresh.clone().text()).toBe(StatusMap.OK);
-    const refreshed = (await refresh.json()) as TokenResponse;
-    await verifyIssuedToken({ token: refreshed.access_token, client });
-    expect(refreshed.refresh_token).not.toBe(tokens.refresh_token);
+    expect(tokens.scope).toBe(scope);
+    if (!tokens.refresh_token) {
+      throw new Error('The initial authorization did not issue a refresh token.');
+    }
+
+    try {
+      setSystemTime(Date.now() + REFRESH_IDLE_DAYS * MS_PER_DAY);
+      const refresh = await tokenRequest({
+        grant_type: 'refresh_token',
+        refresh_token: tokens.refresh_token,
+        scope: MCP_SCOPE,
+        ...(await clientAuthentication(client)),
+      });
+      expect(refresh.status, await refresh.clone().text()).toBe(StatusMap.OK);
+      const refreshed = (await refresh.json()) as TokenResponse;
+      await verifyIssuedToken({ token: refreshed.access_token, client });
+      expect(refreshed.scope).toBe(MCP_SCOPE);
+      expect(refreshed.refresh_token).toBeString();
+      expect(refreshed.refresh_token).not.toBe(tokens.refresh_token);
+    } finally {
+      setSystemTime();
+    }
   },
 );
+
+test('MCP-only grants do not issue refresh tokens to clients that only register for code exchange', async () => {
+  const client = await createClient({ mode: 'DCR', scope: MCP_SCOPE, refresh: false });
+  const tokens = await issueTokens(client);
+  await verifyIssuedToken({ token: tokens.access_token, client });
+  expect(tokens.refresh_token).toBeUndefined();
+});
 
 test.each(['DCR', 'CIMD public', 'CIMD signed'] as const)(
   '%s consent pages resolve public client details from a signed request',
   async (mode) => {
-    const client = await createClient(mode);
+    const client = await createClient({ mode });
     const { consentPage } = await consentRequest(client);
     const response = await publicClientRequest(consentPage);
     expect(response.status, await response.clone().text()).toBe(StatusMap.OK);
@@ -167,7 +182,7 @@ test.each(['DCR', 'CIMD public', 'CIMD signed'] as const)(
 );
 
 test('client details and consent reject a tampered authorization query', async () => {
-  const client = await createClient('DCR');
+  const client = await createClient({ mode: 'DCR' });
   const { consentPage, cookie } = await consentRequest(client);
   consentPage.searchParams.set('scope', 'offline_access');
   const metadata = await publicClientRequest(consentPage);
@@ -184,7 +199,7 @@ test('client details and consent reject a tampered authorization query', async (
 });
 
 test('client details reject an expired signed request', async () => {
-  const { consentPage } = await consentRequest(await createClient('DCR'));
+  const { consentPage } = await consentRequest(await createClient({ mode: 'DCR' }));
   const expiresAt = Number(consentPage.searchParams.get('exp'));
   try {
     setSystemTime((expiresAt + 1) * MS_PER_SECOND);
@@ -197,7 +212,7 @@ test('client details reject an expired signed request', async () => {
 });
 
 test('denying consent returns the client error redirect without granting access', async () => {
-  const client = await createClient('DCR');
+  const client = await createClient({ mode: 'DCR' });
   const { consentPage, cookie } = await consentRequest(client);
   const response = await sendJson({
     method: 'POST',
@@ -214,14 +229,14 @@ test('denying consent returns the client error redirect without granting access'
   expect(destination.searchParams.get('state')).toBe('test-state');
   expect(destination.searchParams.has('code')).toBe(false);
   const retry = await send({
-    url: `${AUTH_URL}/oauth2/authorize?${authorizationQuery(client.clientId)}`,
+    url: `${AUTH_URL}/oauth2/authorize?${authorizationQuery(client)}`,
     headers: { cookie },
   });
   expect(new URL(retry.headers.get('location')!, OAUTH_ISSUER).pathname).toBe('/consent');
 });
 
 test('consent requires a browser session even with a valid signed request', async () => {
-  const { consentPage } = await consentRequest(await createClient('DCR'));
+  const { consentPage } = await consentRequest(await createClient({ mode: 'DCR' }));
   const response = await sendJson({
     method: 'POST',
     url: `${AUTH_URL}/oauth2/consent`,
@@ -233,8 +248,8 @@ test('consent requires a browser session even with a valid signed request', asyn
 });
 
 test('authorization requires PKCE for public clients', async () => {
-  const client = await createClient('DCR');
-  const query = authorizationQuery(client.clientId);
+  const client = await createClient({ mode: 'DCR' });
+  const query = authorizationQuery(client);
   query.delete('code_challenge');
   query.delete('code_challenge_method');
   const response = await send({ url: `${AUTH_URL}/oauth2/authorize?${query}` });
@@ -243,7 +258,7 @@ test('authorization requires PKCE for public clients', async () => {
 });
 
 test('the code exchange rejects a different PKCE verifier', async () => {
-  const client = await createClient('DCR');
+  const client = await createClient({ mode: 'DCR' });
   const code = await authorizationCode(client);
   const response = await tokenRequest({
     grant_type: 'authorization_code',
@@ -258,7 +273,7 @@ test('the code exchange rejects a different PKCE verifier', async () => {
 });
 
 test('signed CIMD clients cannot downgrade their code exchange to public-client authentication', async () => {
-  const client = await createClient('CIMD signed');
+  const client = await createClient({ mode: 'CIMD signed' });
   const code = await authorizationCode(client);
   const response = await tokenRequest({
     grant_type: 'authorization_code',
@@ -273,8 +288,8 @@ test('signed CIMD clients cannot downgrade their code exchange to public-client 
 });
 
 test('CIMD clients cannot redirect to a URL absent from their metadata', async () => {
-  const client = await createClient('CIMD public');
-  const query = authorizationQuery(client.clientId);
+  const client = await createClient({ mode: 'CIMD public' });
+  const query = authorizationQuery(client);
   query.set('redirect_uri', 'https://untrusted.example/callback');
   const response = await send({ url: `${AUTH_URL}/oauth2/authorize?${query}` });
   expect(response.headers.get('location') ?? (await response.text())).toContain('invalid_redirect');
@@ -344,7 +359,16 @@ test('public discovery CORS does not apply to the MCP endpoint or other API rout
   expect(apiResponse.headers.get('access-control-allow-origin')).toBeNull();
 });
 
-async function createClient(mode: ClientMode): Promise<TestClient> {
+async function createClient({
+  mode,
+  scope = SCOPES,
+  refresh = true,
+}: {
+  mode: ClientMode;
+  scope?: string;
+  refresh?: boolean;
+}): Promise<TestClient> {
+  const grantTypes = refresh ? ['authorization_code', 'refresh_token'] : ['authorization_code'];
   if (mode === 'DCR') {
     const response = await sendJson({
       method: 'POST',
@@ -353,14 +377,14 @@ async function createClient(mode: ClientMode): Promise<TestClient> {
         client_name: 'nibrun test client',
         redirect_uris: [CALLBACK],
         token_endpoint_auth_method: 'none',
-        grant_types: ['authorization_code', 'refresh_token'],
+        grant_types: grantTypes,
         response_types: ['code'],
-        scope: SCOPES,
+        scope,
       },
     });
     expect(response.status, await response.clone().text()).toBe(StatusMap.Created);
     const client = (await response.json()) as ClientRegistrationResponse;
-    return { clientId: client.client_id, privateKey: undefined };
+    return { clientId: client.client_id, privateKey: undefined, scope };
   }
   const clientId = `https://mcp-client.example/${crypto.randomUUID()}/client.json`;
   const signed = mode === 'CIMD signed';
@@ -370,8 +394,8 @@ async function createClient(mode: ClientMode): Promise<TestClient> {
     client_id: clientId,
     client_name: 'nibrun test client',
     redirect_uris: [CALLBACK],
-    grant_types: ['authorization_code', 'refresh_token'],
-    scope: SCOPES,
+    grant_types: grantTypes,
+    scope,
     token_endpoint_auth_method: signed ? 'private_key_jwt' : 'none',
     token_endpoint_auth_methods_supported: ['none', 'private_key_jwt'],
     ...(signed ? { jwks_uri: jwksUri, token_endpoint_auth_signing_alg: 'RS256' } : {}),
@@ -383,16 +407,16 @@ async function createClient(mode: ClientMode): Promise<TestClient> {
       ],
     });
   }
-  return { clientId, privateKey: keys?.privateKey };
+  return { clientId, privateKey: keys?.privateKey, scope };
 }
 
-function authorizationQuery(clientId: string): URLSearchParams {
+function authorizationQuery(client: TestClient): URLSearchParams {
   const challenge = new Bun.CryptoHasher('sha256').update(VERIFIER).digest('base64url');
   return new URLSearchParams({
-    client_id: clientId,
+    client_id: client.clientId,
     redirect_uri: CALLBACK,
     response_type: 'code',
-    scope: SCOPES,
+    scope: client.scope,
     resource: MCP_RESOURCE.href,
     code_challenge: challenge,
     code_challenge_method: 'S256',
@@ -403,7 +427,7 @@ function authorizationQuery(clientId: string): URLSearchParams {
 async function consentRequest(client: TestClient) {
   const { cookie } = await registeredAccount();
   const response = await send({
-    url: `${AUTH_URL}/oauth2/authorize?${authorizationQuery(client.clientId)}`,
+    url: `${AUTH_URL}/oauth2/authorize?${authorizationQuery(client)}`,
     headers: { cookie },
   });
   const location = response.headers.get('location');
@@ -440,6 +464,19 @@ async function authorizationCode(client: TestClient): Promise<string> {
   expect(redirect.searchParams.get('state')).toBe('test-state');
   expect(redirect.searchParams.get('iss')).toBe(OAUTH_ISSUER);
   return redirect.searchParams.get('code')!;
+}
+
+async function issueTokens(client: TestClient): Promise<TokenResponse> {
+  const response = await tokenRequest({
+    grant_type: 'authorization_code',
+    code: await authorizationCode(client),
+    redirect_uri: CALLBACK,
+    code_verifier: VERIFIER,
+    resource: MCP_RESOURCE.href,
+    ...(await clientAuthentication(client)),
+  });
+  expect(response.status, await response.clone().text()).toBe(StatusMap.OK);
+  return response.json() as Promise<TokenResponse>;
 }
 
 async function clientAuthentication({

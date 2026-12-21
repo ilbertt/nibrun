@@ -178,6 +178,12 @@ and anonymous account linking. Memory-adapter auth tests do not establish schema
 Keep Better Auth's tables, columns, constraints, and indexes aligned with its generated schema.
 The nibrun-owned `add_profile` trigger on `auth.user` is intentionally outside that schema.
 
+The root `@better-auth/oauth-provider` patch adds `offlineAccessScope`. MCP clients may omit
+`offline_access`; nibrun treats consent to `mcp` as permitting refresh for clients registered
+for the refresh grant. Keep `offline_access` advertised only by the authorization server,
+not the MCP resource. Recheck the patch when upgrading Better Auth and remove it when upstream
+supports this policy.
+
 **Migrations carry schema and nothing else — never `INSERT`, `UPDATE` or
 `DELETE` on app tables.** Rows to repair are found by the state they are in and
 fixed by code that runs continuously, so the repair is retried, tested and

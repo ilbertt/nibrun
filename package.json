@@ -56,7 +56,8 @@
   "patchedDependencies": {
     "@libredb/studio@0.18.0": "packages/sqlite-explorer/patches/@libredb%2Fstudio@0.18.0.patch",
     "@tanstack/redact@0.2.0": "patches/@tanstack%2Fredact@0.2.0.patch",
-    "monaco-editor@0.57.0": "packages/sqlite-explorer/patches/monaco-editor@0.57.0.patch"
+    "monaco-editor@0.57.0": "packages/sqlite-explorer/patches/monaco-editor@0.57.0.patch",
+    "@better-auth/oauth-provider@1.7.30": "patches/@better-auth%2Foauth-provider@1.7.30.patch"
   },
   "overrides": {
     "dompurify": "3.5.0",

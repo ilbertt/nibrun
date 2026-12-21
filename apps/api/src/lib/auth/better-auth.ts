@@ -95,6 +95,7 @@ export function createAuth({
         consentPage: '/consent',
         resource: MCP_RESOURCE.href,
         scopes: [MCP_SCOPE, 'offline_access'],
+        offlineAccessScope: MCP_SCOPE,
         grantTypes: ['authorization_code', 'refresh_token'],
         allowDynamicClientRegistration: true,
         allowUnauthenticatedClientRegistration: true,

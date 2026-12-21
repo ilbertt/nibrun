@@ -1,0 +1,111 @@
+diff --git a/dist/authorize-Bke2Pai_.mjs b/dist/authorize-Bke2Pai_.mjs
+index 8bfe09d76a0176b2fe0b2d48b016c769f69858bd..7ea7aa7b06e263cd07cee0f1bb8b1eff5717de6e 100644
+--- a/dist/authorize-Bke2Pai_.mjs
++++ b/dist/authorize-Bke2Pai_.mjs
+@@ -1,5 +1,6 @@
+ import { $ as getSupportedAuthMethods, A as parseClientMetadata, B as toAudienceClaim, C as isRedirectUriTransportAllowed, E as mergeDiscoveryMetadata, F as resolveSessionAuthTime, G as applyOAuthProviderMetadataExtensions, H as validateClientCredentials, I as resolveSubjectIdentifier, J as collectExtensionIdTokenClaims, K as assertAdvertisedAuthMethodsSupported, L as searchParamsToQuery, M as removeMaxAgeFromQuery, N as removePromptFromQuery, O as normalizeTimestampValue, P as resolveRefreshTokenSession, Q as getExtensionGrantHandler, R as storeClientSecret, S as isPKCERequired, T as isSessionFreshForSignedQuery, U as validateClientScopes, V as toResourceList, W as verifyOAuthQueryParams, Y as collectExtensionUserInfoClaims, Z as getClientDiscoveries, a as challengeHeaders, b as isInsecureRedirectUriAllowed, c as destructureCredentials, d as findConsent, et as getSupportedGrantTypes, f as getAuthEndpointUrl, g as getJwtPlugin, h as getJwksSource, i as assertNotTrustedClient, it as validateOAuthProviderExtensions, j as parsePrompt, k as parseBearerToken, l as extractClientCredentials, m as getConsentReferenceId, nt as isExtensionTokenEndpointAuthMethod, o as clientAllowsGrant, p as getClient, q as collectExtensionAccessTokenClaims, r as BASIC_CHALLENGE, rt as validateAdvertisedAuthMethodsShape, s as decryptStoredClientSecret, t as buildDpopChallengeValue, tt as hasUserInfoClaimExtension, u as findActiveSessionId, w as isSessionBoundRefreshToken, x as isInvalidJwtError, y as getStoredToken, z as storeToken } from "./resource-challenge-Dk_QUbbx.mjs";
+ import { a as postLoginClearedParam, i as getSignedQueryIssuedAt, o as setSignedOAuthQueryParameterNames, r as canonicalizeOAuthQueryParams, s as signedQueryIssuedAtParam, t as PACKAGE_VERSION } from "./version-DKH3M3_a.mjs";
++import { hasOfflineAccess } from "./resource-challenge-Dk_QUbbx.mjs";
+ import { isBrowserFetchRequest } from "@better-auth/core/utils/fetch-metadata";
+ import { isLoopbackHost, isLoopbackIP, isPublicRoutableHost } from "@better-auth/core/utils/host";
+ import { INSECURE_REDIRECT_URI_MESSAGE, RedirectUriSyntaxSchema, SafeUrlSchema, isNativePrivateUseRedirectUri } from "@better-auth/core/utils/redirect-uri";
+@@ -2112,6 +2113,9 @@ function replayRefreshTokenRotationResponse(ctx, response) {
+ 		expires_in: Math.max(0, response.expires_at - now)
+ 	});
+ }
++function allowsOfflineRefresh(opts, client, scopes) {
++	return client.grantTypes?.includes("refresh_token") ? hasOfflineAccess(opts, scopes) : scopes?.includes("offline_access");
++}
+ async function createUserTokens(ctx, opts, params) {
+ 	const { client, scopes, user, grantType, referenceId, sessionId, nonce, refreshToken: existingRefreshToken, authTime, verificationValue } = params;
+ 	const iat = Math.floor(Date.now() / 1e3);
+@@ -2132,8 +2136,8 @@ async function createUserTokens(ctx, opts, params) {
+ 	const effectiveScopes = grantIssuance.effectiveScopes;
+ 	const exp = grantIssuance.accessTokenExpiresAtSeconds;
+ 	const refreshTokenExp = grantIssuance.refreshTokenExpiresAtSeconds;
+-	const isRefreshToken = user && clientAllowsGrant(client, "refresh_token") && (existingRefreshToken?.scopes?.includes("offline_access") || scopes.includes("offline_access"));
+-	if (isRefreshToken && existingRefreshToken && !sessionId && isSessionBoundRefreshToken(existingRefreshToken, effectiveScopes)) throw new APIError("BAD_REQUEST", {
++	const isRefreshToken = user && clientAllowsGrant(client, "refresh_token") && (allowsOfflineRefresh(opts, client, existingRefreshToken?.scopes) || allowsOfflineRefresh(opts, client, scopes));
++	if (isRefreshToken && existingRefreshToken && !sessionId && isSessionBoundRefreshToken(opts, existingRefreshToken, effectiveScopes)) throw new APIError("BAD_REQUEST", {
+ 		error_description: "invalid refresh token",
+ 		error: "invalid_grant"
+ 	});
+@@ -2516,7 +2520,7 @@ async function handleRefreshTokenGrant(ctx, opts) {
+ 		});
+ 	}
+ 	validateClientScopes(client, requestedScopes ?? scopes);
+-	const session = await resolveRefreshTokenSession(ctx, refreshToken);
++	const session = await resolveRefreshTokenSession(ctx, opts, refreshToken);
+ 	if (session.ended) throw new APIError("BAD_REQUEST", {
+ 		error_description: "invalid refresh token",
+ 		error: "invalid_grant"
+@@ -2754,7 +2758,7 @@ async function validateRefreshToken(ctx, opts, token, clientId) {
+ 	if (!refreshToken.clientId || refreshToken.clientId !== clientId) return { active: false };
+ 	if (!refreshToken.expiresAt || refreshToken.expiresAt < /* @__PURE__ */ new Date()) return { active: false };
+ 	if (refreshToken.revoked) return { active: false };
+-	const { sessionId, ended } = await resolveRefreshTokenSession(ctx, refreshToken);
++	const { sessionId, ended } = await resolveRefreshTokenSession(ctx, opts, refreshToken);
+ 	if (ended) return { active: false };
+ 	let user = void 0;
+ 	if (refreshToken.userId) user = await ctx.context.internalAdapter.findUserById(refreshToken?.userId) ?? void 0;
+@@ -2979,7 +2983,7 @@ async function prepareBackchannelLogoutPlan(ctx, opts, input) {
+ 			}]
+ 		});
+ 		const accessToRevokeIds = accessTokens.filter((t) => !t.revoked).map((t) => t.id);
+-		const refreshToRevokeIds = refreshTokens.filter((t) => !t.revoked && !t.scopes?.includes("offline_access")).map((t) => t.id);
++		const refreshToRevokeIds = refreshTokens.filter((t) => !t.revoked && !hasOfflineAccess(opts, t.scopes)).map((t) => t.id);
+ 		const eligibleClients = opts.disableJwtPlugin ? [] : clients.filter((c) => Boolean(c.backchannelLogoutUri) && !c.disabled);
+ 		return {
+ 			accessTokenIds: accessToRevokeIds,
+diff --git a/dist/oauth-DVZXNLyX.d.mts b/dist/oauth-DVZXNLyX.d.mts
+index b4b734e7d602a2953216b9fef42b6b52a97feffa..b1ff4e214b4c9fabecafe9d088104d82df501417 100644
+--- a/dist/oauth-DVZXNLyX.d.mts
++++ b/dist/oauth-DVZXNLyX.d.mts
+@@ -1370,6 +1370,8 @@ interface OAuthOptions<Scopes extends readonly Scope[] = InternallySupportedScop
+    * @default 2592000 (30 days)
+    */
+   refreshTokenExpiresIn?: number;
++  /** An additional scope whose grants are eligible for offline refresh. */
++  offlineAccessScope?: Scopes[number];
+   /**
+    * Seconds that a rotated refresh token can be reused to receive the same
+    * token response for the same effective scopes, requested resources, and
+diff --git a/dist/resource-challenge-Dk_QUbbx.mjs b/dist/resource-challenge-Dk_QUbbx.mjs
+index 13967a3d6c8693c787b90a74f634e42303257307..c37db2299c134926769f92b9ac30e9f857313c31 100644
+--- a/dist/resource-challenge-Dk_QUbbx.mjs
++++ b/dist/resource-challenge-Dk_QUbbx.mjs
+@@ -434,6 +434,9 @@ async function findActiveSessionId(ctx, sessionId) {
+ 	});
+ 	return session && session.expiresAt >= /* @__PURE__ */ new Date() ? sessionId : void 0;
+ }
++export function hasOfflineAccess(opts, scopes) {
++	return scopes?.includes("offline_access") || (opts.offlineAccessScope !== void 0 && scopes?.includes(opts.offlineAccessScope));
++}
+ /**
+ * Whether a grant with these scopes, derived from this refresh token, belongs
+ * to the session that issued the token.
+@@ -444,8 +447,8 @@ async function findActiveSessionId(ctx, sessionId) {
+ * foreign key when the session row was deleted. Device-code rows never had a
+ * session.
+ */
+-function isSessionBoundRefreshToken(refreshToken, scopes) {
+-	return !scopes?.includes("offline_access") && Boolean(refreshToken.sessionId || refreshToken.authorizationCodeId);
++function isSessionBoundRefreshToken(opts, refreshToken, scopes) {
++	return !hasOfflineAccess(opts, scopes) && Boolean(refreshToken.sessionId || refreshToken.authorizationCodeId);
+ }
+ /**
+ * Resolves the session of a refresh token at the moment it is used.
+@@ -455,11 +458,11 @@ function isSessionBoundRefreshToken(refreshToken, scopes) {
+ * covers a refresh that races the sign-out. An `offline_access` refresh token
+ * outlives its session and only loses `sid`.
+ */
+-async function resolveRefreshTokenSession(ctx, refreshToken) {
++async function resolveRefreshTokenSession(ctx, opts, refreshToken) {
+ 	const sessionId = await findActiveSessionId(ctx, refreshToken.sessionId);
+ 	return {
+ 		sessionId,
+-		ended: !sessionId && isSessionBoundRefreshToken(refreshToken, refreshToken.scopes)
++		ended: !sessionId && isSessionBoundRefreshToken(opts, refreshToken, refreshToken.scopes)
+ 	};
+ }
+ /**
