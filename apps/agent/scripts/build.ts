@@ -8,6 +8,7 @@ const AGENT_ENTRYPOINT = 'src/index.ts';
 
 // The nibrunner host is x86_64 Linux; builds also run on developer machines.
 const AGENT_COMPILE_TARGET = 'bun-linux-x64';
+const CAN_COMPILE_AOT = AGENT_COMPILE_TARGET === `bun-${process.platform}-${process.arch}`;
 
 const FAILURE_EXIT_CODE = 1;
 
@@ -18,8 +19,10 @@ console.log('🔨 Compiling binary...');
 const buildResult = await Bun.build({
   entrypoints: [AGENT_ENTRYPOINT],
   compile: {
+    aot: CAN_COMPILE_AOT,
     outfile: AGENT_BINARY_FILE,
     target: AGENT_COMPILE_TARGET,
+    trim: true,
   },
   minify: { whitespace: true, syntax: true },
   target: 'bun',
