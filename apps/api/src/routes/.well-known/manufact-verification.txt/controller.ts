@@ -4,8 +4,9 @@ const MANUFACT_VERIFICATION = 'manufact-verification=ef46446f7674fef01ef9d21f524
 
 export const WellKnownManufactVerificationController = new Elysia().get(
   '/.well-known/manufact-verification.txt',
-  new Response(MANUFACT_VERIFICATION, {
-    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-  }),
+  () =>
+    new Response(MANUFACT_VERIFICATION, {
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+    }),
   { detail: { hide: true } },
 );
