@@ -1,4 +1,4 @@
-import { PRICING_PLANS } from '@repo/global-constants';
+import { type PlanId, PRICING_PLANS } from '@repo/global-constants';
 import { AppIdSchema } from '@repo/protocol';
 import { stringEnum } from '@repo/typebox-extensions';
 import { Type } from '@sinclair/typebox';
@@ -6,7 +6,7 @@ import { Type } from '@sinclair/typebox';
 const Count = Type.Integer({ minimum: 0 });
 
 export const AccountPlanSchema = Type.Object({
-  planId: stringEnum(PRICING_PLANS.map((plan) => plan.id)),
+  planId: stringEnum(Object.keys(PRICING_PLANS) as PlanId[]),
   appLimit: Type.Union([Count, Type.Null()], { description: 'Null means unlimited apps.' }),
   awakeLimit: Count,
   includedAlwaysOn: Count,
