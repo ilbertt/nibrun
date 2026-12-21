@@ -3,6 +3,7 @@ import type { DeployLink } from '#link.ts';
 import boopPage from '../content/boop.md?raw';
 import bugstagePage from '../content/bugstage.md?raw';
 import calnodePage from '../content/calnode.md?raw';
+import catboatCafePage from '../content/catboat-cafe.md?raw';
 import contextUsePage from '../content/context-use.md?raw';
 import drizzleGatewayPage from '../content/drizzle-gateway.md?raw';
 import excalidrawPage from '../content/excalidraw.md?raw';
@@ -70,6 +71,8 @@ const EXCALIDRAW_IMAGE_DIGEST = '4542f30bea392b833822d0e7db4fa2220e6706ca962c082
 const EXCALIDRAW_PORT = 8080;
 const OWLEE_IMAGE_DIGEST = 'ade19a33060c1ad214a0893defcdefe9ccf63ed347aa30e48160d9c3b673738b';
 const SHORT_DIGEST_LENGTH = 12;
+const CATBOAT_REPO = 'https://github.com/blueshed/catboat';
+const CATBOAT_REVISION = '0906e38ae38e1972990a0e37e09cab3a6e18a351';
 
 const EXCALIDRAW_NGINX_CONFIG = [
   'worker_processes 1;',
@@ -740,6 +743,32 @@ export const DEPLOY_PRESETS = {
         `IMAGE_FS_PATH=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}/pictures`,
         `AVATAR_FS_PATH=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}/avatars`,
         'SECRET',
+      ],
+      minimal: true,
+    },
+  },
+  'catboat-cafe': {
+    isRecommended: false,
+    projectUrl: CATBOAT_REPO,
+    version: CATBOAT_REVISION.slice(0, SHORT_DIGEST_LENGTH),
+    markdownContent: catboatCafePage,
+    category: DeployCategory.Productivity,
+    title: 'CatBoat Café',
+    subtitle: 'A realtime café demo for front-of-house staff, the kitchen, and customers.',
+    deployLink: {
+      name: 'catboat-cafe',
+      binary:
+        'https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-x64-baseline.zip',
+      sha256: '95e57eecbe15d4570b0353bad0e9eee33656c8a4e533aee867781adbe2da701d',
+      'initial-data': `${CATBOAT_REPO}/archive/${CATBOAT_REVISION}.tar.gz`,
+      arg: ['run', `/app/data/catboat-${CATBOAT_REVISION}/examples/cafe/main.ts`],
+      port: 3450,
+      env: [
+        'NODE_ENV=production',
+        'ROOT_TOKEN',
+        `CAFE=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}/cafe.sqlite`,
+        `FILES=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}/files`,
+        'PUBLIC_FILES=0',
       ],
       minimal: true,
     },
