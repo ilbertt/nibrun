@@ -32,6 +32,7 @@ import purjamPage from '../content/purjam.md?raw';
 import remark42Page from '../content/remark42.md?raw';
 import sharkordPage from '../content/sharkord.md?raw';
 import shioriPage from '../content/shiori.md?raw';
+import squarespherePage from '../content/squaresphere.md?raw';
 import traggoPage from '../content/traggo.md?raw';
 import uptimeKumaPage from '../content/uptime-kuma.md?raw';
 import webdavPage from '../content/webdav.md?raw';
@@ -744,6 +745,32 @@ export const DEPLOY_PRESETS = {
         `IMAGE_FS_PATH=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}/pictures`,
         `AVATAR_FS_PATH=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}/avatars`,
         'SECRET',
+      ],
+      minimal: true,
+    },
+  },
+  squaresphere: {
+    isRecommended: false,
+    projectUrl: 'https://github.com/lourencovales/squaresphere',
+    version: 'v2.0',
+    markdownContent: squarespherePage,
+    category: DeployCategory.Communication,
+    title: 'Squaresphere',
+    subtitle: 'Webmail for your existing IMAP and SMTP stack, with calendar and contacts.',
+    deployLink: {
+      name: 'squaresphere',
+      binary:
+        'https://git.assilvestrar.club/lourenco/squaresphere/releases/download/v2.0/squaresphere-linux-amd64',
+      sha256: 'add6e9f971921fb37eb963d2a9bb969c2b0b71ad6c8a7a91be2ccf896735c7a8',
+      port: 8080,
+      env: [
+        `SQUARESPHERE_SERVER_LISTEN_ADDR=0.0.0.0:${interpolableRuntimeValue(RUNTIME_VALUES.HTTP_PORT.name)}`,
+        `SQUARESPHERE_SERVER_BASE_URL=https://${interpolableRuntimeValue(RUNTIME_VALUES.HOSTNAME.name)}`,
+        'SQUARESPHERE_STORAGE_DRIVER=sqlite',
+        `SQUARESPHERE_SQLITE_PATH=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}/squaresphere.db`,
+        'SQUARESPHERE_SESSION_ENCRYPTION_KEY',
+        'SQUARESPHERE_IMAP_HOST',
+        'SQUARESPHERE_SMTP_HOST',
       ],
       minimal: true,
     },
