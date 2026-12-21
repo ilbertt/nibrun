@@ -2438,6 +2438,33 @@ export interface ISqliteConnectionsTable {
     constraints: keyof (typeof schema)["sqlite_connections"]["_constraints"];
 }
 
+/** Columns of `subscriptions`. */
+export interface ISubscriptionsColumns {
+    id: string;
+    owner_id: import("#lib/api/identifiers.ts").OwnerId;
+    polar_customer_id: string;
+    polar_subscription_id: string;
+    plan_id: import("@repo/global-constants").PaidPlanId;
+    status: string;
+    units: number;
+    current_period_end: Date;
+    cancel_at_period_end: boolean;
+    ends_at: Date | null;
+    /** Time the snapshot was observed at source, not its delivery time. */
+    observed_at: Date;
+    /** Derived from the uuidv7 id; the moment the row was created. */
+    created_at: Date;
+    updated_at: Date;
+}
+
+/** Schema of `subscriptions`. */
+export interface ISubscriptionsTable {
+    columns: ISubscriptionsColumns;
+    relationType: (typeof schema)["subscriptions"]["_relationType"];
+    indexes: keyof (typeof schema)["subscriptions"]["_indexes"];
+    constraints: keyof (typeof schema)["subscriptions"]["_constraints"];
+}
+
 /** Columns of `valid_github_deployment_grants`. */
 export interface IValidGithubDeploymentGrantsColumns {
     id: import("#lib/api/identifiers.ts").DeploymentGrantId | null;
@@ -3252,6 +3279,44 @@ export const schema = {
             sqlite_connections_pkey: { _constraintName: "sqlite_connections_pkey" }
         }
     },
+    subscriptions: {
+        _relationName: "subscriptions",
+        _relationType: "table",
+        _columns: {
+            id: { _columnName: "id", _foreignKeys: {} },
+            owner_id: { _columnName: "owner_id", _foreignKeys: { subscriptions_owner_id_fkey: { _constraintName: "subscriptions_owner_id_fkey", _references: { _relationName: "profiles", _columnName: "owner_id" } } } },
+            polar_customer_id: { _columnName: "polar_customer_id", _foreignKeys: {} },
+            polar_subscription_id: { _columnName: "polar_subscription_id", _foreignKeys: {} },
+            plan_id: { _columnName: "plan_id", _foreignKeys: {} },
+            status: { _columnName: "status", _foreignKeys: {} },
+            units: { _columnName: "units", _foreignKeys: {} },
+            current_period_end: { _columnName: "current_period_end", _foreignKeys: {} },
+            cancel_at_period_end: { _columnName: "cancel_at_period_end", _foreignKeys: {} },
+            ends_at: { _columnName: "ends_at", _foreignKeys: {} },
+            observed_at: { _columnName: "observed_at", _foreignKeys: {} },
+            created_at: { _columnName: "created_at", _foreignKeys: {} },
+            updated_at: { _columnName: "updated_at", _foreignKeys: {} }
+        },
+        _indexes: {
+            subscriptions_owner_id_key: { _indexName: "subscriptions_owner_id_key" },
+            subscriptions_pkey: { _indexName: "subscriptions_pkey" },
+            subscriptions_polar_customer_id_key: { _indexName: "subscriptions_polar_customer_id_key" },
+            subscriptions_polar_subscription_id_key: { _indexName: "subscriptions_polar_subscription_id_key" }
+        },
+        _constraints: {
+            subscriptions_current_period_end_check: { _constraintName: "subscriptions_current_period_end_check" },
+            subscriptions_ends_at_check: { _constraintName: "subscriptions_ends_at_check" },
+            subscriptions_observed_at_check: { _constraintName: "subscriptions_observed_at_check" },
+            subscriptions_owner_id_fkey: { _constraintName: "subscriptions_owner_id_fkey" },
+            subscriptions_owner_id_key: { _constraintName: "subscriptions_owner_id_key" },
+            subscriptions_pkey: { _constraintName: "subscriptions_pkey" },
+            subscriptions_plan_id_check: { _constraintName: "subscriptions_plan_id_check" },
+            subscriptions_polar_customer_id_key: { _constraintName: "subscriptions_polar_customer_id_key" },
+            subscriptions_polar_subscription_id_key: { _constraintName: "subscriptions_polar_subscription_id_key" },
+            subscriptions_status_check: { _constraintName: "subscriptions_status_check" },
+            subscriptions_units_check: { _constraintName: "subscriptions_units_check" }
+        }
+    },
     valid_github_deployment_grants: {
         _relationName: "valid_github_deployment_grants",
         _relationType: "view",
@@ -3316,6 +3381,7 @@ export interface Tables {
     profiles: IProfilesTable;
     purgeable_apps: IPurgeableAppsTable;
     sqlite_connections: ISqliteConnectionsTable;
+    subscriptions: ISubscriptionsTable;
     valid_github_deployment_grants: IValidGithubDeploymentGrantsTable;
 }
 
