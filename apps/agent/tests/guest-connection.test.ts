@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { createServer } from 'node:http';
+import { join } from 'node:path';
 import type { Duplex } from 'node:stream';
 import { Effect, Fiber } from 'effect';
 import { connectNibrunnerGuest } from '#guest-connection.ts';
@@ -62,6 +63,29 @@ function firstBytes(stream: Duplex) {
   }).pipe(Effect.timeout('2 seconds'));
 }
 
+function readExternalPeerEvents(stream: ReadableStream<Uint8Array>) {
+  const listening = Promise.withResolvers<void>();
+  const observed = Promise.withResolvers<void>();
+  const closed = Promise.withResolvers<void>();
+  void (async () => {
+    const decoder = new TextDecoder();
+    let output = '';
+    for await (const chunk of stream) {
+      output += decoder.decode(chunk, { stream: true });
+      if (output.includes('listening')) {
+        listening.resolve();
+      }
+      if (output.includes('observed')) {
+        observed.resolve();
+      }
+      if (output.includes('closed')) {
+        closed.resolve();
+      }
+    }
+  })();
+  return { listening: listening.promise, observed: observed.promise, closed: closed.promise };
+}
+
 test('CONNECT fences the deployment and retains bytes received with its response', async () => {
   await run(
     Effect.gen(function* () {
@@ -94,12 +118,31 @@ test('a refused deployment fails without returning a stream', async () => {
 test('cancelling a silent handshake closes the connection', async () => {
   await run(
     Effect.gen(function* () {
-      const { input, world, observed, closed } = yield* fixture;
-      world.status = undefined;
-      const waiting = yield* connectNibrunnerGuest(input).pipe(Effect.forkScoped);
-      yield* Effect.promise(() => observed);
+      const socketPath = `${yield* temporaryDirectory}/silent.sock`;
+      const child = yield* Effect.acquireRelease(
+        Effect.sync(() =>
+          Bun.spawn(
+            ['node', join(import.meta.dir, 'support/silent-connect-server.ts'), socketPath],
+            { env: process.env, stdin: 'ignore', stdout: 'pipe', stderr: 'inherit' },
+          ),
+        ),
+        (process) =>
+          Effect.promise(() => {
+            process.kill();
+            return process.exited;
+          }),
+      );
+      const peer = readExternalPeerEvents(child.stdout);
+      yield* Effect.promise(() => peer.listening).pipe(Effect.timeout('2 seconds'));
+      const waiting = yield* connectNibrunnerGuest({
+        socketPath,
+        appId: APP_ID,
+        deploymentId: DEPLOYMENT_ID,
+        port: PORT,
+      }).pipe(Effect.forkScoped);
+      yield* Effect.promise(() => peer.observed);
       yield* Fiber.interrupt(waiting);
-      yield* Effect.promise(() => closed).pipe(Effect.timeout('2 seconds'));
+      yield* Effect.promise(() => peer.closed).pipe(Effect.timeout('2 seconds'));
     }),
   );
 });
