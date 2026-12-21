@@ -5,6 +5,7 @@ import type {
   SubscriptionRow,
   SubscriptionsRepositoryContract,
 } from '#repositories/subscriptions.repository.ts';
+import { Service } from '#services/service.ts';
 
 function currentPlanId(subscription: SubscriptionRow | null): PlanId {
   const now = Date.now();
@@ -19,13 +20,15 @@ function currentPlanId(subscription: SubscriptionRow | null): PlanId {
   return subscription.plan_id;
 }
 
-export class AccountPlanService {
+export class AccountPlanService extends Service {
   constructor(
     private readonly repos: {
       grants: PlanGrantsRepositoryContract;
       subscriptions: Pick<SubscriptionsRepositoryContract, 'findByOwner'>;
     },
-  ) {}
+  ) {
+    super();
+  }
 
   async get({ ownerId }: { ownerId: OwnerId }) {
     const [profile, subscription, apps] = await Promise.all([

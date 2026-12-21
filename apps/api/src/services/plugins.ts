@@ -32,11 +32,14 @@ import { ImageArtifactsRepository } from '#repositories/image-artifacts.reposito
 import { ImportsRepository } from '#repositories/imports.repository.ts';
 import { LogsRepository } from '#repositories/logs.repository.ts';
 import { PaidRequestsRepository } from '#repositories/paid-requests.repository.ts';
+import { PlanGrantsRepository } from '#repositories/plan-grants.repository.ts';
 import { ReleaseDigestRepository } from '#repositories/release-digest.repository.ts';
 import { RemoteSourceRepository } from '#repositories/remote-source.repository.ts';
 import { SqliteConnectionsRepository } from '#repositories/sqlite-connections.repository.ts';
+import { SubscriptionsRepository } from '#repositories/subscriptions.repository.ts';
 import { TrustedWorkflowsRepository } from '#repositories/trusted-workflows.repository.ts';
 import { VolumeStorageMigrationsRepository } from '#repositories/volume-storage-migrations.repository.ts';
+import { AccountPlanService } from '#services/account-plan.service.ts';
 import { AgentService } from '#services/agent.service.ts';
 import { AppsService } from '#services/apps.service.ts';
 import { ArtifactsService } from '#services/artifacts.service.ts';
@@ -118,6 +121,10 @@ const githubActionsOidcRepository = new GitHubActionsOidcRepository();
 const githubDeploymentGrantsRepository = new GitHubDeploymentGrantsRepository(sql);
 const trustedWorkflowsRepository = new TrustedWorkflowsRepository(sql);
 const paidRequestsRepository = new PaidRequestsRepository(sql);
+const accountPlanService = new AccountPlanService({
+  grants: new PlanGrantsRepository(sql),
+  subscriptions: new SubscriptionsRepository(sql),
+});
 const volumeStorageMigrationsRepository = new VolumeStorageMigrationsRepository(sql);
 
 const volumeStorageMigrationsService = new VolumeStorageMigrationsService(
@@ -234,6 +241,10 @@ const authenticationService = new AuthenticationService({
   grantsService: githubDeploymentGrantsService,
 });
 export const AuthPlugin = createAuthPlugin(authenticationService);
+export const AccountPlanServicePlugin = new Elysia({ name: 'service.accountPlan' }).decorate(
+  'accountPlanService',
+  accountPlanService,
+);
 
 export const PaidRequestsServicePlugin = new Elysia({ name: 'service.paidRequests' }).decorate(
   'paidRequestsService',
