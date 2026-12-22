@@ -1,9 +1,5 @@
+import type { Environment } from '@polar-sh/sdk/2026-10';
 import type { PaidPlanId } from '@repo/global-constants';
-
-const servers = {
-  sandbox: 'https://sandbox-api.polar.sh',
-  production: 'https://api.polar.sh',
-};
 
 export type PolarEnvironment = {
   POLAR_SERVER?: string;
@@ -14,15 +10,11 @@ export type PolarEnvironment = {
 };
 
 export type PolarConfig = {
-  server: keyof typeof servers;
+  server: Environment;
   accessToken: string;
   webhookSecret: string;
   products: Record<PaidPlanId, string>;
 };
-
-export function polarOrigin(config: PolarConfig) {
-  return servers[config.server];
-}
 
 const PRODUCT_ID = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 

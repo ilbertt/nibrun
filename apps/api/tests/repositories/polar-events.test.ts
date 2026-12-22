@@ -1,8 +1,7 @@
-import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, expect, mock, test } from 'bun:test';
 import { withTypes } from '@ilbertt/bun-sqlgen';
 import type { SQL } from 'bun';
 import type { Queries } from '#db/queries.gen.ts';
-import { PolarClient } from '#lib/polar/client.ts';
 import { PolarWebhook } from '#lib/polar/webhook.ts';
 import { BillingOwnersRepository } from '#repositories/billing-owners.repository.ts';
 import { PolarRepository } from '#repositories/polar.repository.ts';
@@ -12,9 +11,14 @@ import { PolarWebhooksService } from '#services/polar-webhooks.service.ts';
 import { SubscriptionSyncService } from '#services/subscription-sync.service.ts';
 import { startTestDatabase, stopTestDatabase } from '#tests/support/database.ts';
 import { sandbox, signedHeaders } from '#tests/support/polar.ts';
+import { mockPolar } from '#tests/support/polar-http.ts';
 
 const DATABASE_START_TIMEOUT_MS = 180_000;
 let sql: SQL;
+
+afterEach(() => {
+  mock.restore();
+});
 
 beforeAll(async () => {
   sql = await startTestDatabase();
@@ -31,31 +35,28 @@ test('concurrent signed deliveries persist one authoritative refresh without cus
   const customerId = crypto.randomUUID();
   const reads: string[] = [];
   const polar = new PolarRepository(
-    new PolarClient({
-      config: sandbox,
-      send(request) {
-        const query = new URL(request.url).searchParams;
-        reads.push(query.get('external_customer_id') ?? '');
-        const active = query.get('page') === '2';
-        return Promise.resolve(
-          Response.json({
-            pagination: { max_page: 2 },
-            items: [
-              {
-                id: crypto.randomUUID(),
-                customer_id: customerId,
-                customer: { external_id: 'owner' },
-                product_id: active ? sandbox.products.pro : sandbox.products.hobby,
-                status: active ? 'active' : 'canceled',
-                created_at: active ? '2026-01-01T00:00:00Z' : '2026-02-01T00:00:00Z',
-                current_period_end: '2099-01-01T00:00:00Z',
-                ends_at: null,
-                cancel_at_period_end: false,
-              },
-            ],
-          }),
-        );
-      },
+    mockPolar((request) => {
+      const query = new URL(request.url).searchParams;
+      reads.push(query.get('external_customer_id') ?? '');
+      const active = query.get('page') === '2';
+      return Promise.resolve(
+        Response.json({
+          pagination: { max_page: 2 },
+          items: [
+            {
+              id: crypto.randomUUID(),
+              customer_id: customerId,
+              customer: { external_id: 'owner' },
+              product_id: active ? sandbox.products.pro : sandbox.products.hobby,
+              status: active ? 'active' : 'canceled',
+              created_at: active ? '2026-01-01T00:00:00Z' : '2026-02-01T00:00:00Z',
+              current_period_end: '2099-01-01T00:00:00Z',
+              ends_at: null,
+              cancel_at_period_end: false,
+            },
+          ],
+        }),
+      );
     }),
   );
   const service = new PolarWebhooksService({
