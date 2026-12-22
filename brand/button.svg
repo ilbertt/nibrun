@@ -1,8 +1,8 @@
 <svg
   xmlns="http://www.w3.org/2000/svg"
-  width="158"
-  height="32"
-  viewBox="0 0 158 32"
+  width="184"
+  height="44"
+  viewBox="0 0 184 44"
   role="img"
   aria-label="Deploy on nibrun"
 >
@@ -14,16 +14,17 @@
     </linearGradient>
   </defs>
   <rect
-    width="157"
-    height="31"
-    x="0.5"
-    y="0.5"
-    rx="6"
+    width="182"
+    height="42"
+    x="1"
+    y="1"
+    rx="5.5"
     fill="#0a0a0a"
-    stroke="#2a2a2a"
+    stroke="#16a34a"
+    stroke-width="2"
   />
   <g
-    transform="translate(12, 8)"
+    transform="translate(15, 12) scale(1.25)"
     fill="none"
     stroke="url(#nibrunButton)"
     stroke-linecap="round"
@@ -36,11 +37,11 @@
     <path d="m3.25 14.25h3m-3-4.5h1.5v4" />
   </g>
   <text
-    x="36"
-    y="20.5"
+    x="44"
+    y="27"
     fill="#fafafa"
     font-family="system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
-    font-size="12.5"
+    font-size="15"
     font-weight="600"
   >
     Deploy on nibrun
