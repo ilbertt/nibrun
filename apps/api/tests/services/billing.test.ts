@@ -1,11 +1,15 @@
-import { expect, test } from 'bun:test';
+import { afterEach, expect, mock, test } from 'bun:test';
 import { Value } from '@sinclair/typebox/value';
 import { OwnerIdSchema } from '#lib/api/identifiers.ts';
-import { ConflictError, NotFoundError } from '#lib/errors.ts';
-import { PolarClient } from '#lib/polar/client.ts';
+import { BadGatewayError, ConflictError, NotFoundError } from '#lib/errors.ts';
 import { PolarRepository } from '#repositories/polar.repository.ts';
 import { BillingService } from '#services/billing.service.ts';
 import { sandbox } from '#tests/support/polar.ts';
+import { mockPolar } from '#tests/support/polar-http.ts';
+
+afterEach(() => {
+  mock.restore();
+});
 
 const ownerId = Value.Parse(OwnerIdSchema, 'owner');
 const returnUrl = 'https://example.test/';
@@ -21,7 +25,7 @@ test('portal returns only the owner-specific URL, not the provider session token
 });
 
 function billing(send: (request: Request) => Promise<Response>) {
-  const polar = new PolarRepository(new PolarClient({ config: sandbox, send }));
+  const polar = new PolarRepository(mockPolar(send));
   return new BillingService({ polar, products: sandbox.products, returnUrl });
 }
 
@@ -45,6 +49,21 @@ test('checkout uses a single base unit and a server-selected product, owner and 
   expect(await service.checkout({ ownerId, planId: 'pro' })).toEqual({
     url: 'https://example.test/checkout',
   });
+});
+
+test('checkout rejects a non-HTTPS provider session URL', async () => {
+  const service = billing((request) =>
+    Promise.resolve(
+      Response.json(
+        request.method === 'GET'
+          ? { items: [], pagination: { max_page: 0 } }
+          : { url: 'http://example.test/checkout' },
+      ),
+    ),
+  );
+  await expect(service.checkout({ ownerId, planId: 'hobby' })).rejects.toBeInstanceOf(
+    BadGatewayError,
+  );
 });
 
 test('a current plan blocks a second checkout even before the webhook arrives', async () => {
