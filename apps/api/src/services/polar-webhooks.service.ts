@@ -6,6 +6,7 @@ import type { PolarWebhook } from '#lib/polar/webhook.ts';
 import type { BillingOwnersRepositoryContract } from '#repositories/billing-owners.repository.ts';
 import type { PolarEventsRepositoryContract } from '#repositories/polar-events.repository.ts';
 import { Service } from '#services/service.ts';
+import type { SubscriptionSyncService } from '#services/subscription-sync.service.ts';
 
 const CustomerId = Type.String({ format: 'uuid' });
 
@@ -21,14 +22,15 @@ export class PolarWebhooksService extends Service {
       webhook: PolarWebhook | null;
       owners: BillingOwnersRepositoryContract;
       events: PolarEventsRepositoryContract;
+      sync: Pick<SubscriptionSyncService, 'refresh'> | null;
     },
   ) {
     super();
   }
 
   async receive(request: Request) {
-    const { webhook, owners, events } = this.deps;
-    if (!webhook) {
+    const { webhook, owners, events, sync } = this.deps;
+    if (!webhook || !sync) {
       throw new NotFoundError();
     }
     const delivery = await webhook.verify(request);
@@ -49,8 +51,12 @@ export class PolarWebhooksService extends Service {
     }
     const customerId = data.customer_id;
     const ownerId = await owners.resolve({ externalId, customerId });
-    if (ownerId) {
-      await events.record({ deliveryId: id, eventType: type, ownerId, customerId });
+    if (
+      ownerId &&
+      (await events.record({ deliveryId: id, eventType: type, ownerId, customerId }))
+    ) {
+      await sync.refresh({ ownerId, customerId });
+      await events.complete({ ownerId, deliveryId: id });
     }
   }
 }

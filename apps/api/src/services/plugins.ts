@@ -7,6 +7,7 @@ import { CloudflareClient } from '#lib/cloudflare/client.ts';
 import { CloudflareDnsClient } from '#lib/cloudflare-dns/client.ts';
 import { env } from '#lib/env.ts';
 import { createLogger } from '#lib/logger.ts';
+import { PolarClient } from '#lib/polar/client.ts';
 import { PolarWebhook } from '#lib/polar/webhook.ts';
 import { RemoteFetchSlots } from '#lib/remote-fetch.ts';
 import { artifactsS3, exportsS3, importsS3, uploadSigner } from '#lib/s3/client.ts';
@@ -35,6 +36,7 @@ import { ImportsRepository } from '#repositories/imports.repository.ts';
 import { LogsRepository } from '#repositories/logs.repository.ts';
 import { PaidRequestsRepository } from '#repositories/paid-requests.repository.ts';
 import { PlanGrantsRepository } from '#repositories/plan-grants.repository.ts';
+import { PolarRepository } from '#repositories/polar.repository.ts';
 import { PolarEventsRepository } from '#repositories/polar-events.repository.ts';
 import { ReleaseDigestRepository } from '#repositories/release-digest.repository.ts';
 import { RemoteSourceRepository } from '#repositories/remote-source.repository.ts';
@@ -66,6 +68,7 @@ import { PaidRequestsService } from '#services/paid-requests.service.ts';
 import { PolarWebhooksService } from '#services/polar-webhooks.service.ts';
 import { SqliteService } from '#services/sqlite.service.ts';
 import { SqliteRelayService } from '#services/sqlite-relay.service.ts';
+import { SubscriptionSyncService } from '#services/subscription-sync.service.ts';
 import { TrustedWorkflowsService } from '#services/trusted-workflows.service.ts';
 import { VolumeStorageMigrationsService } from '#services/volume-storage-migrations.service.ts';
 
@@ -125,14 +128,25 @@ const githubActionsOidcRepository = new GitHubActionsOidcRepository();
 const githubDeploymentGrantsRepository = new GitHubDeploymentGrantsRepository(sql);
 const trustedWorkflowsRepository = new TrustedWorkflowsRepository(sql);
 const paidRequestsRepository = new PaidRequestsRepository(sql);
+const subscriptions = new SubscriptionsRepository(sql);
+const polar = env.polar && new PolarRepository(new PolarClient({ config: env.polar }));
+const sync =
+  polar &&
+  env.polar &&
+  new SubscriptionSyncService({
+    polar,
+    subscriptions,
+    products: env.polar.products,
+  });
 const polarWebhooksService = new PolarWebhooksService({
+  sync,
   webhook: env.polar && new PolarWebhook(env.polar.webhookSecret),
   owners: new BillingOwnersRepository(sql),
   events: new PolarEventsRepository(sql),
 });
 const accountService = new AccountService({
   grants: new PlanGrantsRepository(sql),
-  subscriptions: new SubscriptionsRepository(sql),
+  subscriptions,
 });
 const volumeStorageMigrationsRepository = new VolumeStorageMigrationsRepository(sql);
 

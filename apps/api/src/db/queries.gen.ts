@@ -1375,6 +1375,10 @@ export interface ISelectAppGrantsResult {
     memory_mib: number;
 }
 
+/** Result of query `CompletePolarEvent`. */
+export interface ICompletePolarEventResult {
+}
+
 /** Result of query `RecordPolarEvent`. */
 export interface IRecordPolarEventResult {
     id: IPolarEventsColumns["id"];
@@ -1650,6 +1654,7 @@ export interface Queries {
     UpsertPaidRequest: IUpsertPaidRequestResult;
     SelectPlanProfile: ISelectPlanProfileResult;
     SelectAppGrants: ISelectAppGrantsResult;
+    CompletePolarEvent: ICompletePolarEventResult;
     RecordPolarEvent: IRecordPolarEventResult;
     InsertSqliteConnection: IInsertSqliteConnectionResult;
     SelectSqliteConnectionsByApp: ISelectSqliteConnectionsByAppResult;
