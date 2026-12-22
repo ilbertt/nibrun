@@ -1,4 +1,4 @@
-import { ADD_ON_MONTHLY_USD, PRICING_PLANS } from '@repo/global-constants';
+import { ADD_ON_MONTHLY_USD, PRICING_PLANS_LIST } from '@repo/global-constants';
 import { CheckIcon, MemoryStickIcon, MinusIcon, ZapIcon } from 'lucide-react';
 import { usePricingView } from '#lib/hooks/use-pricing.ts';
 
@@ -28,7 +28,7 @@ export function Pricing() {
               </h2>
               <span className="text-muted-foreground text-sm">Per month</span>
             </td>
-            {PRICING_PLANS.map(({ name, monthlyUsd }) => (
+            {PRICING_PLANS_LIST.map(({ name, monthlyUsd }) => (
               <th key={name} scope="col" className="pb-5 text-center font-medium sm:text-lg">
                 {name}
                 <span className="mt-1 block font-semibold text-3xl tracking-tight sm:text-4xl lg:text-5xl">
@@ -42,11 +42,11 @@ export function Pricing() {
           {FEATURES.map(({ label, key }) => (
             <tr key={key}>
               <th scope="row">{label}</th>
-              {PRICING_PLANS.map((plan) => (
+              {PRICING_PLANS_LIST.map((plan) => (
                 <td key={plan.name}>
-                  {plan[key] === 'Unlimited' ? (
+                  {plan[key] === null ? (
                     <>
-                      <span className="max-[400px]:sr-only">{plan[key]}</span>
+                      <span className="max-[400px]:sr-only">Unlimited</span>
                       <span aria-hidden="true" className="text-2xl min-[400px]:hidden">
                         ∞
                       </span>
@@ -60,7 +60,7 @@ export function Pricing() {
           ))}
           <tr>
             <th scope="row">Custom domains</th>
-            {PRICING_PLANS.map(({ name, customDomains }) => (
+            {PRICING_PLANS_LIST.map(({ name, customDomains }) => (
               <td key={name}>
                 <span className="sr-only">{customDomains ? 'Included' : 'Not included'}</span>
                 {customDomains ? (
@@ -74,7 +74,7 @@ export function Pricing() {
         </tbody>
         <tbody>
           <tr>
-            <th scope="rowgroup" colSpan={PRICING_PLANS.length + 1} className="pt-8 pb-3">
+            <th scope="rowgroup" colSpan={PRICING_PLANS_LIST.length + 1} className="pt-8 pb-3">
               <span className="font-semibold text-lg">Add-ons</span>
               <span className="ml-3 text-muted-foreground text-sm">Per app, per month</span>
             </th>
@@ -87,7 +87,7 @@ export function Pricing() {
                   {label}
                 </span>
               </th>
-              {PRICING_PLANS.map(({ name }) => (
+              {PRICING_PLANS_LIST.map(({ name }) => (
                 <td key={name} className="font-medium">
                   ${ADD_ON_MONTHLY_USD}
                 </td>

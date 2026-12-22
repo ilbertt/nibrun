@@ -1,8 +1,43 @@
-export const PRICING_PLANS = [
-  { name: 'Free', monthlyUsd: 0, apps: 1, awake: 1, alwaysOn: 0, customDomains: false },
-  { name: 'Hobby', monthlyUsd: 5, apps: 'Unlimited', awake: 5, alwaysOn: 1, customDomains: true },
-  { name: 'Pro', monthlyUsd: 15, apps: 'Unlimited', awake: 15, alwaysOn: 5, customDomains: true },
-] as const;
+export type PlanId = 'free' | 'hobby' | 'pro';
+export type PaidPlanId = Exclude<PlanId, 'free'>;
+
+export type PricingPlan = {
+  name: string;
+  monthlyUsd: number;
+  apps: number | null;
+  awake: number;
+  alwaysOn: number;
+  customDomains: boolean;
+};
+
+export const PRICING_PLANS: Record<PlanId, PricingPlan> = {
+  free: {
+    name: 'Free',
+    monthlyUsd: 0,
+    apps: 1,
+    awake: 1,
+    alwaysOn: 0,
+    customDomains: false,
+  },
+  hobby: {
+    name: 'Hobby',
+    monthlyUsd: 5,
+    apps: null,
+    awake: 5,
+    alwaysOn: 1,
+    customDomains: true,
+  },
+  pro: {
+    name: 'Pro',
+    monthlyUsd: 15,
+    apps: null,
+    awake: 15,
+    alwaysOn: 5,
+    customDomains: true,
+  },
+};
+
+export const PRICING_PLANS_LIST = Object.values(PRICING_PLANS);
 
 export const ADD_ON_MONTHLY_USD = 1;
 

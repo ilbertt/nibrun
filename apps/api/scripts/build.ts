@@ -26,6 +26,7 @@ const buildResult = await Bun.build({
   compile: {
     outfile: API_BINARY_FILE,
     assets: [PUBLIC_DASHBOARD_DIR, DB_MIGRATIONS_DIR, SKILLS_DIR],
+    trim: true,
   },
   minify: { whitespace: true, syntax: true },
   target: 'bun',

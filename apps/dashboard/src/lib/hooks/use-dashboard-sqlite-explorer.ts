@@ -28,7 +28,7 @@ export function useDashboardSqliteExplorer(): DashboardSqliteExplorer {
     async function open(): Promise<void> {
       try {
         workspace = createSqliteWorkspace({ url, authToken: '' });
-        await workspace.props.onObjectsFetch.countObjects(workspace.url, []);
+        await workspace.prepare();
         if (active) {
           setOpened({ url, workspace, error: undefined });
         }

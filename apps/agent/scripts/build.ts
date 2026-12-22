@@ -6,7 +6,7 @@ const AGENT_DIST_DIR = join(AGENT_DIR, 'dist');
 const AGENT_BINARY_FILE = join(AGENT_DIST_DIR, 'nibrun-agent');
 const AGENT_ENTRYPOINT = 'src/index.ts';
 
-// The nibrunner host is x86_64 Linux; builds also run on developer machines.
+// AOT requires an x86_64 Linux build host, which is also the nibrunner target.
 const AGENT_COMPILE_TARGET = 'bun-linux-x64';
 
 const FAILURE_EXIT_CODE = 1;
@@ -18,8 +18,10 @@ console.log('🔨 Compiling binary...');
 const buildResult = await Bun.build({
   entrypoints: [AGENT_ENTRYPOINT],
   compile: {
+    aot: true,
     outfile: AGENT_BINARY_FILE,
     target: AGENT_COMPILE_TARGET,
+    trim: true,
   },
   minify: { whitespace: true, syntax: true },
   target: 'bun',
