@@ -102,6 +102,10 @@ export function Hero() {
           <ProviderName openingName={OPENING_PAIR.next.name} provider={pair.next} />
         </span>
       </p>
+      <p className="max-w-md text-balance text-muted-foreground text-sm">
+        A single binary or public container image gets its own Firecracker microVM, persistent{' '}
+        <code>data/</code> for SQLite and files, and an HTTPS URL.
+      </p>
       <Button size="lg" nativeButton={false} render={<a href={`${DASHBOARD_ORIGIN}${MCP_PATH}`} />}>
         Connect your AI
       </Button>

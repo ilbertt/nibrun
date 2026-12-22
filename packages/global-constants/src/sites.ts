@@ -28,9 +28,9 @@ export const WWW_TAGLINE = 'Switch AIs. Keep building';
 export const WWW_SITE = site({
   url: `https://${BASE_DOMAIN}`,
   devUrl: 'http://localhost:3002',
-  title: `${PRODUCT_NAME} — ${WWW_TAGLINE}`,
+  title: `${PRODUCT_NAME} — Persistent Firecracker microVMs for binaries, images, and AI-built apps`,
   description:
-    'Connect nibrun to your AI to build a web app and share it with a link. Bring your source files to another AI and keep working on the same app.',
+    'Switch AIs and keep building the same app. Deploy a single binary or a public container image to its own Firecracker microVM, with persistent disk storage for SQLite and files, an HTTPS URL, and a full .tar.gz export.',
 });
 
 export const DASHBOARD_SITE = site({
