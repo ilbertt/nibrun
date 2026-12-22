@@ -220,15 +220,15 @@ export const DEPLOY_PRESETS = {
   sharkord: {
     isRecommended: false,
     projectUrl: 'https://github.com/sharkord/sharkord',
-    version: 'v0.0.34',
+    version: 'v0.0.35',
     markdownContent: sharkordPage,
     category: DeployCategory.Communication,
     title: 'Sharkord',
     subtitle: 'A self-hosted chat server with voice, video and screen sharing.',
     deployLink: {
       name: 'sharkord',
-      binary: 'https://github.com/Sharkord/sharkord/releases/download/v0.0.34/sharkord-linux-x64',
-      sha256: '87ae59bf1e9bca56eb5f593c4b2ecc622f8b23ed1d24a60ca5a9bbd7ba0b864a',
+      binary: 'https://github.com/Sharkord/sharkord/releases/download/v0.0.35/sharkord-linux-x64',
+      sha256: '54682085034cf36d697cd879a83c29951cfbd0252ecb5e0ca948b0805c9da1a2',
       port: 4991,
       env: ['SHARKORD_DATA_PATH=data', 'SHARKORD_AUTOUPDATE=false'],
       minimal: true,
@@ -908,7 +908,7 @@ export const DEPLOY_PRESETS = {
   purjam: {
     isRecommended: false,
     projectUrl: 'https://github.com/boracomet/purjam',
-    version: 'v0.2.0',
+    version: 'v0.4.0',
     markdownContent: purjamPage,
     title: 'PurJam',
     subtitle: 'A real-time whiteboard with sticky notes, tasks, and a focus timer.',
@@ -916,8 +916,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'purjam',
       binary:
-        'https://github.com/boracomet/purjam/releases/download/v0.2.0/purjam-0.2.0-linux-amd64.tar.gz',
-      sha256: '7c63f5983fea066a9f8be7de7debf7931d38615b0f10d320aa68d345dffabc71',
+        'https://github.com/boracomet/purjam/releases/download/v0.4.0/purjam-0.4.0-linux-amd64.tar.gz',
+      sha256: 'c6a9cee0684d062673ab0cdec913cff056d5c4383ed0ecb04780433431736c80',
       port: 3000,
       env: [
         `DATA=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}`,
