@@ -1,4 +1,5 @@
 import type { models, PolarCore } from '@polar-sh/sdk/2026-10';
+import { createCheckouts } from '@polar-sh/sdk/2026-10/services/checkouts';
 import { listSubscriptions } from '@polar-sh/sdk/2026-10/services/subscriptions';
 import { Type } from '@sinclair/typebox';
 import { Value } from '@sinclair/typebox/value';
@@ -30,6 +31,13 @@ function validSubscription(row: PolarSubscription) {
 type Checkout = { ownerId: OwnerId; productId: string; returnUrl: string };
 const SessionUrl = Type.String({ pattern: '^https://[^/]+/' });
 
+function sessionUrl(url: string) {
+  if (!Value.Check(SessionUrl, url)) {
+    throw new BadGatewayError('Invalid Polar session URL.');
+  }
+  return url;
+}
+
 export abstract class PolarRepositoryContract {
   abstract subscriptions(ownerId: OwnerId | null): AsyncIterable<PolarSubscription>;
   abstract checkout(input: Checkout): Promise<string>;
@@ -39,10 +47,8 @@ export class PolarRepository implements PolarRepositoryContract {
   constructor(private readonly client: PolarCore) {}
 
   async checkout({ ownerId, productId, returnUrl }: Checkout) {
-    const result = await this.client.request({
-      path: 'checkouts/',
-      response: Type.Object({ url: SessionUrl }),
-      body: {
+    const result = await polarRequest(() =>
+      createCheckouts(this.client)({
         products: [productId],
         external_customer_id: ownerId,
         success_url: returnUrl,
@@ -50,9 +56,9 @@ export class PolarRepository implements PolarRepositoryContract {
         units: 1,
         min_units: 1,
         max_units: 1,
-      },
-    });
-    return result.url;
+      }),
+    );
+    return sessionUrl(result?.url);
   }
 
   async *subscriptions(ownerId: OwnerId | null) {
