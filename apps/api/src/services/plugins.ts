@@ -39,7 +39,7 @@ import { SqliteConnectionsRepository } from '#repositories/sqlite-connections.re
 import { SubscriptionsRepository } from '#repositories/subscriptions.repository.ts';
 import { TrustedWorkflowsRepository } from '#repositories/trusted-workflows.repository.ts';
 import { VolumeStorageMigrationsRepository } from '#repositories/volume-storage-migrations.repository.ts';
-import { AccountPlanService } from '#services/account-plan.service.ts';
+import { AccountService } from '#services/account.service.ts';
 import { AgentService } from '#services/agent.service.ts';
 import { AppsService } from '#services/apps.service.ts';
 import { ArtifactsService } from '#services/artifacts.service.ts';
@@ -121,7 +121,7 @@ const githubActionsOidcRepository = new GitHubActionsOidcRepository();
 const githubDeploymentGrantsRepository = new GitHubDeploymentGrantsRepository(sql);
 const trustedWorkflowsRepository = new TrustedWorkflowsRepository(sql);
 const paidRequestsRepository = new PaidRequestsRepository(sql);
-const accountPlanService = new AccountPlanService({
+const accountService = new AccountService({
   grants: new PlanGrantsRepository(sql),
   subscriptions: new SubscriptionsRepository(sql),
 });
@@ -241,9 +241,9 @@ const authenticationService = new AuthenticationService({
   grantsService: githubDeploymentGrantsService,
 });
 export const AuthPlugin = createAuthPlugin(authenticationService);
-export const AccountPlanServicePlugin = new Elysia({ name: 'service.accountPlan' }).decorate(
-  'accountPlanService',
-  accountPlanService,
+export const AccountServicePlugin = new Elysia({ name: 'service.account' }).decorate(
+  'accountService',
+  accountService,
 );
 
 export const PaidRequestsServicePlugin = new Elysia({ name: 'service.paidRequests' }).decorate(

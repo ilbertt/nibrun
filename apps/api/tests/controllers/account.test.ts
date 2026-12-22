@@ -3,15 +3,15 @@ import { StatusMap } from 'elysia';
 import { registeredAccount } from '#tests/controllers/support/accounts.ts';
 import { ORIGIN, send } from '#tests/controllers/support/api.ts';
 
-const { auth, AccountPlanServicePlugin } = await import('#services/plugins.ts');
-const url = `${ORIGIN}/api/account/plan`;
+const { auth, AccountServicePlugin } = await import('#services/plugins.ts');
+const url = `${ORIGIN}/api/account`;
 
 afterEach(function restoreMocks() {
   mock.restore();
 });
 
-test('the account plan is private to registered accounts', async () => {
-  const get = spyOn(AccountPlanServicePlugin.decorator.accountPlanService, 'get');
+test('the account overview is private to registered accounts', async () => {
+  const get = spyOn(AccountServicePlugin.decorator.accountService, 'get');
   expect((await send({ url })).status).toBe(StatusMap.Unauthorized);
   const anonymous = await auth.api.signInAnonymous({ returnHeaders: true });
   const headers = { authorization: `Bearer ${anonymous.response.token}` };
@@ -21,17 +21,19 @@ test('the account plan is private to registered accounts', async () => {
 
 test('the session selects the owner and unlimited apps serialize as null', async () => {
   const account = await registeredAccount();
-  const get = spyOn(AccountPlanServicePlugin.decorator.accountPlanService, 'get').mockResolvedValue(
-    {
+  const get = spyOn(AccountServicePlugin.decorator.accountService, 'get').mockResolvedValue({
+    billing: {
       planId: 'hobby',
-      appLimit: null,
-      awakeLimit: 5,
-      includedAlwaysOn: 1,
-      customDomains: true,
-      customBuckets: false,
-      appGrants: [],
+      subscription: {
+        status: 'trialing',
+        currentPeriodEnd: '2027-01-22T00:00:00.000Z',
+        cancelAtPeriodEnd: false,
+      },
     },
-  );
+    limits: { apps: null, awake: 5, alwaysOn: 1 },
+    features: { customDomains: true, customBuckets: false },
+    appGrants: [],
+  });
   const response = await send({
     url: `${url}?ownerId=another-owner`,
     headers: { cookie: account.cookie },
@@ -39,5 +41,8 @@ test('the session selects the owner and unlimited apps serialize as null', async
   expect(response.status).toBe(StatusMap.OK);
   expect(get).toHaveBeenCalledWith({ ownerId: account.ownerId });
   expect(response.headers.get('cache-control')).toContain('no-store');
-  expect(await response.json()).toMatchObject({ planId: 'hobby', appLimit: null });
+  expect(await response.json()).toMatchObject({
+    billing: { planId: 'hobby', subscription: { status: 'trialing' } },
+    limits: { apps: null },
+  });
 });
