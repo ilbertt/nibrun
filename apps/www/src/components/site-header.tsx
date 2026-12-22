@@ -11,7 +11,7 @@ import { HomeLink } from '#components/home-link.tsx';
 // free space instead, and only the pair at the end stays pinned to it.
 export function SiteHeader() {
   return (
-    <header className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-1 pt-5 pb-8 sm:grid-cols-[1fr_auto_1fr]">
+    <header className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-1 pt-5 pb-16 sm:grid-cols-[1fr_auto_1fr]">
       <HomeLink />
       <div className="flex items-center justify-center gap-1">
         {/* Apps joins at `sm` and Drag & drop at `md`: Blog, Pricing, the star and the deploy key
