@@ -1,10 +1,15 @@
-import { expect, test } from 'bun:test';
-import { Type } from '@sinclair/typebox';
+import { afterEach, expect, mock, test } from 'bun:test';
+import { listSubscriptions } from '@polar-sh/sdk/2026-10/services/subscriptions';
 import { StatusMap } from 'elysia';
 import { BadGatewayError } from '#lib/errors.ts';
-import { PolarClient } from '#lib/polar/client.ts';
+import { createPolarClient, polarRequest } from '#lib/polar/client.ts';
 import { polarConfig } from '#lib/polar/config.ts';
 import { sandbox } from '#tests/support/polar.ts';
+import { mockPolar } from '#tests/support/polar-http.ts';
+
+afterEach(() => {
+  mock.restore();
+});
 
 test('billing is optional but partial or ambiguous settings cannot enable it', () => {
   expect(polarConfig({})).toBeNull();
@@ -22,31 +27,27 @@ test('billing is optional but partial or ambiguous settings cannot enable it', (
 
 test('only explicit production settings send credentials to the live API', async () => {
   const origins: string[] = [];
+  mockPolar((request) => {
+    origins.push(request.url);
+    expect(request.headers.get('authorization')).toBe(`Bearer ${sandbox.accessToken}`);
+    expect(request.headers.get('polar-version')).toBe('2026-10');
+    expect(request.redirect).toBe('error');
+    return Promise.resolve(Response.json({ items: [], pagination: { max_page: 0 } }));
+  });
   for (const server of ['sandbox', 'production'] as const) {
-    const client = new PolarClient({
-      config: { ...sandbox, server },
-      send(request) {
-        origins.push(request.url);
-        expect(request.headers.get('authorization')).toBe(`Bearer ${sandbox.accessToken}`);
-        expect(request.redirect).toBe('error');
-        return Promise.resolve(Response.json({ ok: true }));
-      },
-    });
-    await client.request({ path: 'customers/', response: Type.Object({ ok: Type.Boolean() }) });
+    const client = createPolarClient({ ...sandbox, server });
+    await listSubscriptions(client)();
   }
-  expect(origins).toEqual([
-    'https://sandbox-api.polar.sh/v1/customers/',
-    'https://api.polar.sh/v1/customers/',
+  expect(origins.map((url) => new URL(url).origin)).toEqual([
+    'https://sandbox-api.polar.sh',
+    'https://api.polar.sh',
   ]);
 });
 
 test('invalid upstream responses and errors never leak their contents', async () => {
   for (const status of [StatusMap.OK, StatusMap.Unauthorized]) {
-    const client = new PolarClient({
-      config: sandbox,
-      send: () => Promise.resolve(Response.json({ detail: 'private' }, { status })),
-    });
-    const request = client.request({ path: 'customers/', response: Type.String() });
+    const client = mockPolar(() => Promise.resolve(new Response('private', { status })));
+    const request = polarRequest(() => listSubscriptions(client)());
     await expect(request).rejects.toBeInstanceOf(BadGatewayError);
     await expect(request).rejects.not.toThrow('private');
   }
