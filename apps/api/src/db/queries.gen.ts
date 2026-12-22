@@ -1394,7 +1394,6 @@ export interface ISelectOwnerSubscriptionResult {
     polar_subscription_id: ISubscriptionsColumns["polar_subscription_id"];
     plan_id: ISubscriptionsColumns["plan_id"];
     status: ISubscriptionsColumns["status"];
-    units: ISubscriptionsColumns["units"];
     current_period_end: ISubscriptionsColumns["current_period_end"];
     cancel_at_period_end: ISubscriptionsColumns["cancel_at_period_end"];
     ends_at: ISubscriptionsColumns["ends_at"];
