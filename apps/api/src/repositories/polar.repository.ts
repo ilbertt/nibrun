@@ -23,15 +23,26 @@ const SubscriptionPage = Type.Object({
 export type PolarSubscription = Static<typeof Subscription>;
 
 type Checkout = { ownerId: OwnerId; productId: string; returnUrl: string };
+type Portal = Pick<Checkout, 'ownerId' | 'returnUrl'>;
 const SessionUrl = Type.String({ pattern: '^https://[^/]+/' });
 
 export abstract class PolarRepositoryContract {
   abstract subscriptions(ownerId: OwnerId | null): AsyncIterable<PolarSubscription>;
   abstract checkout(input: Checkout): Promise<string>;
+  abstract portal(input: Portal): Promise<string>;
 }
 
 export class PolarRepository implements PolarRepositoryContract {
   constructor(private readonly client: PolarClient) {}
+
+  async portal({ ownerId, returnUrl }: Portal) {
+    const result = await this.client.request({
+      path: 'customer-sessions/',
+      response: Type.Object({ customer_portal_url: SessionUrl }),
+      body: { external_customer_id: ownerId, return_url: returnUrl },
+    });
+    return result.customer_portal_url;
+  }
 
   async checkout({ ownerId, productId, returnUrl }: Checkout) {
     const result = await this.client.request({

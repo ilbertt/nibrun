@@ -16,6 +16,28 @@ afterEach(() => {
   mock.restore();
 });
 
+test('a portal link cannot be issued anonymously or for a different account', async () => {
+  const create = spyOn(service, 'portal').mockResolvedValue({ url: 'https://example.test/portal' });
+  const input = {
+    method: 'POST',
+    url: `${ORIGIN}/api/billing/portal?ownerId=another`,
+    body: { external_customer_id: 'another' },
+  };
+  expect((await sendJson(input)).status).toBe(StatusMap.Unauthorized);
+  const guest = await auth.api.signInAnonymous({ returnHeaders: true });
+  const authorization = `Bearer ${guest.response.token}`;
+  expect((await sendJson({ ...input, headers: { authorization } })).status).toBe(
+    StatusMap.Forbidden,
+  );
+  const { ownerId, cookie } = await registeredAccount();
+  expect((await sendJson({ ...input, headers: { cookie } })).status).toBe(StatusMap.Forbidden);
+  expect(create).not.toHaveBeenCalled();
+  const response = await sendJson({ ...input, headers: { cookie, origin: TEST_API_ORIGIN } });
+  expect(response.status).toBe(StatusMap.OK);
+  expect(response.headers.get('cache-control')).toContain('no-store');
+  expect(create).toHaveBeenCalledWith(ownerId);
+});
+
 test('checkout rejects strangers, cross-origin cookies and client-supplied billing identities', async () => {
   const create = spyOn(service, 'checkout');
   expect((await sendJson(checkout)).status).toBe(StatusMap.Unauthorized);
