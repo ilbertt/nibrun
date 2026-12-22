@@ -22,12 +22,33 @@ const SubscriptionPage = Type.Object({
 
 export type PolarSubscription = Static<typeof Subscription>;
 
+type Checkout = { ownerId: OwnerId; productId: string; returnUrl: string };
+const SessionUrl = Type.String({ pattern: '^https://[^/]+/' });
+
 export abstract class PolarRepositoryContract {
   abstract subscriptions(ownerId: OwnerId | null): AsyncIterable<PolarSubscription>;
+  abstract checkout(input: Checkout): Promise<string>;
 }
 
 export class PolarRepository implements PolarRepositoryContract {
   constructor(private readonly client: PolarClient) {}
+
+  async checkout({ ownerId, productId, returnUrl }: Checkout) {
+    const result = await this.client.request({
+      path: 'checkouts/',
+      response: Type.Object({ url: SessionUrl }),
+      body: {
+        products: [productId],
+        external_customer_id: ownerId,
+        success_url: returnUrl,
+        return_url: returnUrl,
+        units: 1,
+        min_units: 1,
+        max_units: 1,
+      },
+    });
+    return result.url;
+  }
 
   async *subscriptions(ownerId: OwnerId | null) {
     const query = new URLSearchParams({ limit: '100' });

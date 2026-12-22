@@ -1,0 +1,65 @@
+import { expect, test } from 'bun:test';
+import { Value } from '@sinclair/typebox/value';
+import { OwnerIdSchema } from '#lib/api/identifiers.ts';
+import { ConflictError, NotFoundError } from '#lib/errors.ts';
+import { PolarClient } from '#lib/polar/client.ts';
+import { PolarRepository } from '#repositories/polar.repository.ts';
+import { BillingService } from '#services/billing.service.ts';
+import { sandbox } from '#tests/support/polar.ts';
+
+const ownerId = Value.Parse(OwnerIdSchema, 'owner');
+const returnUrl = 'https://example.test/';
+
+function billing(send: (request: Request) => Promise<Response>) {
+  const polar = new PolarRepository(new PolarClient({ config: sandbox, send }));
+  return new BillingService({ polar, products: sandbox.products, returnUrl });
+}
+
+test('checkout uses a single base unit and a server-selected product, owner and redirect', async () => {
+  const service = billing(async (request) => {
+    if (request.method === 'GET') {
+      return Response.json({ items: [], pagination: { max_page: 0 } });
+    }
+    expect(new URL(request.url).pathname).toBe('/v1/checkouts/');
+    expect(await request.json()).toEqual({
+      products: [sandbox.products.pro],
+      external_customer_id: ownerId,
+      success_url: returnUrl,
+      return_url: returnUrl,
+      units: 1,
+      min_units: 1,
+      max_units: 1,
+    });
+    return Response.json({ url: 'https://example.test/checkout', token: 'private' });
+  });
+  expect(await service.checkout({ ownerId, planId: 'pro' })).toEqual({
+    url: 'https://example.test/checkout',
+  });
+});
+
+test('a current plan blocks a second checkout even before the webhook arrives', async () => {
+  const service = billing(() =>
+    Promise.resolve(
+      Response.json({
+        pagination: { max_page: 1 },
+        items: [
+          {
+            id: crypto.randomUUID(),
+            customer_id: crypto.randomUUID(),
+            customer: { external_id: ownerId },
+            product_id: sandbox.products.hobby,
+            status: 'active',
+            created_at: '2026-01-01T00:00:00Z',
+            current_period_end: '2099-01-01T00:00:00Z',
+            ends_at: null,
+            cancel_at_period_end: false,
+          },
+        ],
+      }),
+    ),
+  );
+  await expect(service.checkout({ ownerId, planId: 'pro' })).rejects.toBeInstanceOf(ConflictError);
+  await expect(
+    new BillingService(null).checkout({ ownerId, planId: 'pro' }),
+  ).rejects.toBeInstanceOf(NotFoundError);
+});

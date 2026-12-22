@@ -50,6 +50,7 @@ import { AppsService } from '#services/apps.service.ts';
 import { ArtifactsService } from '#services/artifacts.service.ts';
 import { AssetsService } from '#services/assets.service.ts';
 import { AuthenticationService } from '#services/authentication.service.ts';
+import { BillingService } from '#services/billing.service.ts';
 import { CronsService } from '#services/crons.service.ts';
 import { DeploymentsService } from '#services/deployments.service.ts';
 import { DomainDnsService } from '#services/domain-dns.service.ts';
@@ -130,6 +131,14 @@ const trustedWorkflowsRepository = new TrustedWorkflowsRepository(sql);
 const paidRequestsRepository = new PaidRequestsRepository(sql);
 const subscriptions = new SubscriptionsRepository(sql);
 const polar = env.polar && new PolarRepository(new PolarClient({ config: env.polar }));
+const billingService = new BillingService(
+  polar &&
+    env.polar && {
+      polar,
+      products: env.polar.products,
+      returnUrl: env.BASE_URL.href,
+    },
+);
 const sync =
   polar &&
   env.polar &&
@@ -264,6 +273,9 @@ const authenticationService = new AuthenticationService({
   grantsService: githubDeploymentGrantsService,
 });
 export const AuthPlugin = createAuthPlugin(authenticationService);
+export const BillingServicePlugin = new Elysia({ name: 'service.billing' })
+  .decorate('billingService', billingService)
+  .decorate('billingOrigin', env.BASE_URL.origin);
 export const PolarWebhooksServicePlugin = new Elysia({ name: 'service.polarWebhooks' }).decorate(
   'polarWebhooksService',
   polarWebhooksService,
