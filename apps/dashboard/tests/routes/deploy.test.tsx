@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { deployLink } from '@repo/deploy-link';
+import { DEPLOY_PRESETS, deployLink, deploySuggestion } from '@repo/deploy-link';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   createMemoryHistory,
@@ -14,6 +14,7 @@ import { imageSource } from '#tests/support/image-source.ts';
 
 const location = setupBrowserLocation();
 const { HandoffDeploy } = await import('#components/handoff/handoff-deploy.tsx');
+const { tenantArguments } = await import('#lib/hooks/use-deploy-form.ts');
 const { DeployRunProvider } = await import('#lib/providers/deploy-run-provider.tsx');
 const { sessionQueryOptions } = await import('#queries/session.ts');
 const { routeTree } = await import('#routeTree.gen.ts');
@@ -77,4 +78,12 @@ test('a minimal image link that asks for an environment value still shows config
   expect(markup).toContain('Image reference');
   expect(markup).toContain('API_TOKEN');
   expect(markup).not.toContain('Advanced configuration');
+});
+
+test('the Bield preset keeps its launcher intact when the deploy form submits its arguments', () => {
+  const { arg, ...preset } = DEPLOY_PRESETS.bield.deployLink;
+  const link = deployLink(defaultParseSearch(defaultStringifySearch({ ...preset, arg })));
+  const suggestion = deploySuggestion(link);
+
+  expect(tenantArguments(suggestion.args?.join('\n') ?? '')).toEqual(arg);
 });

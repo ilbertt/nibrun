@@ -1,5 +1,6 @@
 import { interpolableRuntimeValue, RUNTIME_VALUES } from '@repo/protocol/runtime-values';
 import type { DeployLink } from '#link.ts';
+import bieldPage from '../content/bield.md?raw';
 import boopPage from '../content/boop.md?raw';
 import bugstagePage from '../content/bugstage.md?raw';
 import calnodePage from '../content/calnode.md?raw';
@@ -40,6 +41,7 @@ import uptimeKumaPage from '../content/uptime-kuma.md?raw';
 import webdavPage from '../content/webdav.md?raw';
 import yarrPage from '../content/yarr.md?raw';
 import zeroclawPage from '../content/zeroclaw.md?raw';
+import bieldLauncher from './launchers/bield.ts?raw';
 
 /**
  * What a preset is filed under, in the order a catalog should offer them.
@@ -621,6 +623,34 @@ export const DEPLOY_PRESETS = {
         'ORBIT_TRUSTED_PROXIES=127.0.0.1/32,10.201.0.0/16',
         'ORBIT_APP_KEY',
       ],
+      minimal: true,
+    },
+  },
+  bield: {
+    isRecommended: false,
+    projectUrl: 'https://github.com/manasseh-fikadu/bield',
+    version: 'v0.11.0',
+    markdownContent: bieldPage,
+    title: 'Bield',
+    subtitle: 'A private Tailscale dashboard for devices, monitoring, and alerts.',
+    category: DeployCategory.DeveloperTools,
+    deployLink: {
+      name: 'bield',
+      image:
+        'docker.io/oven/bun@sha256:1b9b0bdbdf500c152046686efee1ed94b6f5a0da8e5f130bfaca82957155ea45',
+      program: '/usr/local/bin/bun',
+      'working-directory': '/app',
+      'initial-data':
+        'https://github.com/manasseh-fikadu/bield/releases/download/v0.11.0/bield_0.11.0_linux_amd64.tar.gz',
+      arg: [
+        '--eval',
+        // The deploy form splits arguments on newlines, so carry the launcher as a data URL.
+        `await import(${JSON.stringify(`data:text/typescript,${encodeURIComponent(bieldLauncher)}`)})`,
+        '--',
+        '2681eccb9e5c1983010497a8f933cd5f921f2b597305f4f09f8d2b9c49138d10',
+      ],
+      port: 3000,
+      env: ['TS_AUTHKEY'],
       minimal: true,
     },
   },
