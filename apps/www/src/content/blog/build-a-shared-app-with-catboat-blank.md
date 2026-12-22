@@ -1,30 +1,20 @@
 ---
-title: Build an app together with CatBoat Blank
-description: Any member can propose a change to the app. Only the owner can make it live.
+title: How to build an app with AI as a team
+description: Build a volunteer sign-up app from scratch with Claude Code and CatBoat Blank on nibrun. Any member can propose a change. Only the owner can make it live.
 date: 2026-12-22
 ---
 
 You run a Saturday market. Sam, one of the volunteers, wants the sign-up sheet to hide
 full shifts. You want volunteers to see who they're working with, even after a shift fills up.
 
-With [CatBoat Blank](https://nibrun.com/apps/catboat-blank), Sam can build that change with
-an AI agent and show you a working version in the app. You can try it, ask Sam to revise it
-or approve it for everyone. Sam doesn't need your admin credentials, and the rest of the
-team can keep signing up while you decide.
+With CatBoat Blank, Sam can ask an AI agent to build the feature and show you a working
+version right in the app. You can try it, ask for a revision or approve it for everyone.
+Sam doesn't need your admin credentials. The team can keep signing up while you decide.
 
-Here's how to build the sheet from scratch and review Sam's first change.
+## Connect Claude Code to CatBoat over MCP
 
-## Deploy the blank app
-
-1. On the CatBoat Blank page, click **Deploy on nibrun**.
-2. Use a password manager to generate at least 32 random letters and digits. Save the result
-   and paste it into `ROOT_TOKEN`.
-3. Deploy the app. When it's running, append `/in/<your-root-token>` to its URL,
-   replacing `<your-root-token>` with the value you saved. Open that link to sign in as the owner.
-
-Keep the owner link private. Anyone who opens it signs in as you.
-
-## Build the first version
+Follow the first two steps in the [CatBoat Blank quick start](https://nibrun.com/apps/catboat-blank)
+to deploy the app and sign in as the owner.
 
 The page is blank, but sign-in, invitations and live updates already work. CatBoat stores
 the app's code and sign-ups in one SQLite file. On nibrun, that file survives restarts and
@@ -36,8 +26,10 @@ terminal, then start Claude Code in the same directory.
 If you use another agent that supports the Model Context Protocol (MCP) over HTTP, add a
 remote MCP server named `blank`. Use the URL at the end of the command.
 
-Keep this **writer link** private too. The agent can read and edit live data with your
+Keep this **writer link** private. The agent can read and edit live data with your
 permissions, but it can't approve changes to the app.
+
+## Build a volunteer sign-up app from a prompt
 
 Give your agent this prompt:
 
@@ -70,7 +62,7 @@ If a check fails, close the preview, tell the agent what happened and preview it
 When the sheet works, click **Approve**. CatBoat applies the change to the live app without
 a rebuild or a second deployment.
 
-## Invite Sam to work on the app
+## Invite a teammate to propose a change
 
 Open your avatar menu, type `Sam` in **Invite** and press Enter. Click Sam's name to copy
 their sign-in link and send it to them privately.
@@ -92,7 +84,7 @@ full shifts on the sheet.
 Keep all existing sign-ups.
 ```
 
-## Decide what goes live
+## Review AI-generated changes before they go live
 
 Open **1 assembly** on your screen and select **Preview**. Look for setup. If the draft
 hides every full shift, neither of you can see your own shift or cancel your spot.
