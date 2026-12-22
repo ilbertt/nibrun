@@ -17,6 +17,7 @@ import gotifyPage from '../content/gotify.md?raw';
 import libredbStudioPage from '../content/libredb-studio.md?raw';
 import memosPage from '../content/memos.md?raw';
 import microbinPage from '../content/microbin.md?raw';
+import netronPage from '../content/netron.md?raw';
 import nibrunVitalsPage from '../content/nibrun-vitals.md?raw';
 import openConnectorPage from '../content/open-connector.md?raw';
 import openSyncPage from '../content/open-sync.md?raw';
@@ -31,6 +32,7 @@ import pocketbasePage from '../content/pocketbase.md?raw';
 import pocketonePage from '../content/pocketone.md?raw';
 import purjamPage from '../content/purjam.md?raw';
 import remark42Page from '../content/remark42.md?raw';
+import restServerPage from '../content/rest-server.md?raw';
 import sharkordPage from '../content/sharkord.md?raw';
 import shioriPage from '../content/shiori.md?raw';
 import squarespherePage from '../content/squaresphere.md?raw';
@@ -81,6 +83,16 @@ const CATBOAT_BUN_ARTIFACT = {
   binary: 'https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-x64-baseline.zip',
   sha256: '95e57eecbe15d4570b0353bad0e9eee33656c8a4e533aee867781adbe2da701d',
 } as const;
+const NETRON_REPO = 'https://github.com/lutzroeder/netron';
+const NETRON_VERSION = 'v9.4.1';
+
+const REST_SERVER_START = [
+  ': "${REST_SERVER_HTPASSWD:?Set REST_SERVER_HTPASSWD}";',
+  'umask 077;',
+  'printf "%s\\n" "$REST_SERVER_HTPASSWD" > /tmp/rest-server.htpasswd;',
+  'unset REST_SERVER_HTPASSWD;',
+  'exec /usr/bin/rest-server --listen ":$PORT" --path "$NIBRUN_DATA_DIR" --htpasswd-file /tmp/rest-server.htpasswd',
+].join(' ');
 
 const EXCALIDRAW_NGINX_CONFIG = [
   'worker_processes 1;',
@@ -618,6 +630,24 @@ export const DEPLOY_PRESETS = {
       minimal: true,
     },
   },
+  netron: {
+    isRecommended: false,
+    projectUrl: NETRON_REPO,
+    version: NETRON_VERSION,
+    markdownContent: netronPage,
+    title: 'Netron',
+    subtitle: 'Explore the layers, inputs, and outputs of machine learning models in your browser.',
+    category: DeployCategory.DeveloperTools,
+    deployLink: {
+      name: 'netron',
+      binary: 'https://github.com/ilbertt/nibrun/releases/download/cli-v2026.12.1/nib-linux-x64',
+      sha256: '66a7306e8a68d67359e9ed0d7e5c752075cc1f7d878ab95cc4f40ab7874fbdae',
+      'initial-data': `${NETRON_REPO}/archive/refs/tags/${NETRON_VERSION}.tar.gz`,
+      arg: ['serve', `/app/data/netron-${NETRON_VERSION.slice(1)}/source`],
+      port: 3000,
+      minimal: true,
+    },
+  },
   excalidraw: {
     isRecommended: false,
     projectUrl: 'https://github.com/excalidraw/excalidraw',
@@ -668,6 +698,26 @@ export const DEPLOY_PRESETS = {
         '1M',
       ],
       env: ['RCLONE_USER', 'RCLONE_PASS'],
+      minimal: true,
+    },
+  },
+  'rest-server': {
+    isRecommended: false,
+    projectUrl: 'https://github.com/restic/rest-server',
+    version: 'v0.15.0',
+    markdownContent: restServerPage,
+    title: 'restic REST Server',
+    subtitle: 'Store and restore encrypted restic backups over HTTPS.',
+    category: DeployCategory.FilesAndSharing,
+    deployLink: {
+      name: 'rest-server',
+      image:
+        'docker.io/restic/rest-server@sha256:cc52902e6d55bbb01eeb8f56b5e7f6993c474db825187c85c4e44b6a00ad4beb',
+      program: '/bin/busybox',
+      'working-directory': '/',
+      arg: ['sh', '-ec', REST_SERVER_START],
+      port: 8000,
+      env: ['REST_SERVER_HTPASSWD'],
       minimal: true,
     },
   },
