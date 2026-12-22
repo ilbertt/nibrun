@@ -715,6 +715,94 @@
         "x": 0,
         "y": 56
       }
+    },
+    {
+      "id": 18,
+      "title": "Guest socket setup latency",
+      "description": "p95 for successful guest socket setup, by service and phase over the preceding hour. Total includes admission and validation. Wake and vsock are reported only when reached. This does not measure individual SQLite queries.",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "nibrunner-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le, service, phase) (rate(nibrunner_guest_socket_connect_seconds_bucket{job=\"nibrunner\",outcome=\"ok\"}[1h])))",
+          "legendFormat": "{{service}} {{phase}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "s", "min": 0, "custom": { "spanNulls": false } }
+      },
+      "options": { "tooltip": { "mode": "multi" } },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 64 }
+    },
+    {
+      "id": 19,
+      "title": "Guest socket connection outcomes",
+      "description": "Connection attempts in the preceding hour, by service and outcome. Using only the total phase counts each attempt once.",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "nibrunner-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (service, outcome) (increase(nibrunner_guest_socket_connect_seconds_count{job=\"nibrunner\",phase=\"total\"}[1h]))",
+          "legendFormat": "{{service}} {{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": { "spanNulls": false }
+        }
+      },
+      "options": { "tooltip": { "mode": "multi" } },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 64 }
+    },
+    {
+      "id": 20,
+      "title": "Active guest socket tunnels",
+      "description": "Open tunnels relaying bytes, summed across reporting hosts by service.",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "nibrunner-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (service) (nibrunner_guest_socket_tunnels_active{job=\"nibrunner\"})",
+          "legendFormat": "{{service}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": { "spanNulls": false }
+        }
+      },
+      "options": { "tooltip": { "mode": "multi" } },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 72 }
+    },
+    {
+      "id": 21,
+      "title": "Guest socket throughput",
+      "description": "Bytes relayed per second by service and direction. Connection handshakes are excluded.",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "nibrunner-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (service, direction) (rate(nibrunner_guest_socket_relayed_bytes_total{job=\"nibrunner\"}[$__rate_interval]))",
+          "legendFormat": "{{service}} {{direction}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "min": 0,
+          "custom": { "spanNulls": false }
+        }
+      },
+      "options": { "tooltip": { "mode": "multi" } },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 72 }
     }
   ]
 }
