@@ -24,7 +24,6 @@ console.log('🔨 Compiling binary...');
 const buildResult = await Bun.build({
   entrypoints: [API_ENTRYPOINT],
   compile: {
-    aot: true,
     outfile: API_BINARY_FILE,
     assets: [PUBLIC_DASHBOARD_DIR, DB_MIGRATIONS_DIR, SKILLS_DIR],
     trim: true,
