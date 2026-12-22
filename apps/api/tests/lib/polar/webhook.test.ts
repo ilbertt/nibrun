@@ -12,10 +12,9 @@ function request(input: { headers: Record<string, string>; body: string }) {
 
 test('verification binds the exact UTF-8 bytes and delivery ID before parsing', async () => {
   const headers = signedHeaders({ body });
-  expect(await verifier.verify(request({ body, headers }))).toEqual({
+  expect(await verifier.verify(request({ body, headers }))).toMatchObject({
     id: headers['webhook-id'],
-    type: 'subscription.updated',
-    data: { name: 'José' },
+    event: { type: 'subscription.updated', data: { name: 'José' } },
   });
   for (const invalid of [
     { headers, body: body.trim() },
@@ -25,6 +24,15 @@ test('verification binds the exact UTF-8 bytes and delivery ID before parsing', 
   ]) {
     await expect(verifier.verify(request(invalid))).rejects.toBeInstanceOf(UnauthorizedError);
   }
+});
+
+test('only authenticated deliveries may be ignored as unknown event types', async () => {
+  const future = '{"type":"new.event","data":{}}';
+  const headers = signedHeaders({ body: future });
+  expect(await verifier.verify(request({ body: future, headers }))).toBeNull();
+  await expect(verifier.verify(request({ body: `${future} `, headers }))).rejects.toBeInstanceOf(
+    UnauthorizedError,
+  );
 });
 
 test('a valid signature alone cannot admit malformed events', async () => {
