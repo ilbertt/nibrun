@@ -66,9 +66,9 @@ test('a scheduled cancellation keeps paid access until the earlier of the period
   const { ownerId } = await createDeployedApp({ sql, name: 'paid', hostId: TEST_HOST_ID });
   await sql`UPDATE nibrun.profiles SET quota_apps_max_count = 3 WHERE owner_id = ${ownerId}`;
   await sql`INSERT INTO nibrun.subscriptions
-    (owner_id, polar_customer_id, polar_subscription_id, plan_id, status, units,
+    (owner_id, polar_customer_id, polar_subscription_id, plan_id, status,
      current_period_end, cancel_at_period_end, ends_at, observed_at)
-    VALUES (${ownerId}, gen_random_uuid(), gen_random_uuid(), 'pro', 'active', 2,
+    VALUES (${ownerId}, gen_random_uuid(), gen_random_uuid(), 'pro', 'active',
             now() + interval '1 month', true, now() + interval '1 month', now())`;
   expect(await service.get({ ownerId })).toMatchObject({
     planId: 'pro',
