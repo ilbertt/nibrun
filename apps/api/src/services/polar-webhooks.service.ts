@@ -1,3 +1,4 @@
+import type { webhooks } from '@polar-sh/sdk/2026-10';
 import { Type } from '@sinclair/typebox';
 import { Value } from '@sinclair/typebox/value';
 import { BadRequestError, NotFoundError } from '#lib/errors.ts';
@@ -7,10 +8,13 @@ import type { PolarEventsRepositoryContract } from '#repositories/polar-events.r
 import { Service } from '#services/service.ts';
 import type { SubscriptionSyncService } from '#services/subscription-sync.service.ts';
 
-const SubscriptionEvent = Type.Object({
-  customer_id: Type.String({ format: 'uuid' }),
-  customer: Type.Object({ external_id: Type.Union([Type.String(), Type.Null()]) }),
-});
+const CustomerId = Type.String({ format: 'uuid' });
+
+function isSubscription(
+  event: webhooks.WebhookPayload,
+): event is Extract<webhooks.WebhookPayload, { type: `subscription.${string}` }> {
+  return event.type.startsWith('subscription.');
+}
 
 export class PolarWebhooksService extends Service {
   constructor(
@@ -29,14 +33,19 @@ export class PolarWebhooksService extends Service {
     if (!webhook || !sync) {
       throw new NotFoundError();
     }
-    const { id, type, data } = await webhook.verify(request);
-    if (!type.startsWith('subscription.')) {
+    const delivery = await webhook.verify(request);
+    if (!delivery || !isSubscription(delivery.event)) {
       return;
     }
-    if (!Value.Check(SubscriptionEvent, data)) {
+    const { id } = delivery;
+    const { type, data } = delivery.event;
+    if (!Value.Check(CustomerId, data.customer_id) || !data.customer) {
       throw new BadRequestError();
     }
     const externalId = data.customer.external_id;
+    if (externalId != null && typeof externalId !== 'string') {
+      throw new BadRequestError();
+    }
     if (!externalId) {
       return;
     }
