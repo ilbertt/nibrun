@@ -14,6 +14,16 @@ afterEach(() => {
 const ownerId = Value.Parse(OwnerIdSchema, 'owner');
 const returnUrl = 'https://example.test/';
 
+test('portal returns only the owner-specific URL, not the provider session token', async () => {
+  const service = billing(async (request) => {
+    expect(new URL(request.url).pathname).toBe('/v1/customer-sessions/');
+    expect(await request.json()).toEqual({ external_customer_id: ownerId, return_url: returnUrl });
+    return Response.json({ customer_portal_url: 'https://example.test/portal', token: 'private' });
+  });
+  expect(await service.portal(ownerId)).toEqual({ url: 'https://example.test/portal' });
+  await expect(new BillingService(null).portal(ownerId)).rejects.toBeInstanceOf(NotFoundError);
+});
+
 function billing(send: (request: Request) => Promise<Response>) {
   const polar = new PolarRepository(mockPolar(send));
   return new BillingService({ polar, products: sandbox.products, returnUrl });
