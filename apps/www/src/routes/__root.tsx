@@ -44,8 +44,10 @@ function RootDocument({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
-        {children}
-        <SiteFooter />
+        <div className="flex min-h-svh flex-col">
+          {children}
+          <SiteFooter />
+        </div>
         <Toaster />
         <Scripts />
       </body>
