@@ -19,9 +19,10 @@
     x="0.5"
     y="0.5"
     rx="6"
-    fill="url(#nibrunButton)"
-    stroke="#15803d"
+    fill="#0a0a0a"
+    stroke="#737373"
   />
+  <rect x="10" y="7" width="30" height="30" rx="4" fill="url(#nibrunButton)" />
   <g
     transform="translate(15, 12) scale(1.25)"
     fill="none"
@@ -36,9 +37,9 @@
     <path d="m3.25 14.25h3m-3-4.5h1.5v4" />
   </g>
   <text
-    x="44"
+    x="49"
     y="27"
-    fill="#0a0a0a"
+    fill="#fafafa"
     font-family="system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
     font-size="15"
     font-weight="600"
