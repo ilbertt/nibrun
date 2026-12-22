@@ -132,18 +132,15 @@ test('a complete scan recovers a failed delivery and discovers missed subscripti
     cancel_at_period_end: false,
   }));
   const polar = new PolarRepository(
-    new PolarClient({
-      config: sandbox,
-      send(request) {
-        const target = new URL(request.url).searchParams.get('external_customer_id');
-        if (target && offline) {
-          return Promise.reject(new Error('offline'));
-        }
-        const page = items.filter(({ customer }) =>
-          target ? customer.external_id === target : customer.external_id !== 'retry',
-        );
-        return Promise.resolve(Response.json({ items: page, pagination: { max_page: 1 } }));
-      },
+    mockPolar((request) => {
+      const target = new URL(request.url).searchParams.get('external_customer_id');
+      if (target && offline) {
+        return Promise.reject(new Error('offline'));
+      }
+      const page = items.filter(({ customer }) =>
+        target ? customer.external_id === target : customer.external_id !== 'retry',
+      );
+      return Promise.resolve(Response.json({ items: page, pagination: { max_page: 1 } }));
     }),
   );
   const sync = new SubscriptionSyncService({
