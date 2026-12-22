@@ -3,6 +3,7 @@ import type { DeployLink } from '#link.ts';
 import boopPage from '../content/boop.md?raw';
 import bugstagePage from '../content/bugstage.md?raw';
 import calnodePage from '../content/calnode.md?raw';
+import catboatBlankPage from '../content/catboat-blank.md?raw';
 import catboatCafePage from '../content/catboat-cafe.md?raw';
 import contextUsePage from '../content/context-use.md?raw';
 import drizzleGatewayPage from '../content/drizzle-gateway.md?raw';
@@ -76,7 +77,12 @@ const EXCALIDRAW_PORT = 8080;
 const OWLEE_IMAGE_DIGEST = 'ade19a33060c1ad214a0893defcdefe9ccf63ed347aa30e48160d9c3b673738b';
 const SHORT_DIGEST_LENGTH = 12;
 const CATBOAT_REPO = 'https://github.com/blueshed/catboat';
-const CATBOAT_REVISION = '0906e38ae38e1972990a0e37e09cab3a6e18a351';
+const CATBOAT_BLANK_REVISION = '7b59e95e672d26d09364d66899896de0bf1824e2';
+const CATBOAT_CAFE_REVISION = '0906e38ae38e1972990a0e37e09cab3a6e18a351';
+const CATBOAT_BUN_ARTIFACT = {
+  binary: 'https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-x64-baseline.zip',
+  sha256: '95e57eecbe15d4570b0353bad0e9eee33656c8a4e533aee867781adbe2da701d',
+} as const;
 const NETRON_REPO = 'https://github.com/lutzroeder/netron';
 const NETRON_VERSION = 'v9.4.1';
 
@@ -825,21 +831,44 @@ export const DEPLOY_PRESETS = {
       minimal: true,
     },
   },
+  'catboat-blank': {
+    isRecommended: false,
+    projectUrl: 'https://github.com/blueshed/blank',
+    version: 'v0.4.5',
+    markdownContent: catboatBlankPage,
+    category: DeployCategory.DeveloperTools,
+    title: 'CatBoat Blank',
+    subtitle: 'Build a shared app with an AI agent, one change you preview and approve at a time.',
+    deployLink: {
+      name: 'catboat-blank',
+      ...CATBOAT_BUN_ARTIFACT,
+      'initial-data': `${CATBOAT_REPO}/archive/${CATBOAT_BLANK_REVISION}.tar.gz`,
+      arg: ['--smol', `/app/data/catboat-${CATBOAT_BLANK_REVISION}/examples/blank/main.ts`],
+      port: 3433,
+      env: [
+        'NODE_ENV=production',
+        'ROOT_TOKEN',
+        `BLANK=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}/blank.sqlite`,
+        `FILES=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}/files`,
+        'GUEST_LINKS=0',
+        'PUBLIC_FILES=0',
+      ],
+      minimal: true,
+    },
+  },
   'catboat-cafe': {
     isRecommended: false,
     projectUrl: CATBOAT_REPO,
-    version: CATBOAT_REVISION.slice(0, SHORT_DIGEST_LENGTH),
+    version: CATBOAT_CAFE_REVISION.slice(0, SHORT_DIGEST_LENGTH),
     markdownContent: catboatCafePage,
     category: DeployCategory.Productivity,
     title: 'CatBoat Café',
     subtitle: 'A realtime café demo for front-of-house staff, the kitchen, and customers.',
     deployLink: {
       name: 'catboat-cafe',
-      binary:
-        'https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-x64-baseline.zip',
-      sha256: '95e57eecbe15d4570b0353bad0e9eee33656c8a4e533aee867781adbe2da701d',
-      'initial-data': `${CATBOAT_REPO}/archive/${CATBOAT_REVISION}.tar.gz`,
-      arg: ['run', `/app/data/catboat-${CATBOAT_REVISION}/examples/cafe/main.ts`],
+      ...CATBOAT_BUN_ARTIFACT,
+      'initial-data': `${CATBOAT_REPO}/archive/${CATBOAT_CAFE_REVISION}.tar.gz`,
+      arg: ['run', `/app/data/catboat-${CATBOAT_CAFE_REVISION}/examples/cafe/main.ts`],
       port: 3450,
       env: [
         'NODE_ENV=production',
