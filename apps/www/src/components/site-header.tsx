@@ -1,5 +1,4 @@
 import { trackEvent } from '@repo/analytics';
-import { LLMS_TXT_PATH } from '@repo/global-constants';
 import { Button } from '@repo/ui/components/button';
 import { Link } from '@tanstack/react-router';
 import { DashboardLink } from '#components/dashboard-link.tsx';
@@ -38,14 +37,6 @@ export function SiteHeader() {
           }
         >
           Pricing
-        </Button>
-        <Button
-          variant="ghost"
-          size="xs"
-          className="hidden text-muted-foreground underline underline-offset-4 sm:inline-flex"
-          render={<a href={LLMS_TXT_PATH} />}
-        >
-          llms.txt
         </Button>
       </div>
       <div className="flex items-center justify-end gap-1">

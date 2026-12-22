@@ -1,4 +1,4 @@
-import { MCP_PATH, WWW_TAGLINE } from '@repo/global-constants';
+import { LLMS_TXT_PATH, MCP_PATH, WWW_TAGLINE } from '@repo/global-constants';
 import { Button } from '@repo/ui/components/button';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
@@ -124,13 +124,23 @@ export function Hero() {
         </span>
       </p>
       <div className="flex flex-col items-center gap-3">
-        <Button
-          size="lg"
-          nativeButton={false}
-          render={<a href={`${DASHBOARD_ORIGIN}${MCP_PATH}`} />}
-        >
-          Connect your agent
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            size="lg"
+            nativeButton={false}
+            render={<a href={`${DASHBOARD_ORIGIN}${MCP_PATH}`} />}
+          >
+            Connect your agent
+          </Button>
+          <Button
+            variant="ghost"
+            size="lg"
+            nativeButton={false}
+            render={<a href={LLMS_TXT_PATH} />}
+          >
+            llms.txt
+          </Button>
+        </div>
         <Button variant="outline" size="lg" nativeButton={false} render={<Link to="/drop" />}>
           Drag & drop
         </Button>
