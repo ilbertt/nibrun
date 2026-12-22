@@ -23,6 +23,29 @@ function openWorkspace() {
 }
 
 describe('LibreDB SQLite catalog adapter', () => {
+  test('serves the startup table list without another round trip during schema introspection', async () => {
+    const { server, workspace, onObjectsFetch, onSchemaFetch } = openWorkspace();
+    await workspace.prepare();
+
+    const schema = onSchemaFetch(workspace.url);
+    try {
+      const tables = await onObjectsFetch.listObjects(workspace.url, [], 'table');
+      expect(tables.map((table) => table.name)).toEqual([
+        'a.b',
+        'child',
+        'orders',
+        'parent',
+        'users',
+      ]);
+      expect(server.statements).toHaveLength(1);
+    } finally {
+      await schema;
+    }
+
+    await onObjectsFetch.listObjects(workspace.url, [], 'table');
+    expect(server.statements.at(-1)).toContain('FROM sqlite_schema');
+  });
+
   test('lists real tables and views with unambiguous paths and counts', async () => {
     const { workspace, onObjectsFetch } = openWorkspace();
     expect(await onObjectsFetch.listContainers(workspace.url)).toEqual([]);

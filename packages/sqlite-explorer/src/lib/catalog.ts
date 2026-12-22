@@ -53,12 +53,21 @@ export async function describeSqliteObject({
   };
 }
 
-export async function readSqliteSchema(database: SqliteDatabase): Promise<DetailedObject[]> {
-  const objects = await listSqliteObjects(database);
-  return Promise.all(
-    objects.map(async (object) => ({
+export async function readSqliteSchema({
+  database,
+  objects,
+}: {
+  database: SqliteDatabase;
+  objects: readonly DatabaseObject[];
+}): Promise<DetailedObject[]> {
+  const schema: DetailedObject[] = [];
+  // The client has one request slot. Limit prefetch to one object at a time
+  // so interactive requests don't wait behind the entire schema.
+  for (const object of objects) {
+    schema.push({
       ...object,
       ...(await describeSqliteObject({ database, path: object.path })),
-    })),
-  );
+    });
+  }
+  return schema;
 }
