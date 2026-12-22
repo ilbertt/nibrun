@@ -7,7 +7,7 @@ import { CloudflareClient } from '#lib/cloudflare/client.ts';
 import { CloudflareDnsClient } from '#lib/cloudflare-dns/client.ts';
 import { env } from '#lib/env.ts';
 import { createLogger } from '#lib/logger.ts';
-import { PolarClient } from '#lib/polar/client.ts';
+import { createPolarClient } from '#lib/polar/client.ts';
 import { PolarWebhook } from '#lib/polar/webhook.ts';
 import { RemoteFetchSlots } from '#lib/remote-fetch.ts';
 import { artifactsS3, exportsS3, importsS3, uploadSigner } from '#lib/s3/client.ts';
@@ -129,7 +129,7 @@ const githubDeploymentGrantsRepository = new GitHubDeploymentGrantsRepository(sq
 const trustedWorkflowsRepository = new TrustedWorkflowsRepository(sql);
 const paidRequestsRepository = new PaidRequestsRepository(sql);
 const subscriptions = new SubscriptionsRepository(sql);
-const polar = env.polar && new PolarRepository(new PolarClient({ config: env.polar }));
+const polar = env.polar && new PolarRepository(createPolarClient(env.polar));
 const sync =
   polar &&
   env.polar &&
