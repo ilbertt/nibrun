@@ -16,6 +16,7 @@ import gotifyPage from '../content/gotify.md?raw';
 import libredbStudioPage from '../content/libredb-studio.md?raw';
 import memosPage from '../content/memos.md?raw';
 import microbinPage from '../content/microbin.md?raw';
+import netronPage from '../content/netron.md?raw';
 import nibrunVitalsPage from '../content/nibrun-vitals.md?raw';
 import openConnectorPage from '../content/open-connector.md?raw';
 import openSyncPage from '../content/open-sync.md?raw';
@@ -75,6 +76,8 @@ const OWLEE_IMAGE_DIGEST = 'ade19a33060c1ad214a0893defcdefe9ccf63ed347aa30e48160
 const SHORT_DIGEST_LENGTH = 12;
 const CATBOAT_REPO = 'https://github.com/blueshed/catboat';
 const CATBOAT_REVISION = '0906e38ae38e1972990a0e37e09cab3a6e18a351';
+const NETRON_REPO = 'https://github.com/lutzroeder/netron';
+const NETRON_VERSION = 'v9.4.1';
 
 const EXCALIDRAW_NGINX_CONFIG = [
   'worker_processes 1;',
@@ -609,6 +612,24 @@ export const DEPLOY_PRESETS = {
         'ORBIT_TRUSTED_PROXIES=127.0.0.1/32,10.201.0.0/16',
         'ORBIT_APP_KEY',
       ],
+      minimal: true,
+    },
+  },
+  netron: {
+    isRecommended: false,
+    projectUrl: NETRON_REPO,
+    version: NETRON_VERSION,
+    markdownContent: netronPage,
+    title: 'Netron',
+    subtitle: 'Explore the layers, inputs, and outputs of machine learning models in your browser.',
+    category: DeployCategory.DeveloperTools,
+    deployLink: {
+      name: 'netron',
+      binary: 'https://github.com/ilbertt/nibrun/releases/download/cli-v2026.12.1/nib-linux-x64',
+      sha256: '66a7306e8a68d67359e9ed0d7e5c752075cc1f7d878ab95cc4f40ab7874fbdae',
+      'initial-data': `${NETRON_REPO}/archive/refs/tags/${NETRON_VERSION}.tar.gz`,
+      arg: ['serve', `/app/data/netron-${NETRON_VERSION.slice(1)}/source`],
+      port: 3000,
       minimal: true,
     },
   },
