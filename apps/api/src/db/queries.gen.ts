@@ -1388,6 +1388,24 @@ export interface IDeleteSqliteConnectionResult {
     id: ISqliteConnectionsColumns["id"];
 }
 
+/** Result of query `SelectOwnerSubscription`. */
+export interface ISelectOwnerSubscriptionResult {
+    polar_customer_id: ISubscriptionsColumns["polar_customer_id"];
+    polar_subscription_id: ISubscriptionsColumns["polar_subscription_id"];
+    plan_id: ISubscriptionsColumns["plan_id"];
+    status: ISubscriptionsColumns["status"];
+    current_period_end: ISubscriptionsColumns["current_period_end"];
+    cancel_at_period_end: ISubscriptionsColumns["cancel_at_period_end"];
+    ends_at: ISubscriptionsColumns["ends_at"];
+    /** Time the snapshot was observed at source, not its delivery time. */
+    observed_at: ISubscriptionsColumns["observed_at"];
+}
+
+/** Result of query `SaveOwnerSubscription`. */
+export interface ISaveOwnerSubscriptionResult {
+    id: ISubscriptionsColumns["id"];
+}
+
 /** Result of query `SelectTrustedWorkflow`. */
 export interface ISelectTrustedWorkflowResult {
     id: IGithubTrustedDeploymentWorkflowsColumns["id"];
@@ -1609,6 +1627,8 @@ export interface Queries {
     SelectSqliteConnectionsByApp: ISelectSqliteConnectionsByAppResult;
     SelectSqliteConnectionById: ISelectSqliteConnectionByIdResult;
     DeleteSqliteConnection: IDeleteSqliteConnectionResult;
+    SelectOwnerSubscription: ISelectOwnerSubscriptionResult;
+    SaveOwnerSubscription: ISaveOwnerSubscriptionResult;
     SelectTrustedWorkflow: ISelectTrustedWorkflowResult;
     InsertTrustedWorkflow: IInsertTrustedWorkflowResult;
     UpdateTrustedWorkflow: IUpdateTrustedWorkflowResult;
