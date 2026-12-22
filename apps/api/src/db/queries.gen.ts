@@ -1375,6 +1375,11 @@ export interface ISelectAppGrantsResult {
     memory_mib: number;
 }
 
+/** Result of query `RecordPolarEvent`. */
+export interface IRecordPolarEventResult {
+    id: IPolarEventsColumns["id"];
+}
+
 /** Result of query `InsertSqliteConnection`. */
 export interface IInsertSqliteConnectionResult {
     id: ISqliteConnectionsColumns["id"];
@@ -1645,6 +1650,7 @@ export interface Queries {
     UpsertPaidRequest: IUpsertPaidRequestResult;
     SelectPlanProfile: ISelectPlanProfileResult;
     SelectAppGrants: ISelectAppGrantsResult;
+    RecordPolarEvent: IRecordPolarEventResult;
     InsertSqliteConnection: IInsertSqliteConnectionResult;
     SelectSqliteConnectionsByApp: ISelectSqliteConnectionsByAppResult;
     SelectSqliteConnectionById: ISelectSqliteConnectionByIdResult;
@@ -2426,6 +2432,27 @@ export interface IPaidRequestsTable {
     relationType: (typeof schema)["paid_requests"]["_relationType"];
     indexes: keyof (typeof schema)["paid_requests"]["_indexes"];
     constraints: keyof (typeof schema)["paid_requests"]["_constraints"];
+}
+
+/** Columns of `polar_events`. */
+export interface IPolarEventsColumns {
+    id: string;
+    delivery_id: string;
+    event_type: string;
+    owner_id: import("#lib/api/identifiers.ts").OwnerId;
+    customer_id: string;
+    processed_at: Date | null;
+    /** Derived from the uuidv7 id; the moment the row was created. */
+    created_at: Date;
+    updated_at: Date;
+}
+
+/** Schema of `polar_events`. */
+export interface IPolarEventsTable {
+    columns: IPolarEventsColumns;
+    relationType: (typeof schema)["polar_events"]["_relationType"];
+    indexes: keyof (typeof schema)["polar_events"]["_indexes"];
+    constraints: keyof (typeof schema)["polar_events"]["_constraints"];
 }
 
 /** Columns of `profiles`. */
@@ -3268,6 +3295,30 @@ export const schema = {
             paid_requests_type_check: { _constraintName: "paid_requests_type_check" }
         }
     },
+    polar_events: {
+        _relationName: "polar_events",
+        _relationType: "table",
+        _columns: {
+            id: { _columnName: "id", _foreignKeys: {} },
+            delivery_id: { _columnName: "delivery_id", _foreignKeys: {} },
+            event_type: { _columnName: "event_type", _foreignKeys: {} },
+            owner_id: { _columnName: "owner_id", _foreignKeys: { polar_events_owner_id_fkey: { _constraintName: "polar_events_owner_id_fkey", _references: { _relationName: "profiles", _columnName: "owner_id" } } } },
+            customer_id: { _columnName: "customer_id", _foreignKeys: {} },
+            processed_at: { _columnName: "processed_at", _foreignKeys: {} },
+            created_at: { _columnName: "created_at", _foreignKeys: {} },
+            updated_at: { _columnName: "updated_at", _foreignKeys: {} }
+        },
+        _indexes: {
+            pending_polar_events: { _indexName: "pending_polar_events" },
+            polar_events_delivery_id_key: { _indexName: "polar_events_delivery_id_key" },
+            polar_events_pkey: { _indexName: "polar_events_pkey" }
+        },
+        _constraints: {
+            polar_events_delivery_id_key: { _constraintName: "polar_events_delivery_id_key" },
+            polar_events_owner_id_fkey: { _constraintName: "polar_events_owner_id_fkey" },
+            polar_events_pkey: { _constraintName: "polar_events_pkey" }
+        }
+    },
     profiles: {
         _relationName: "profiles",
         _relationType: "table",
@@ -3417,6 +3468,7 @@ export interface Tables {
     live_apps: ILiveAppsTable;
     operations: IOperationsTable;
     paid_requests: IPaidRequestsTable;
+    polar_events: IPolarEventsTable;
     profiles: IProfilesTable;
     purgeable_apps: IPurgeableAppsTable;
     sqlite_connections: ISqliteConnectionsTable;
