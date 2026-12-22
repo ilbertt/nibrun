@@ -3,8 +3,9 @@ import type { DeployPreset } from '#presets.ts';
 
 const REQUEST_TIMEOUT_MS = 120_000;
 const HTTP_NOT_FOUND = 404;
-const GITHUB_RELEASE_PATH = /^\/([^/]+\/[^/]+)\/releases\/download\/([^/]+)\/([^/]+)$/;
+const RELEASE_DOWNLOAD_PATH = /^\/([^/]+\/[^/]+)\/releases\/download\/([^/]+)\/([^/]+)$/;
 const GITHUB_LATEST_RELEASE_PATH = /^\/repos\/[^/]+\/[^/]+\/releases\/latest$/;
+const SQUARESPHERE_FORGEJO_ORIGIN = 'https://git.assilvestrar.club';
 const SHA256_DIGEST = /^sha256:([0-9a-f]{64})$/;
 
 const BUGSTAGE_RELEASE_PATH = /^\/meta\/bugstage\/bugstage\/download\/([^/]+)\/([^/]+)$/;
@@ -32,7 +33,7 @@ export type Release = {
   prerelease: boolean;
   published_at: string;
   html_url: string;
-  assets: { name: string; browser_download_url: string; digest: string | null }[];
+  assets: { name: string; browser_download_url: string; digest?: string | null }[];
 };
 
 type UpdateOptions = {
@@ -59,8 +60,9 @@ export async function findUpdate(options: UpdateOptions): Promise<PresetUpdate |
   if (!artifact) {
     return undefined;
   }
-  if (artifact.url.hostname === 'github.com') {
-    return await findGithubUpdate({ ...options, previous, artifact });
+  const apiBase = releaseApiBase(artifact.url);
+  if (apiBase !== undefined) {
+    return await findHostedReleaseUpdate({ ...options, previous, artifact, apiBase });
   }
   if (
     artifact.url.origin === 'https://ganigeorgiev.com' &&
@@ -81,28 +83,37 @@ function updateArtifact(previous: PresetPin): UpdateArtifact | undefined {
   const binary: UpdateArtifact = { url: new URL(previous.binary), field: 'binary' };
   if (previous['initial-data'] !== undefined && previous['initial-data'] !== previous.binary) {
     const url = new URL(previous['initial-data']);
-    if (githubReleaseTag(url) === previous.version) {
+    if (releaseTag(url) === previous.version) {
       return { url, field: 'initial-data' };
     }
-    if (githubReleaseTag(binary.url) !== previous.version) {
+    if (releaseTag(binary.url) !== previous.version) {
       return undefined;
     }
   }
   return previous.sha256 === undefined ? undefined : binary;
 }
 
-function githubReleaseTag(url: URL): string | undefined {
+function releaseApiBase(url: URL): string | undefined {
+  if (url.hostname === 'github.com') {
+    return 'https://api.github.com';
+  }
+  if (url.origin === SQUARESPHERE_FORGEJO_ORIGIN) {
+    return `${url.origin}/api/v1`;
+  }
+}
+
+function releaseTag(url: URL): string | undefined {
   const tag =
-    url.hostname === 'github.com' ? GITHUB_RELEASE_PATH.exec(url.pathname)?.[2] : undefined;
+    releaseApiBase(url) === undefined ? undefined : RELEASE_DOWNLOAD_PATH.exec(url.pathname)?.[2];
   return tag === undefined ? undefined : decodeURIComponent(tag);
 }
 
-async function findGithubUpdate(
-  options: UpdateOptions & { previous: PresetPin; artifact: UpdateArtifact },
+async function findHostedReleaseUpdate(
+  options: UpdateOptions & { previous: PresetPin; artifact: UpdateArtifact; apiBase: string },
 ) {
-  const { previous, request, slug, artifact } = options;
+  const { previous, request, slug, artifact, apiBase } = options;
   const { url } = artifact;
-  const match = GITHUB_RELEASE_PATH.exec(url.pathname);
+  const match = RELEASE_DOWNLOAD_PATH.exec(url.pathname);
   if (!match) {
     throw new Error(`Unsupported release URL: ${url}`);
   }
@@ -112,7 +123,7 @@ async function findGithubUpdate(
   if (decodeURIComponent(tag) !== previous.version) {
     throw new Error(`Version and release tag disagree for ${slug}`);
   }
-  const endpoint = `https://api.github.com/repos/${repository}/releases`;
+  const endpoint = `${apiBase}/repos/${repository}/releases`;
   const latestUrl = `${endpoint}/latest`;
   const latestResponse = await request(latestUrl);
   const latest =
@@ -140,12 +151,12 @@ async function findGithubUpdate(
   return {
     slug,
     previous,
-    next: await nextGithubPin({ previous, latest, asset, request, field: artifact.field }),
+    next: await nextReleasePin({ previous, latest, asset, request, field: artifact.field }),
     releaseUrl: latest.html_url,
   };
 }
 
-async function nextGithubPin(options: {
+async function nextReleasePin(options: {
   previous: PresetPin;
   latest: Release;
   asset: Release['assets'][number];
