@@ -1,0 +1,48 @@
+import { afterEach, expect, mock, spyOn, test } from 'bun:test';
+import { StatusMap } from 'elysia';
+import { registeredAccount } from '#tests/controllers/support/accounts.ts';
+import { ORIGIN, send } from '#tests/controllers/support/api.ts';
+
+const { auth, AccountServicePlugin } = await import('#services/plugins.ts');
+const url = `${ORIGIN}/api/account`;
+
+afterEach(function restoreMocks() {
+  mock.restore();
+});
+
+test('the account overview is private to registered accounts', async () => {
+  const get = spyOn(AccountServicePlugin.decorator.accountService, 'get');
+  expect((await send({ url })).status).toBe(StatusMap.Unauthorized);
+  const anonymous = await auth.api.signInAnonymous({ returnHeaders: true });
+  const headers = { authorization: `Bearer ${anonymous.response.token}` };
+  expect((await send({ url, headers })).status).toBe(StatusMap.Forbidden);
+  expect(get).not.toHaveBeenCalled();
+});
+
+test('the session selects the owner and unlimited apps serialize as null', async () => {
+  const account = await registeredAccount();
+  const get = spyOn(AccountServicePlugin.decorator.accountService, 'get').mockResolvedValue({
+    billing: {
+      planId: 'hobby',
+      subscription: {
+        status: 'trialing',
+        currentPeriodEnd: '2027-01-22T00:00:00.000Z',
+        cancelAtPeriodEnd: false,
+      },
+    },
+    limits: { apps: null, awake: 5, alwaysOn: 1 },
+    features: { customDomains: true, customBuckets: false },
+    appGrants: [],
+  });
+  const response = await send({
+    url: `${url}?ownerId=another-owner`,
+    headers: { cookie: account.cookie },
+  });
+  expect(response.status).toBe(StatusMap.OK);
+  expect(get).toHaveBeenCalledWith({ ownerId: account.ownerId });
+  expect(response.headers.get('cache-control')).toContain('no-store');
+  expect(await response.json()).toMatchObject({
+    billing: { planId: 'hobby', subscription: { status: 'trialing' } },
+    limits: { apps: null },
+  });
+});

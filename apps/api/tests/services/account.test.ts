@@ -4,19 +4,19 @@ import type { SQL } from 'bun';
 import type { Queries } from '#db/queries.gen.ts';
 import { PlanGrantsRepository } from '#repositories/plan-grants.repository.ts';
 import { SubscriptionsRepository } from '#repositories/subscriptions.repository.ts';
-import { AccountPlanService } from '#services/account-plan.service.ts';
+import { AccountService } from '#services/account.service.ts';
 import { startTestDatabase, stopTestDatabase } from '#tests/support/database.ts';
 import { createDeployedApp } from '#tests/support/deployed-app.ts';
 import { TEST_HOST_ID } from '#tests/support/hosts.ts';
 
 const DATABASE_START_TIMEOUT_MS = 180_000;
 let sql: SQL;
-let service: AccountPlanService;
+let service: AccountService;
 
 beforeAll(async () => {
   sql = await startTestDatabase();
   const typed = withTypes<Queries>(sql);
-  service = new AccountPlanService({
+  service = new AccountService({
     grants: new PlanGrantsRepository(typed),
     subscriptions: new SubscriptionsRepository(typed),
   });
@@ -37,12 +37,9 @@ test('operator grants stay scoped to the live app, not the whole account or othe
     WHERE owner_id = ${ownerId}`;
   await sql`UPDATE nibrun.apps SET activation = 'always', quota_custom_domains_max_count = 2 WHERE id = ${appId}`;
   expect(await service.get({ ownerId })).toEqual({
-    planId: 'free',
-    appLimit: 8,
-    awakeLimit: 1,
-    includedAlwaysOn: 0,
-    customDomains: false,
-    customBuckets: true,
+    billing: { planId: 'free', subscription: null },
+    limits: { apps: 8, awake: 1, alwaysOn: 0 },
+    features: { customDomains: false, customBuckets: true },
     appGrants: [{ appId, alwaysOn: true, customDomainLimit: 2, memoryMib: 256 }],
   });
   expect((await service.get({ ownerId: other.ownerId })).appGrants).toEqual([]);
@@ -65,23 +62,32 @@ test('extra memory alone is an app grant and does not create an always-on slot',
 test('a scheduled cancellation keeps paid access until the earlier of the period or access end', async () => {
   const { ownerId } = await createDeployedApp({ sql, name: 'paid', hostId: TEST_HOST_ID });
   await sql`UPDATE nibrun.profiles SET quota_apps_max_count = 3 WHERE owner_id = ${ownerId}`;
+  const periodEnd = new Date();
+  periodEnd.setUTCDate(periodEnd.getUTCDate() + 1);
   await sql`INSERT INTO nibrun.subscriptions
     (owner_id, polar_customer_id, polar_subscription_id, plan_id, status,
      current_period_end, cancel_at_period_end, ends_at, observed_at)
     VALUES (${ownerId}, gen_random_uuid(), gen_random_uuid(), 'pro', 'active',
-            now() + interval '1 month', true, now() + interval '1 month', now())`;
-  expect(await service.get({ ownerId })).toMatchObject({
-    planId: 'pro',
-    appLimit: null,
-    awakeLimit: 15,
-    includedAlwaysOn: 5,
-    customDomains: true,
+            ${periodEnd}, true, now() + interval '1 hour', now())`;
+  expect(await service.get({ ownerId })).toEqual({
+    billing: {
+      planId: 'pro',
+      subscription: {
+        status: 'active',
+        currentPeriodEnd: periodEnd.toISOString(),
+        cancelAtPeriodEnd: true,
+      },
+    },
+    limits: { apps: null, awake: 15, alwaysOn: 5 },
+    features: { customDomains: true, customBuckets: false },
+    appGrants: [],
   });
+  const free = { planId: 'free', subscription: null } as const;
   await sql`UPDATE nibrun.subscriptions SET ends_at = now() WHERE owner_id = ${ownerId}`;
-  expect(await service.get({ ownerId })).toMatchObject({ planId: 'free', appLimit: 3 });
+  expect(await service.get({ ownerId })).toMatchObject({ billing: free, limits: { apps: 3 } });
   await sql`UPDATE nibrun.subscriptions SET ends_at = NULL, current_period_end = now() WHERE owner_id = ${ownerId}`;
-  expect((await service.get({ ownerId })).planId).toBe('free');
+  expect((await service.get({ ownerId })).billing).toEqual(free);
   await sql`UPDATE nibrun.subscriptions SET current_period_end = now() + interval '1 month',
     status = 'canceled' WHERE owner_id = ${ownerId}`;
-  expect((await service.get({ ownerId })).planId).toBe('free');
+  expect((await service.get({ ownerId })).billing).toEqual(free);
 });
