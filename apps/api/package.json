@@ -28,6 +28,7 @@
     "@ilbertt/better-auth-bun-sql": "^0.4.1",
     "@ilbertt/bun-sqlgen": "^0.7.0",
     "@modelcontextprotocol/server": "^2.4.0",
+    "@prometheus-io/client": "^0.16.1",
     "@repo/api-constants": "workspace:*",
     "@repo/app-ui": "workspace:*",
     "@repo/global-constants": "workspace:*",

@@ -37,12 +37,12 @@ export function makeSqliteQueryPoll<E, R>({
 
     function answer({ query, sessionToken }: { query: SqliteQuery; sessionToken: SecretString }) {
       return Effect.gen(function* () {
-        const outcome = yield* sessions
-          .request(query)
-          .pipe(Effect.catchAllCause(() => Effect.succeed(CLOSED)));
+        const [elapsed, outcome] = yield* Effect.timed(
+          sessions.request(query).pipe(Effect.catchAllCause(() => Effect.succeed(CLOSED))),
+        );
         yield* control.sendSqliteQueryResult({
           sessionToken,
-          result: { queryId: query.queryId, outcome },
+          result: { queryId: query.queryId, outcome, processingMs: Duration.toMillis(elapsed) },
         });
       }).pipe(Effect.tapErrorTag('ControlPlaneError', onExpired));
     }

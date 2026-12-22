@@ -9,8 +9,10 @@ import { AgentReportedStateController } from '#routes/internal/agent/reported-st
 import { AgentSessionController } from '#routes/internal/agent/session/controller.ts';
 import { AgentSqliteQueryController } from '#routes/internal/agent/sqlite-query/controller.ts';
 import { AgentSqliteQueryResultController } from '#routes/internal/agent/sqlite-query-result/controller.ts';
+import { MetricsController } from '#routes/internal/metrics/controller.ts';
 
 export const InternalController = new Elysia({ prefix: RoutePrefix.Internal })
+  .use(MetricsController)
   .use(AgentSessionController)
   .use(AgentDesiredStateController)
   .use(AgentReportedStateController)

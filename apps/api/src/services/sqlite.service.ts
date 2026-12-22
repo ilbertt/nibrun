@@ -1,9 +1,18 @@
 import type { AppId, DeploymentId, GuestPath } from '@repo/protocol';
-import type { HranaPipelineSessionContract, HranaStmt, HranaStmtResult } from '@repo/sqlite';
-import { HranaError, HranaPipelineRelay, HranaStreams } from '@repo/sqlite';
+import {
+  HranaError,
+  HranaPipelineRelay,
+  type HranaPipelineRespBody,
+  type HranaPipelineSessionContract,
+  type HranaStmt,
+  type HranaStmtResult,
+  HranaStreams,
+  parseHranaPipeline,
+} from '@repo/sqlite';
 import type { OwnerId, SqliteConnectionId } from '#lib/api/identifiers.ts';
 import type { SqliteConnection } from '#lib/api/sqlite-connection.ts';
 import { BadGatewayError, BadRequestError, ConflictError, NotFoundError } from '#lib/errors.ts';
+import { sqlitePipelineTimer } from '#lib/sqlite/metrics.ts';
 import { SQLITE_CONNECTIONS_BASE_PATH } from '#lib/sqlite/routes.ts';
 import { toTimestamp } from '#lib/timestamp.ts';
 import type { DeploymentsRepositoryContract } from '#repositories/deployments.repository.ts';
@@ -156,24 +165,33 @@ export class SqliteService extends Service {
     body: unknown;
     signal: AbortSignal;
   }) {
-    const { connection, deployment } = await this.connected({ id, ownerId });
-    const prefix = connectionScopePrefix({ id, ownerId });
-    const scope = `${prefix}${deployment.id}`;
-    await this.streams.closeScopes({
-      matches(candidate) {
-        return candidate.startsWith(prefix) && candidate !== scope;
-      },
-    });
-    const openSession = this.openSession;
-    function open({ signal }: { signal: AbortSignal }) {
-      return openSession({
-        appId: connection.app_id,
-        deploymentId: deployment.id,
-        path: connection.sqlite_file_path,
-        signal,
+    const timing = sqlitePipelineTimer();
+    let response: HranaPipelineRespBody | undefined;
+    try {
+      const { connection, deployment } = await this.connected({ id, ownerId });
+      const prefix = connectionScopePrefix({ id, ownerId });
+      const scope = `${prefix}${deployment.id}`;
+      await this.streams.closeScopes({
+        matches(candidate) {
+          return candidate.startsWith(prefix) && candidate !== scope;
+        },
       });
+      const pipeline = parseHranaPipeline(body);
+      timing.classify(pipeline);
+      const openSession = this.openSession;
+      function open({ signal }: { signal: AbortSignal }) {
+        return openSession({
+          appId: connection.app_id,
+          deploymentId: deployment.id,
+          path: connection.sqlite_file_path,
+          signal,
+        });
+      }
+      response = await this.pipelineRelay.handle({ body: pipeline, scope, open, signal });
+      return response;
+    } finally {
+      timing.finish({ response, signal });
     }
-    return await this.pipelineRelay.handle({ body, scope, open, signal });
   }
 
   private async findConnection(input: SqliteConnectionByIdInput): Promise<SqliteConnectionRow> {

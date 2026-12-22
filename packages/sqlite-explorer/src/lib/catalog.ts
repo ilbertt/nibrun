@@ -1,14 +1,13 @@
 import type { DatabaseObject, DetailedObject, ObjectDetail } from '@libredb/studio/types';
-import { SQLITE_OBJECT_KINDS } from '#lib/capabilities.ts';
+import { SQLITE_CATALOG_KINDS, SQLITE_CATALOG_SQL } from '@repo/sqlite/catalog';
 import type { SqliteDatabase } from '#lib/client.ts';
 import { groupSqliteForeignKeys, SQLITE_FOREIGN_KEY_QUERY } from '#lib/foreign-keys.ts';
 import { readSqliteIndexes } from '#lib/indexes.ts';
 
 export async function listSqliteObjects(database: SqliteDatabase): Promise<DatabaseObject[]> {
-  const kinds = SQLITE_OBJECT_KINDS.map((kind) => kind.id);
   const result = await database.execute({
-    sql: `SELECT name, type FROM sqlite_schema WHERE type IN (${kinds.map(() => '?').join(', ')}) AND name NOT GLOB 'sqlite_*' ORDER BY name`,
-    args: kinds,
+    sql: SQLITE_CATALOG_SQL,
+    args: [...SQLITE_CATALOG_KINDS],
   });
   return result.rows.map((row) => ({
     name: String(row.name),

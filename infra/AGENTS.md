@@ -215,6 +215,10 @@ Cloudflare Access is the only login. Grafana grants anonymous Viewer access insi
 proxy boundary, disables its login form and basic authentication, and creates no initial admin
 user. Production publishes no Grafana host port.
 The operations dashboard and data source are file-provisioned under `infra/grafana/`.
+Prometheus scrapes `/internal/metrics` through the private proxy's Docker-only port; the proxy
+forwards this path to the API's control socket. Pipeline timing starts after HTTP authentication. Relay timings
+separate host pickup from the round trip after pickup; agent-reported processing is a subset
+of the round trip. Metrics must not label SQL, database paths, connection IDs, or app IDs.
 
 The control-plane `docker-metrics` container uses Alloy's built-in cAdvisor exporter to send
 container CPU, memory, network, filesystem usage and disk I/O metrics directly to Prometheus.

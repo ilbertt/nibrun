@@ -59,5 +59,6 @@ export type SqliteOutcome = typeof SqliteOutcomeSchema.static;
 export const SqliteQueryResultSchema = Type.Object({
   queryId: SqliteQueryIdSchema,
   outcome: SqliteOutcomeSchema,
+  processingMs: Type.Optional(Type.Number({ minimum: 0 })),
 });
 export type SqliteQueryResult = typeof SqliteQueryResultSchema.static;

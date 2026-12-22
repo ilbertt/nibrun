@@ -1,4 +1,8 @@
 global:
   scrape_interval: 30s
   evaluation_interval: 30s
-scrape_configs: []
+scrape_configs:
+  - job_name: nibrun-api
+    metrics_path: /internal/metrics
+    static_configs:
+      - targets: ['internal-caddy:9091']

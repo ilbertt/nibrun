@@ -14,6 +14,12 @@
   },
   "links": [
     {
+      "title": "SQLite operations",
+      "type": "link",
+      "url": "/d/sqlite-operations",
+      "keepTime": true
+    },
+    {
       "title": "Logs",
       "type": "link",
       "url": "/d/nibrunner-logs",

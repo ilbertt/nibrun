@@ -13,12 +13,27 @@
 	@agent {
 		remote_ip {$VPC_IPV4_CIDR_BLOCK}
 		path /internal/*
+		not path /internal/metrics
 	}
 	handle @agent {
 		reverse_proxy unix/{$AGENT_SOCKET} {
 			lb_try_duration 30s
 			lb_try_interval 250ms
 		}
+	}
+	handle {
+		respond 404
+	}
+}
+
+# Scraped over the Docker network only; this port is not published on the host.
+:9091 {
+	@metrics {
+		method GET
+		path /internal/metrics
+	}
+	handle @metrics {
+		reverse_proxy unix/{$AGENT_SOCKET}
 	}
 	handle {
 		respond 404

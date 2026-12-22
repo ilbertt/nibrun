@@ -9,6 +9,7 @@ import {
 } from '@repo/protocol';
 import { Value } from '@sinclair/typebox/value';
 import { TooManyRequestsError } from '#lib/errors.ts';
+import { observeSqliteRelay } from '#lib/sqlite/metrics.ts';
 
 const MAX_PENDING_QUERIES = 1024;
 const MAX_PARKED_HOSTS = 1024;
@@ -17,8 +18,9 @@ type Answer = { outcome: SqliteOutcome; hostId: HostId };
 type Pending = {
   readonly query: SqliteQuery;
   readonly targetHostId: HostId;
+  readonly queuedAt: number;
   readonly settle: (answer: Answer) => void;
-  claimedBy: HostId | undefined;
+  claim: { hostId: HostId; at: number } | undefined;
 };
 type Host = SqliteQueryRequest & {
   readonly hostId: HostId;
@@ -44,6 +46,11 @@ export class PendingSqliteQueries {
 
     function abandon() {
       queries.delete(query.queryId);
+      observeSqliteRelay({
+        operation: query.operation.type,
+        phase: pending.claim ? 'unanswered' : 'unclaimed',
+        elapsedMs: performance.now() - (pending.claim?.at ?? pending.queuedAt),
+      });
       reject(signal.reason);
     }
     function settle(answer: Answer) {
@@ -51,7 +58,13 @@ export class PendingSqliteQueries {
       resolve(answer);
     }
 
-    const pending: Pending = { query, targetHostId, settle, claimedBy: undefined };
+    const pending: Pending = {
+      query,
+      targetHostId,
+      settle,
+      queuedAt: performance.now(),
+      claim: undefined,
+    };
     queries.set(query.queryId, pending);
     signal.addEventListener('abort', abandon, { once: true });
     if (signal.aborted) {
@@ -70,7 +83,7 @@ export class PendingSqliteQueries {
   > {
     for (const pending of this.#queries.values()) {
       if (eligible({ pending, host: input })) {
-        pending.claimedBy = input.hostId;
+        recordClaim({ pending, hostId: input.hostId });
         return Promise.resolve(pending.query);
       }
     }
@@ -98,10 +111,24 @@ export class PendingSqliteQueries {
     return promise;
   }
 
-  answer({ hostId, queryId, outcome }: SqliteQueryResult & { hostId: HostId }): boolean {
+  answer({
+    hostId,
+    queryId,
+    outcome,
+    processingMs,
+  }: SqliteQueryResult & { hostId: HostId }): boolean {
     const pending = this.#queries.get(queryId);
-    if (!pending || pending.claimedBy !== hostId) {
+    if (!pending || pending.claim?.hostId !== hostId) {
       return false;
+    }
+    const operation = pending.query.operation.type;
+    observeSqliteRelay({
+      operation,
+      phase: 'round_trip',
+      elapsedMs: performance.now() - pending.claim.at,
+    });
+    if (processingMs !== undefined && Number.isFinite(processingMs)) {
+      observeSqliteRelay({ operation, phase: 'host', elapsedMs: processingMs });
     }
     this.#queries.delete(queryId);
     pending.settle({ hostId, outcome });
@@ -112,12 +139,22 @@ export class PendingSqliteQueries {
     for (const host of this.#hosts) {
       if (eligible({ pending, host })) {
         this.#hosts.delete(host);
-        pending.claimedBy = host.hostId;
+        recordClaim({ pending, hostId: host.hostId });
         host.hand(pending.query);
         return;
       }
     }
   }
+}
+
+function recordClaim({ pending, hostId }: { pending: Pending; hostId: HostId }): void {
+  const at = performance.now();
+  pending.claim = { hostId, at };
+  observeSqliteRelay({
+    operation: pending.query.operation.type,
+    phase: 'pickup',
+    elapsedMs: at - pending.queuedAt,
+  });
 }
 
 function eligible({
@@ -128,7 +165,7 @@ function eligible({
   host: SqliteQueryRequest & { hostId: HostId };
 }): boolean {
   return (
-    pending.claimedBy === undefined &&
+    pending.claim === undefined &&
     pending.targetHostId === host.hostId &&
     host.servedDeployments.some(function matches(deployment) {
       return (

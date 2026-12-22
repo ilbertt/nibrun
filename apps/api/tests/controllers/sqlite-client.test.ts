@@ -3,6 +3,7 @@ import { createClient } from '@libsql/client/http';
 import type { SqliteOutcome, SqliteQuery } from '@repo/protocol';
 import { GuestPathSchema } from '@repo/protocol';
 import type { HranaStreamRequest, HranaStreamResult } from '@repo/sqlite';
+import { SQLITE_CATALOG_KINDS, SQLITE_CATALOG_SQL } from '@repo/sqlite/catalog';
 import { Value } from '@sinclair/typebox/value';
 import { StatusMap } from 'elysia';
 import type { Auth } from '#lib/auth/better-auth.ts';
@@ -10,13 +11,15 @@ import { RoutePrefix } from '#lib/routes/prefixes.ts';
 import { openRemoteSqliteSession } from '#lib/sqlite/remote-session.ts';
 import { SqliteService } from '#services/sqlite.service.ts';
 import { SqliteRelayService } from '#services/sqlite-relay.service.ts';
-import { sendRequest } from '#tests/controllers/support/api.ts';
+import { useAgentListener } from '#tests/controllers/support/agent.ts';
+import { ORIGIN, sendRequest } from '#tests/controllers/support/api.ts';
 import { APP_ID, DEPLOYMENT_ID, OWNER_ID } from '#tests/services/support/fixtures.ts';
 import { deploymentHostsRepository } from '#tests/support/deployment-hosts.ts';
 import { SQLITE_HOST_ID } from '#tests/support/sqlite.ts';
 import { sqliteConnectionsFixture } from '#tests/support/sqlite-connections.ts';
 
 const { auth, SqliteServicePlugin } = await import('#services/plugins.ts');
+const { unix } = useAgentListener();
 
 afterEach(function restoreMocks() {
   mock.restore();
@@ -118,7 +121,12 @@ async function fixture() {
           };
           break;
       }
-      relay.acceptResult({ hostId: SQLITE_HOST_ID, queryId: query.queryId, outcome });
+      relay.acceptResult({
+        hostId: SQLITE_HOST_ID,
+        queryId: query.queryId,
+        outcome,
+        processingMs: 7.5,
+      });
     }
   }
   const guest = serveGuest();
@@ -166,6 +174,31 @@ async function fixture() {
   }
   return { client, selected, queries, close };
 }
+
+async function scrapeMetrics(): Promise<string> {
+  const response = await fetch(`${ORIGIN}${RoutePrefix.Internal}/metrics`, { unix });
+  expect(response.status).toBe(StatusMap.OK);
+  expect(response.headers.get('content-type')).toStartWith('text/plain');
+  return await response.text();
+}
+
+test('a browser-style catalog request is exported separately from queries and with relay timings', async () => {
+  const connection = await fixture();
+  const catalog = /^nibrun_sqlite_pipeline_seconds_count\{kind="catalog",outcome="ok"\} (\d+)$/m;
+  const host = /^nibrun_sqlite_relay_seconds_count\{operation="pipeline",phase="host"\} (\d+)$/m;
+  const pickup =
+    /^nibrun_sqlite_relay_seconds_count\{operation="pipeline",phase="pickup"\} (\d+)$/m;
+  try {
+    const before = await scrapeMetrics();
+    await connection.client.execute({ sql: SQLITE_CATALOG_SQL, args: [...SQLITE_CATALOG_KINDS] });
+    const after = await scrapeMetrics();
+    for (const series of [catalog, host, pickup]) {
+      expect(Number(after.match(series)?.[1])).toBe(Number(before.match(series)?.[1] ?? 0) + 1);
+    }
+  } finally {
+    await connection.close();
+  }
+});
 
 test('the official SDK authenticates through the public controller and relays complete guest pipelines', async () => {
   const connection = await fixture();

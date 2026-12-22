@@ -1,9 +1,12 @@
 import type { ProviderCapabilities } from '@libredb/studio/types';
 import type { WorkspaceFeatures } from '@libredb/studio/workspace';
+import { SQLITE_CATALOG_KINDS } from '@repo/sqlite/catalog';
+
+const [table, view] = SQLITE_CATALOG_KINDS;
 
 export const SQLITE_OBJECT_KINDS = [
-  { id: 'table', role: 'relation', label: 'Table', labelPlural: 'Tables', hasColumns: true },
-  { id: 'view', role: 'relation', label: 'View', labelPlural: 'Views', hasColumns: true },
+  { id: table, role: 'relation', label: 'Table', labelPlural: 'Tables', hasColumns: true },
+  { id: view, role: 'relation', label: 'View', labelPlural: 'Views', hasColumns: true },
 ] as const satisfies ProviderCapabilities['objectKinds'];
 
 export const SQLITE_WORKSPACE_CAPABILITIES: ProviderCapabilities = {

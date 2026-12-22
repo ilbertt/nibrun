@@ -17,6 +17,7 @@
   "dependencies": {
     "@libredb/studio": "0.18.0",
     "@libsql/client": "catalog:",
+    "@repo/sqlite": "workspace:*",
     "@repo/ui": "workspace:*",
     "lucide-react": "catalog:",
     "monaco-editor": "0.57.0",
@@ -31,7 +32,6 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "typescript": "catalog:",
-    "vite": "catalog:",
-    "@repo/sqlite": "workspace:*"
+    "vite": "catalog:"
   }
 }

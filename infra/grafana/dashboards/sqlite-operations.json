@@ -1,0 +1,103 @@
+{
+  "uid": "sqlite-operations",
+  "title": "SQLite operations",
+  "description": "Control-plane SQLite pipeline latency and the time spent handing work to the execution host.",
+  "schemaVersion": 41,
+  "version": 1,
+  "editable": false,
+  "timezone": "browser",
+  "tags": ["nibrunner", "sqlite"],
+  "refresh": "30s",
+  "time": { "from": "now-24h", "to": "now" },
+  "links": [
+    {
+      "title": "Host operations and wake phases",
+      "type": "link",
+      "url": "/d/nibrunner-operations",
+      "keepTime": true
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "title": "SQLite pipeline latency",
+      "description": "Server-side handling after authentication. Catalog includes the explorer's initial list of tables and views as well as subsequent catalog reads. Does not include browser queueing, network time or rendering.",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "nibrunner-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.50, sum by (le, kind) (rate(nibrun_sqlite_pipeline_seconds_bucket{job=\"nibrun-api\",outcome=\"ok\"}[$__rate_interval])))",
+          "legendFormat": "p50 {{kind}}"
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum by (le, kind) (rate(nibrun_sqlite_pipeline_seconds_bucket{job=\"nibrun-api\",outcome=\"ok\"}[$__rate_interval])))",
+          "legendFormat": "p95 {{kind}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "s", "custom": { "spanNulls": false } }
+      },
+      "options": { "tooltip": { "mode": "multi" } }
+    },
+    {
+      "id": 2,
+      "title": "SQLite pipeline outcomes",
+      "description": "Pipeline rate by kind and result, including request cancellation and failures.",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "nibrunner-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (kind, outcome) (rate(nibrun_sqlite_pipeline_seconds_count{job=\"nibrun-api\"}[$__rate_interval]))",
+          "legendFormat": "{{kind}} · {{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "reqps", "custom": { "spanNulls": false } }
+      },
+      "options": { "tooltip": { "mode": "multi" } }
+    },
+    {
+      "id": 3,
+      "title": "SQLite relay pickup and round trip",
+      "description": "Pickup measures time waiting for an eligible host poll. Round trip is measured after pickup and includes transport and host processing. Unclaimed and unanswered show waits that ended without pickup or a result.",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "nibrunner-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le, operation, phase) (rate(nibrun_sqlite_relay_seconds_bucket{job=\"nibrun-api\",phase!=\"host\"}[$__rate_interval])))",
+          "legendFormat": "p95 {{operation}} · {{phase}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "s", "custom": { "spanNulls": false } }
+      },
+      "options": { "tooltip": { "mode": "multi" } }
+    },
+    {
+      "id": 4,
+      "title": "SQLite host processing",
+      "description": "Measured on the execution host. Open includes establishing the guest connection, waking an idle guest if needed, and opening the database. Pipeline includes executing the SQL and transferring the result from the guest. Not additive with relay round trip.",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "nibrunner-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le, operation) (rate(nibrun_sqlite_relay_seconds_bucket{job=\"nibrun-api\",phase=\"host\"}[$__rate_interval])))",
+          "legendFormat": "p95 {{operation}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "s", "custom": { "spanNulls": false } }
+      },
+      "options": { "tooltip": { "mode": "multi" } }
+    }
+  ]
+}

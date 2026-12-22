@@ -2,7 +2,7 @@ import type { HranaPipelineReqBody, HranaPipelineRespBody } from '#hrana.ts';
 import { HranaError } from '#hrana-error.ts';
 import type { HranaPipelineSessionContract } from '#hrana-session.ts';
 import type { HranaStream, HranaStreams } from '#hrana-streams.ts';
-import { parseHranaPipeline, parseHranaPipelineResponse } from '#hrana-validation.ts';
+import { parseHranaPipelineResponse } from '#hrana-validation.ts';
 
 export class HranaPipelineRelay {
   readonly #streams: HranaStreams;
@@ -13,17 +13,16 @@ export class HranaPipelineRelay {
   }
 
   async handle({
-    body,
+    body: pipeline,
     scope,
     open,
     signal,
   }: {
-    body: unknown;
+    body: HranaPipelineReqBody;
     scope: string;
     open: (input: { signal: AbortSignal }) => Promise<HranaPipelineSessionContract>;
     signal: AbortSignal;
   }): Promise<HranaPipelineRespBody> {
-    const pipeline = parseHranaPipeline(body);
     const stream = await this.#streams.acquire({
       baton: pipeline.baton ?? null,
       scope,
