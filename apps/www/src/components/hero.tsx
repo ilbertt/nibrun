@@ -1,5 +1,6 @@
 import { MCP_PATH, WWW_TAGLINE } from '@repo/global-constants';
 import { Button } from '@repo/ui/components/button';
+import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 
 import chatgptIcon from '#assets/providers/chatgpt.svg';
@@ -106,9 +107,18 @@ export function Hero() {
         A single binary or public container image gets its own Firecracker microVM, persistent{' '}
         <code>data/</code> for SQLite and files, and an HTTPS URL.
       </p>
-      <Button size="lg" nativeButton={false} render={<a href={`${DASHBOARD_ORIGIN}${MCP_PATH}`} />}>
-        Connect your AI
-      </Button>
+      <div className="flex flex-col items-center gap-3">
+        <Button
+          size="lg"
+          nativeButton={false}
+          render={<a href={`${DASHBOARD_ORIGIN}${MCP_PATH}`} />}
+        >
+          Connect your agent
+        </Button>
+        <Button variant="outline" size="lg" nativeButton={false} render={<Link to="/drop" />}>
+          Drag & drop
+        </Button>
+      </div>
     </div>
   );
 }

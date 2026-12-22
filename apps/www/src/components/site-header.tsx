@@ -14,8 +14,8 @@ export function SiteHeader() {
     <header className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-1 pt-5 pb-16 sm:grid-cols-[1fr_auto_1fr]">
       <HomeLink />
       <div className="flex items-center justify-center gap-1">
-        {/* Apps joins at `sm` and Drag & drop at `md`: Blog, Pricing, the star and the deploy key
-            already fill a phone, and another label there causes horizontal scroll. */}
+        {/* Apps joins at `sm`: Blog, Pricing, the star and the dashboard key already fill a
+            phone, and another label there causes horizontal scroll. */}
         <Button
           variant="ghost"
           size="sm"
@@ -23,14 +23,6 @@ export function SiteHeader() {
           render={<Link to="/apps" search={{ category: undefined }} />}
         >
           Apps
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="hidden md:inline-flex"
-          render={<Link to="/drop" />}
-        >
-          Drag & drop
         </Button>
         <Button variant="ghost" size="sm" render={<Link to="/blog" />}>
           Blog
