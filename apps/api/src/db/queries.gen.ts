@@ -817,6 +817,11 @@ export interface ISelectArtifactByIdResult {
     created_at: Date;
 }
 
+/** Result of query `SelectBillingOwner`. */
+export interface ISelectBillingOwnerResult {
+    owner_id: IProfilesColumns["owner_id"];
+}
+
 /** Result of query `SelectCachedBinary`. */
 export interface ISelectCachedBinaryResult {
     /** The digest the url's own download was held to, which for an archive is the archive's. */
@@ -1589,6 +1594,7 @@ export interface Queries {
     DeleteAbandonedArtifact: IDeleteAbandonedArtifactResult;
     SelectArtifactsByApp: ISelectArtifactsByAppResult;
     SelectArtifactById: ISelectArtifactByIdResult;
+    SelectBillingOwner: ISelectBillingOwnerResult;
     SelectCachedBinary: ISelectCachedBinaryResult;
     SelectExecutionHost: ISelectExecutionHostResult;
     SelectCurrentAppExecution: ISelectCurrentAppExecutionResult;
