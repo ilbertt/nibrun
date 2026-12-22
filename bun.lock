@@ -58,12 +58,12 @@
         "better-auth": "catalog:",
         "elysia": "^1.4.30",
         "jose": "^6.2.14",
-        "standardwebhooks": "1.4.2",
         "tldts": "^7.4.19",
       },
       "devDependencies": {
         "@libsql/client": "catalog:",
         "@repo/typescript-config": "workspace:*",
+        "standardwebhooks": "1.4.2",
         "typescript": "catalog:",
       },
     },
