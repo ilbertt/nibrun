@@ -11,8 +11,8 @@ Run `bun run --filter @repo/deploy-link update:presets` from the repository root
 update the pins. The updater has no command-line options.
 The script runs `bun fix:codestyle` after writing updates and exits with an error
 if an upstream check or formatting fails.
-Derive GitHub release repositories and asset names from the artifact whose release
-tag matches the preset version, preferring initial data when both match. Other
+Derive GitHub and SquareSphere Forgejo release repositories and asset names from
+the artifact whose release tag matches the preset version, preferring initial data when both match. Other
 initial-data URLs, including commit-pinned source archives, stay fixed. If neither
 artifact owns the preset version, leave the runtime and initial data alone.
 Initial-data release updates preserve the separately pinned runtime binary and
@@ -21,6 +21,7 @@ and the binary checksum together. Drizzle Gateway uses its published Linux x64 d
 BugStage uses the latest stable release from its upstream default channel.
 PocketBase uses the stable Linux amd64 download listed in its docs and the release's `checksums.txt`.
 Keep rolling presets without checksums unpinned; they already follow upstream builds.
+CatBoat's commit-pinned seeds and Netron's tagged source archive are updated manually.
 OCI presets use a digest-pinned image with explicit startup paths. Update those pins manually.
 
 The `update-deploy-presets` workflow runs daily at 06:23 UTC or on manual dispatch.
