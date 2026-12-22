@@ -14,13 +14,14 @@
     </linearGradient>
   </defs>
   <rect
-    width="183"
-    height="43"
-    x="0.5"
-    y="0.5"
-    rx="6"
+    width="182"
+    height="42"
+    x="1"
+    y="1"
+    rx="5.5"
     fill="#0a0a0a"
     stroke="#16a34a"
+    stroke-width="2"
   />
   <g
     transform="translate(15, 12) scale(1.25)"
