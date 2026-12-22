@@ -16,17 +16,17 @@ afterAll(async () => {
   await stopTestDatabase(sql);
 }, DATABASE_START_TIMEOUT_MS);
 
-function insert({ plan, units, status }: { plan: string; units: number; status: string }) {
+function insert({ plan, status }: { plan: string; status: string }) {
   return sql`INSERT INTO nibrun.subscriptions
-    (owner_id, polar_customer_id, polar_subscription_id, plan_id, status, units,
+    (owner_id, polar_customer_id, polar_subscription_id, plan_id, status,
      current_period_end, cancel_at_period_end, observed_at)
-    VALUES ('owner', gen_random_uuid(), gen_random_uuid(), ${plan}, ${status}, ${units},
+    VALUES ('owner', gen_random_uuid(), gen_random_uuid(), ${plan}, ${status},
             now() + interval '1 month', false, now())`.execute();
 }
 
-test('only paid plans with a known status and at least one unit can be stored', async () => {
-  const valid = { plan: 'hobby', units: 1, status: 'active' };
-  for (const invalid of [{ plan: 'free' }, { units: 0 }, { status: 'unknown' }]) {
+test('only paid plans with a known status can be stored, once per owner', async () => {
+  const valid = { plan: 'hobby', status: 'active' };
+  for (const invalid of [{ plan: 'free' }, { status: 'unknown' }]) {
     await expect(insert({ ...valid, ...invalid })).rejects.toMatchObject({ errno: '23514' });
   }
   for (const [plan, { monthlyUsd }] of Object.entries(PRICING_PLANS)) {

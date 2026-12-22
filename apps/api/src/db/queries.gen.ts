@@ -2446,7 +2446,6 @@ export interface ISubscriptionsColumns {
     polar_subscription_id: string;
     plan_id: import("@repo/global-constants").PaidPlanId;
     status: string;
-    units: number;
     current_period_end: Date;
     cancel_at_period_end: boolean;
     ends_at: Date | null;
@@ -3289,7 +3288,6 @@ export const schema = {
             polar_subscription_id: { _columnName: "polar_subscription_id", _foreignKeys: {} },
             plan_id: { _columnName: "plan_id", _foreignKeys: {} },
             status: { _columnName: "status", _foreignKeys: {} },
-            units: { _columnName: "units", _foreignKeys: {} },
             current_period_end: { _columnName: "current_period_end", _foreignKeys: {} },
             cancel_at_period_end: { _columnName: "cancel_at_period_end", _foreignKeys: {} },
             ends_at: { _columnName: "ends_at", _foreignKeys: {} },
@@ -3313,8 +3311,7 @@ export const schema = {
             subscriptions_plan_id_check: { _constraintName: "subscriptions_plan_id_check" },
             subscriptions_polar_customer_id_key: { _constraintName: "subscriptions_polar_customer_id_key" },
             subscriptions_polar_subscription_id_key: { _constraintName: "subscriptions_polar_subscription_id_key" },
-            subscriptions_status_check: { _constraintName: "subscriptions_status_check" },
-            subscriptions_units_check: { _constraintName: "subscriptions_units_check" }
+            subscriptions_status_check: { _constraintName: "subscriptions_status_check" }
         }
     },
     valid_github_deployment_grants: {

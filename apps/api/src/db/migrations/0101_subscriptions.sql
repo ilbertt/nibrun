@@ -8,7 +8,6 @@ CREATE TABLE nibrun.subscriptions (
     'incomplete', 'incomplete_expired', 'trialing', 'active', 'past_due',
     'canceled', 'unpaid', 'paused', 'trial_ended'
   )),
-  units integer NOT NULL CHECK (units > 0),
   current_period_end timestamptz NOT NULL CHECK (isfinite(current_period_end)),
   cancel_at_period_end boolean NOT NULL,
   ends_at timestamptz CHECK (isfinite(ends_at)),
