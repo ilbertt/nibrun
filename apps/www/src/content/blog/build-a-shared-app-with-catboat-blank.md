@@ -4,6 +4,11 @@ description: Build a volunteer sign-up app from scratch with Claude Code and Cat
 date: 2026-12-22
 ---
 
+Deploy CatBoat Blank on nibrun to run a single-binary SQLite app in its own Firecracker
+microVM with persistent storage and an HTTPS URL, without Docker or server setup.
+Teammates can propose changes with Claude Code or another MCP-compatible AI agent,
+but only the owner can approve what goes live.
+
 You run a Saturday market. Sam, one of the volunteers, wants the sign-up sheet to hide
 full shifts. You want volunteers to see who they're working with, even after a shift fills up.
 
@@ -106,3 +111,13 @@ Sam still sees a full shift. The preview runs on a copy of the database, so your
 cancellation never reached the live sheet.
 
 Click **Approve**. Everyone gets Sam's filter. Both of you are still signed up.
+
+## How it runs on nibrun
+
+nibrun runs CatBoat Blank with a single Bun binary in a dedicated Firecracker microVM
+and sets up HTTPS automatically. The SQLite database stays in `data/` across restarts
+and redeploys. To self-host elsewhere, export the binary, source and data as a `.tar.gz`
+archive with one click in the dashboard.
+
+Deploy [other single-binary apps](https://nibrun.com/apps) like PocketBase and Gitea
+in one click, or deploy your own Linux x86-64 binary with `nib run`.
