@@ -13,6 +13,15 @@ export function createSqliteWorkspace(input: SqliteConnection) {
   const connection = validateSqliteConnection(input);
   const database = createSqliteDatabase(connection);
   const connectionId = connection.url;
+  let startupObjects: Awaited<ReturnType<typeof listSqliteObjects>> | undefined;
+
+  async function prepare(): Promise<void> {
+    startupObjects = await listSqliteObjects(database);
+  }
+
+  function readObjects() {
+    return startupObjects ?? listSqliteObjects(database);
+  }
 
   function assertConnection(id: string): void {
     if (id !== connectionId) {
@@ -23,12 +32,17 @@ export function createSqliteWorkspace(input: SqliteConnection) {
   async function onQueryExecute(...args: Parameters<StudioWorkspaceProps['onQueryExecute']>) {
     const [id, sql, options] = args;
     assertConnection(id);
+    startupObjects = undefined;
     return await executeWorkspaceQuery({ database, sql, options });
   }
 
   async function onSchemaFetch(id: string) {
     assertConnection(id);
-    return await readSqliteSchema(database);
+    try {
+      return await readSqliteSchema({ database, objects: await readObjects() });
+    } finally {
+      startupObjects = undefined;
+    }
   }
 
   function listContainers(...args: Parameters<WorkspaceObjectReader['listContainers']>) {
@@ -38,7 +52,7 @@ export function createSqliteWorkspace(input: SqliteConnection) {
 
   async function countObjects(...args: Parameters<WorkspaceObjectReader['countObjects']>) {
     assertConnection(args[0]);
-    const objects = await listSqliteObjects(database);
+    const objects = await readObjects();
     return Object.fromEntries(
       SQLITE_OBJECT_KINDS.map((kind) => [
         kind.id,
@@ -50,7 +64,7 @@ export function createSqliteWorkspace(input: SqliteConnection) {
   async function listObjects(...args: Parameters<WorkspaceObjectReader['listObjects']>) {
     const [id, , kind] = args;
     assertConnection(id);
-    return (await listSqliteObjects(database)).filter((object) => object.kind === kind);
+    return (await readObjects()).filter((object) => object.kind === kind);
   }
 
   async function describeObject(
@@ -75,7 +89,7 @@ export function createSqliteWorkspace(input: SqliteConnection) {
     onObjectsFetch: { listContainers, countObjects, listObjects, describeObject },
     features: SQLITE_WORKSPACE_FEATURES,
   };
-  return { props, url: connection.url, close: database.close };
+  return { props, url: connection.url, prepare, close: database.close };
 }
 
 export type SqliteWorkspace = ReturnType<typeof createSqliteWorkspace>;
