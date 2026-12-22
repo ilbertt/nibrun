@@ -4,6 +4,7 @@ import type { PublicApiClient } from '#public.ts';
 type AppRoutes = ReturnType<PublicApiClient['api']['apps']>;
 type DeploymentRoutes = ReturnType<AppRoutes['deployments']>;
 
+export type Account = Treaty.Data<PublicApiClient['api']['account']['get']>;
 export type App = Treaty.Data<AppRoutes['get']>;
 export type PaidRequest = Treaty.Data<ReturnType<PublicApiClient['api']['paid-requests']>['put']>;
 export type PaidRequestType = PaidRequest['requestType'];
