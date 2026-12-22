@@ -1,7 +1,7 @@
 import { MCP_PATH, WWW_TAGLINE } from '@repo/global-constants';
 import { Button } from '@repo/ui/components/button';
 import { Link } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import chatgptIcon from '#assets/providers/chatgpt.svg';
 import claudeIcon from '#assets/providers/claude.svg';
@@ -10,6 +10,11 @@ import cursorDarkIcon from '#assets/providers/cursor-dark.svg';
 import geminiCliIcon from '#assets/providers/gemini-cli.png';
 import copilotIcon from '#assets/providers/github-copilot.png';
 import { DASHBOARD_ORIGIN } from '#lib/dashboard-origin.ts';
+import {
+  openingProviderPair,
+  reshuffledProviderPairs,
+  rollingProviderPairs,
+} from '#lib/provider-rotation.ts';
 
 const PROVIDERS = [
   { name: 'ChatGPT', icon: chatgptIcon },
@@ -18,16 +23,19 @@ const PROVIDERS = [
   { name: 'Gemini CLI', icon: geminiCliIcon },
   { name: 'GitHub Copilot', icon: copilotIcon },
 ];
-const PAIR_COUNT = PROVIDERS.length * (PROVIDERS.length - 1);
 const ROTATION_INTERVAL_MS = 3600;
-
-function providerPair(turn: number) {
-  const start = turn % PROVIDERS.length;
-  const offset = 1 + Math.floor(turn / PROVIDERS.length);
-  return { start: PROVIDERS[start]!, next: PROVIDERS[(start + offset) % PROVIDERS.length]! };
+const OPENING_PAIR = openingProviderPair({ providers: PROVIDERS });
+function widestProviderName() {
+  let widest = PROVIDERS[0]!.name;
+  for (const provider of PROVIDERS) {
+    if (provider.name.length > widest.length) {
+      widest = provider.name;
+    }
+  }
+  return widest;
 }
 
-const OPENING_PAIR = providerPair(0);
+const WIDEST_NAME = widestProviderName();
 
 function ProviderName({
   openingName,
@@ -66,19 +74,32 @@ function ProviderName({
 }
 
 export function Hero() {
+  const sequence = useRef([OPENING_PAIR]);
   const [index, setIndex] = useState(0);
-  const pair = providerPair(index);
+  const pair = sequence.current[index] ?? OPENING_PAIR;
 
   useEffect(() => {
+    sequence.current = rollingProviderPairs({ providers: PROVIDERS, random: Math.random });
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
     let timer: number | undefined;
     function syncRotation() {
       window.clearInterval(timer);
       if (!preference.matches) {
-        timer = window.setInterval(
-          () => setIndex((current) => (current + 1) % PAIR_COUNT),
-          ROTATION_INTERVAL_MS,
-        );
+        timer = window.setInterval(() => {
+          setIndex((current) => {
+            const next = current + 1;
+            if (next < sequence.current.length) {
+              return next;
+            }
+            const shown = sequence.current[current] ?? OPENING_PAIR;
+            sequence.current = reshuffledProviderPairs({
+              providers: PROVIDERS,
+              random: Math.random,
+              avoid: shown,
+            });
+            return 0;
+          });
+        }, ROTATION_INTERVAL_MS);
       }
     }
     syncRotation();
@@ -96,11 +117,10 @@ export function Hero() {
       </h1>
       <p className="flex flex-col items-center text-[0.9375rem] text-muted-foreground min-[23rem]:text-lg">
         <span className="whitespace-nowrap">
-          Start in <ProviderName openingName={OPENING_PAIR.start.name} provider={pair.start} />
+          Start in <ProviderName openingName={WIDEST_NAME} provider={pair.start} />
         </span>
         <span className="whitespace-nowrap">
-          Keep building in{' '}
-          <ProviderName openingName={OPENING_PAIR.next.name} provider={pair.next} />
+          Keep building in <ProviderName openingName={WIDEST_NAME} provider={pair.next} />
         </span>
       </p>
       <div className="flex flex-col items-center gap-3">
