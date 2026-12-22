@@ -1,19 +1,8 @@
-import { Type } from '@sinclair/typebox';
-import { Value } from '@sinclair/typebox/value';
-import { Webhook, WebhookVerificationError } from 'standardwebhooks';
+import { webhooks } from '@polar-sh/sdk/2026-10';
 import { BadRequestError, UnauthorizedError } from '#lib/errors.ts';
 
-const Envelope = Type.Object({
-  type: Type.String({ minLength: 1 }),
-  data: Type.Unknown(),
-});
-
 export class PolarWebhook {
-  private readonly verifier: Webhook;
-
-  constructor(secret: string) {
-    this.verifier = new Webhook(secret);
-  }
+  constructor(private readonly secret: string) {}
 
   async verify(request: Request) {
     const body = new Uint8Array(await request.arrayBuffer());
@@ -21,25 +10,31 @@ export class PolarWebhook {
     if (!id) {
       throw new UnauthorizedError();
     }
-    let event: unknown;
     try {
-      event = this.verifier.verify(body, {
-        'webhook-id': id,
-        'webhook-timestamp': request.headers.get('webhook-timestamp') ?? '',
-        'webhook-signature': request.headers.get('webhook-signature') ?? '',
-      });
+      const event = await webhooks.validateEvent(
+        body,
+        {
+          'webhook-id': id,
+          'webhook-timestamp': request.headers.get('webhook-timestamp') ?? '',
+          'webhook-signature': request.headers.get('webhook-signature') ?? '',
+        },
+        this.secret,
+      );
+      if (!event.data) {
+        throw new BadRequestError();
+      }
+      return { id, event };
     } catch (error) {
-      if (error instanceof WebhookVerificationError) {
+      if (error instanceof webhooks.PolarWebhookVerificationError) {
         throw new UnauthorizedError();
       }
-      if (error instanceof SyntaxError) {
+      if (error instanceof webhooks.PolarWebhookUnknownTypeError && error.eventType) {
+        return null;
+      }
+      if (error instanceof webhooks.PolarWebhookError) {
         throw new BadRequestError();
       }
       throw error;
     }
-    if (!Value.Check(Envelope, event)) {
-      throw new BadRequestError();
-    }
-    return { id, type: event.type, data: event.data };
   }
 }
