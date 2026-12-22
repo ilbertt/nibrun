@@ -30,6 +30,7 @@ import pocketbasePage from '../content/pocketbase.md?raw';
 import pocketonePage from '../content/pocketone.md?raw';
 import purjamPage from '../content/purjam.md?raw';
 import remark42Page from '../content/remark42.md?raw';
+import restServerPage from '../content/rest-server.md?raw';
 import sharkordPage from '../content/sharkord.md?raw';
 import shioriPage from '../content/shiori.md?raw';
 import squarespherePage from '../content/squaresphere.md?raw';
@@ -75,6 +76,14 @@ const OWLEE_IMAGE_DIGEST = 'ade19a33060c1ad214a0893defcdefe9ccf63ed347aa30e48160
 const SHORT_DIGEST_LENGTH = 12;
 const CATBOAT_REPO = 'https://github.com/blueshed/catboat';
 const CATBOAT_REVISION = '0906e38ae38e1972990a0e37e09cab3a6e18a351';
+
+const REST_SERVER_START = [
+  ': "${REST_SERVER_HTPASSWD:?Set REST_SERVER_HTPASSWD}";',
+  'umask 077;',
+  'printf "%s\\n" "$REST_SERVER_HTPASSWD" > /tmp/rest-server.htpasswd;',
+  'unset REST_SERVER_HTPASSWD;',
+  'exec /usr/bin/rest-server --listen ":$PORT" --path "$NIBRUN_DATA_DIR" --htpasswd-file /tmp/rest-server.htpasswd',
+].join(' ');
 
 const EXCALIDRAW_NGINX_CONFIG = [
   'worker_processes 1;',
@@ -662,6 +671,26 @@ export const DEPLOY_PRESETS = {
         '1M',
       ],
       env: ['RCLONE_USER', 'RCLONE_PASS'],
+      minimal: true,
+    },
+  },
+  'rest-server': {
+    isRecommended: false,
+    projectUrl: 'https://github.com/restic/rest-server',
+    version: 'v0.15.0',
+    markdownContent: restServerPage,
+    title: 'restic REST Server',
+    subtitle: 'Store and restore encrypted restic backups over HTTPS.',
+    category: DeployCategory.FilesAndSharing,
+    deployLink: {
+      name: 'rest-server',
+      image:
+        'docker.io/restic/rest-server@sha256:cc52902e6d55bbb01eeb8f56b5e7f6993c474db825187c85c4e44b6a00ad4beb',
+      program: '/bin/busybox',
+      'working-directory': '/',
+      arg: ['sh', '-ec', REST_SERVER_START],
+      port: 8000,
+      env: ['REST_SERVER_HTPASSWD'],
       minimal: true,
     },
   },
