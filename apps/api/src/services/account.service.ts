@@ -16,10 +16,11 @@ export class AccountService extends Service {
   }
 
   async get({ ownerId }: { ownerId: OwnerId }) {
-    const [profile, subscription, apps] = await Promise.all([
+    const [profile, subscription, apps, allocations] = await Promise.all([
       this.repos.grants.profile({ ownerId }),
       this.repos.subscriptions.findByOwner({ ownerId }),
       this.repos.grants.apps({ ownerId }),
+      this.repos.grants.allocations({ ownerId }),
     ]);
     if (!profile) {
       throw new Error('Missing account profile.');
@@ -38,9 +39,10 @@ export class AccountService extends Service {
         customDomains: plan.customDomains > 0,
         customBuckets: profile.feature_custom_buckets_allowed,
       },
+      alwaysOnAppIds: allocations.map(({ id }) => id),
       appGrants: apps.map((app) => ({
         appId: app.id,
-        alwaysOn: app.activation === 'always',
+        alwaysOn: app.activation === 'always' && app.plan_always_on_since === null,
         customDomainLimit: app.quota_custom_domains_max_count,
         memoryMib: app.memory_mib,
       })),

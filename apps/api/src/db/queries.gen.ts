@@ -1361,6 +1361,11 @@ export interface IUpsertPaidRequestResult {
     requested_ports_amount: IPaidRequestsColumns["requested_ports_amount"];
 }
 
+/** Result of query `SelectPlanAllocations`. */
+export interface ISelectPlanAllocationsResult {
+    id: IAppsColumns["id"];
+}
+
 /** Result of query `SelectPlanProfile`. */
 export interface ISelectPlanProfileResult {
     quota_apps_max_count: IProfilesColumns["quota_apps_max_count"];
@@ -1371,6 +1376,8 @@ export interface ISelectPlanProfileResult {
 export interface ISelectAppGrantsResult {
     id: IAppsColumns["id"];
     activation: IAppsColumns["activation"];
+    /** An always-on app without a reservation is an operator grant, not a plan slot. */
+    plan_always_on_since: IAppsColumns["plan_always_on_since"];
     quota_custom_domains_max_count: IAppsColumns["quota_custom_domains_max_count"];
     memory_mib: number;
 }
@@ -1667,6 +1674,7 @@ export interface Queries {
     SelectSpentImports: ISelectSpentImportsResult;
     ForgetImportObject: IForgetImportObjectResult;
     UpsertPaidRequest: IUpsertPaidRequestResult;
+    SelectPlanAllocations: ISelectPlanAllocationsResult;
     SelectPlanProfile: ISelectPlanProfileResult;
     SelectAppGrants: ISelectAppGrantsResult;
     PendingPolarCustomers: IPendingPolarCustomersResult;
@@ -1936,6 +1944,8 @@ export interface IAppsColumns {
     /** The host that owns this started attempt; recovery must not accept another host's cleanup. */
     volume_storage_migration_host_id: import("@repo/protocol").HostId | null;
     quota_custom_domains_max_count: number;
+    /** An always-on app without a reservation is an operator grant, not a plan slot. */
+    plan_always_on_since: Date | null;
 }
 
 /** Schema of `apps`. */
@@ -2828,14 +2838,16 @@ export const schema = {
             volume_storage_migration_message: { _columnName: "volume_storage_migration_message", _foreignKeys: {} },
             volume_storage_migration_started_at: { _columnName: "volume_storage_migration_started_at", _foreignKeys: {} },
             volume_storage_migration_host_id: { _columnName: "volume_storage_migration_host_id", _foreignKeys: {} },
-            quota_custom_domains_max_count: { _columnName: "quota_custom_domains_max_count", _foreignKeys: {} }
+            quota_custom_domains_max_count: { _columnName: "quota_custom_domains_max_count", _foreignKeys: {} },
+            plan_always_on_since: { _columnName: "plan_always_on_since", _foreignKeys: {} }
         },
         _indexes: {
             apps_deleted_idx: { _indexName: "apps_deleted_idx" },
             apps_owner_id_idx: { _indexName: "apps_owner_id_idx" },
             apps_pkey: { _indexName: "apps_pkey" },
             apps_slug_key: { _indexName: "apps_slug_key" },
-            apps_unstarted_volume_storage_migrations_idx: { _indexName: "apps_unstarted_volume_storage_migrations_idx" }
+            apps_unstarted_volume_storage_migrations_idx: { _indexName: "apps_unstarted_volume_storage_migrations_idx" },
+            plan_always_on_by_owner: { _indexName: "plan_always_on_by_owner" }
         },
         _constraints: {
             apps_activation_check: { _constraintName: "apps_activation_check" },
@@ -2846,7 +2858,8 @@ export const schema = {
             apps_slug_key: { _constraintName: "apps_slug_key" },
             apps_state_check: { _constraintName: "apps_state_check" },
             apps_volume_storage_migration_host_check: { _constraintName: "apps_volume_storage_migration_host_check" },
-            apps_volume_storage_migration_state_check: { _constraintName: "apps_volume_storage_migration_state_check" }
+            apps_volume_storage_migration_state_check: { _constraintName: "apps_volume_storage_migration_state_check" },
+            plan_always_on_activation: { _constraintName: "plan_always_on_activation" }
         }
     },
     artifacts: {

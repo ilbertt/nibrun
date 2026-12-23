@@ -28,6 +28,10 @@ export const AccountSchema = Type.Object({
     customDomains: Type.Boolean(),
     customBuckets: Type.Boolean(),
   }),
+  alwaysOnAppIds: Type.Array(AppIdSchema, {
+    description:
+      'Plan slots in reservation order. Suspended apps keep their slot; manual grants do not use one.',
+  }),
   appGrants: Type.Array(
     Type.Object({
       appId: AppIdSchema,
