@@ -29,8 +29,10 @@ import { PaidRequestsRequestTypeController } from '#routes/api/paid-requests/[re
 import { SqliteConnectionsConnectionIdController } from '#routes/api/sqlite/connections/[connectionId]/controller.ts';
 import { SqliteConnectionsConnectionIdV2Controller } from '#routes/api/sqlite/connections/[connectionId]/v2/controller.ts';
 import { SqliteConnectionsConnectionIdV2PipelineController } from '#routes/api/sqlite/connections/[connectionId]/v2/pipeline/controller.ts';
+import { PolarWebhookController } from '#routes/api/webhooks/polar/controller.ts';
 
 export const ApiController = new Elysia({ prefix: RoutePrefix.Api })
+  .use(PolarWebhookController)
   .use(AccountController)
   .use(PaidRequestsRequestTypeController)
   .use(AuthController)

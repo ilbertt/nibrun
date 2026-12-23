@@ -1,4 +1,6 @@
-interface CustomProcessEnv {
+import { type PolarConfig, type PolarEnvironment, polarConfig } from '#lib/polar/config.ts';
+
+interface CustomProcessEnv extends PolarEnvironment {
   // Entries here must match the .env.example file
   readonly PORT?: string;
   readonly AGENT_SOCKET?: string;
@@ -53,6 +55,7 @@ function optional({
 }
 
 type Env = {
+  polar: PolarConfig | null;
   PORT: number;
   AGENT_SOCKET: string | undefined;
   BASE_URL: URL;
@@ -81,6 +84,13 @@ type Env = {
 
 function loadEnv(): Env {
   return {
+    polar: polarConfig({
+      POLAR_SERVER: process.env.POLAR_SERVER,
+      POLAR_ACCESS_TOKEN: process.env.POLAR_ACCESS_TOKEN,
+      POLAR_WEBHOOK_SECRET: process.env.POLAR_WEBHOOK_SECRET,
+      POLAR_HOBBY_PRODUCT_ID: process.env.POLAR_HOBBY_PRODUCT_ID,
+      POLAR_PRO_PRODUCT_ID: process.env.POLAR_PRO_PRODUCT_ID,
+    }),
     AGENT_SOCKET: process.env.AGENT_SOCKET,
     PORT: Number(optional({ name: 'PORT', defaultValue: DEFAULT_PORT })),
     BASE_URL: new URL(optional({ name: 'BASE_URL', defaultValue: DEFAULT_BASE_URL })),

@@ -1,0 +1,95 @@
+import { afterAll, afterEach, beforeAll, expect, mock, test } from 'bun:test';
+import { withTypes } from '@ilbertt/bun-sqlgen';
+import type { SQL } from 'bun';
+import type { Queries } from '#db/queries.gen.ts';
+import { PolarWebhook } from '#lib/polar/webhook.ts';
+import { BillingOwnersRepository } from '#repositories/billing-owners.repository.ts';
+import { PolarRepository } from '#repositories/polar.repository.ts';
+import { PolarEventsRepository } from '#repositories/polar-events.repository.ts';
+import { SubscriptionsRepository } from '#repositories/subscriptions.repository.ts';
+import { PolarWebhooksService } from '#services/polar-webhooks.service.ts';
+import { SubscriptionSyncService } from '#services/subscription-sync.service.ts';
+import { startTestDatabase, stopTestDatabase } from '#tests/support/database.ts';
+import { sandbox, signedHeaders } from '#tests/support/polar.ts';
+import { mockPolar } from '#tests/support/polar-http.ts';
+
+const DATABASE_START_TIMEOUT_MS = 180_000;
+let sql: SQL;
+
+afterEach(() => {
+  mock.restore();
+});
+
+beforeAll(async () => {
+  sql = await startTestDatabase();
+  await sql`INSERT INTO auth."user" (id, name, email, "emailVerified", "createdAt", "updatedAt")
+    VALUES ('owner', 'Owner', 'owner@example.test', true, now(), now())`;
+}, DATABASE_START_TIMEOUT_MS);
+
+afterAll(async () => {
+  await stopTestDatabase(sql);
+}, DATABASE_START_TIMEOUT_MS);
+
+test('concurrent signed deliveries persist one authoritative refresh without customer details', async () => {
+  const typed = withTypes<Queries>(sql);
+  const customerId = crypto.randomUUID();
+  const reads: string[] = [];
+  const polar = new PolarRepository(
+    mockPolar((request) => {
+      const query = new URL(request.url).searchParams;
+      reads.push(query.get('external_customer_id') ?? '');
+      const active = query.get('page') === '2';
+      return Promise.resolve(
+        Response.json({
+          pagination: { max_page: 2 },
+          items: [
+            {
+              id: crypto.randomUUID(),
+              customer_id: customerId,
+              customer: { external_id: 'owner' },
+              product_id: active ? sandbox.products.pro : sandbox.products.hobby,
+              status: active ? 'active' : 'canceled',
+              created_at: active ? '2026-01-01T00:00:00Z' : '2026-02-01T00:00:00Z',
+              current_period_end: '2099-01-01T00:00:00Z',
+              ends_at: null,
+              cancel_at_period_end: false,
+            },
+          ],
+        }),
+      );
+    }),
+  );
+  const service = new PolarWebhooksService({
+    sync: new SubscriptionSyncService({
+      polar,
+      subscriptions: new SubscriptionsRepository(typed),
+      products: sandbox.products,
+    }),
+    webhook: new PolarWebhook(sandbox.webhookSecret),
+    owners: new BillingOwnersRepository(typed),
+    events: new PolarEventsRepository(typed),
+  });
+  const body = JSON.stringify({
+    type: 'subscription.updated',
+    data: {
+      customer_id: customerId,
+      customer: { external_id: 'owner', email: 'private@example.test' },
+    },
+  });
+  const headers = signedHeaders({ body });
+  const request = new Request('https://example.test/', { method: 'POST', headers, body });
+  await Promise.all([service.receive(request.clone()), service.receive(request)]);
+  const rows = await sql`SELECT * FROM nibrun.polar_events`;
+  expect(rows).toHaveLength(1);
+  expect(rows[0]).toMatchObject({
+    delivery_id: headers['webhook-id'],
+    customer_id: customerId,
+    owner_id: 'owner',
+    processed_at: expect.any(Date),
+  });
+  expect(JSON.stringify(rows)).not.toContain('private@example.test');
+  expect(reads).toEqual(['owner', 'owner']);
+  const [snapshot] =
+    await sql`SELECT plan_id, status FROM nibrun.subscriptions WHERE owner_id = 'owner'`;
+  expect(snapshot).toEqual({ plan_id: 'pro', status: 'active' });
+});
