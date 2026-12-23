@@ -8,6 +8,7 @@ import { type OwnerId, OwnerIdSchema } from '#lib/api/identifiers.ts';
 import { AppHostnamesRepository } from '#repositories/app-hostnames.repository.ts';
 import type { EdgeReport } from '#repositories/custom-hostnames.repository.ts';
 import { startTestDatabase, stopTestDatabase } from '#tests/support/database.ts';
+import { subscribe } from '#tests/support/subscription.ts';
 
 const DATABASE_START_TIMEOUT_MS = 180_000;
 
@@ -265,6 +266,32 @@ describe('claiming a hostname says whose it is', () => {
       outcome: 'created',
     });
   });
+});
+
+test('paid capacity and manual grants do not stack and existing claims survive expiry', async () => {
+  const ownerId = Value.Parse(OwnerIdSchema, 'domain-owner');
+  await sql`INSERT INTO auth."user" (id, name, email, "emailVerified", "createdAt", "updatedAt")
+    VALUES (${ownerId}, 'Buyer', 'domains@example.test', true, now(), now())`;
+  await sql`INSERT INTO nibrun.apps (owner_id, name, slug)
+    VALUES (${ownerId}, 'paid', 'paid-domains')`;
+  const appId = await appIdOf({ sql, slug: 'paid-domains' });
+  await subscribe({ sql, ownerId, plan: 'pro' });
+  function add(name: string) {
+    return repo.addCustom({ ownerId, appId, hostname: Value.Parse(HostnameSchema, name) });
+  }
+  const outcomes = await Promise.all(['paid.test', 'www.paid.test', 'extra.paid.test'].map(add));
+  expect(outcomes.map((item) => item?.outcome).sort()).toEqual([
+    'created',
+    'created',
+    'quota-reached',
+  ]);
+  await sql`UPDATE nibrun.apps SET quota_custom_domains_max_count = 3 WHERE id = ${appId}`;
+  expect((await add('manual.paid.test'))?.outcome).toBe('created');
+  expect((await add('fourth.paid.test'))?.outcome).toBe('quota-reached');
+  await sql`UPDATE nibrun.apps SET quota_custom_domains_max_count = 0 WHERE id = ${appId}`;
+  await sql`UPDATE nibrun.subscriptions SET status = 'canceled' WHERE owner_id = ${ownerId}`;
+  expect((await add('manual.paid.test'))?.outcome).toBe('held');
+  expect((await add('new.paid.test'))?.outcome).toBe('quota-reached');
 });
 
 async function seedApp(sql: SQL): Promise<void> {

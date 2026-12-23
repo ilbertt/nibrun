@@ -160,11 +160,11 @@ Each column's `CHECK` requires a valid, non-null value for its matching `request
 and `NULL` for every other type. Apply the same rule when adding paid-request types.
 
 The `custom-domain` request records interest for one app; only an operator sets
-`nibrun.apps.quota_custom_domains_max_count` (default 0). Each custom hostname counts,
+`nibrun.apps.quota_custom_domains_max_count` (default 0). Admission and the app resource
+use the greater of this grant and the plan's per-app allowance. Each custom hostname counts,
 including pending and failed claims; the platform hostname does not. Lowering the limit
 blocks new claims without affecting serving, revalidation or removal of existing names.
-Existing apps also start at zero. Assign their quotas manually after rollout;
-neither the migration nor API startup backfills quotas.
+Plan changes never rewrite operator quotas.
 
 Migrations are ordered `src/db/migrations/NNNN_*.sql`, applied on startup by
 `src/db/migrate.ts`. Add one by dropping in the next-numbered file. The runner's
