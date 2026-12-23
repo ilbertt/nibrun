@@ -1,4 +1,6 @@
+import { PRICING_PLANS } from '@repo/global-constants';
 import type { ISubscriptionsColumns, Queries } from '#db/queries.gen.ts';
+import { currentBilling } from '#lib/account-plan.ts';
 import type { OwnerId } from '#lib/api/identifiers.ts';
 import { Repository } from '#repositories/repository.ts';
 
@@ -14,6 +16,11 @@ export abstract class SubscriptionsRepositoryContract {
 }
 
 export class SubscriptionsRepository extends Repository implements SubscriptionsRepositoryContract {
+  async plan(ownerId: OwnerId) {
+    const subscription = await this.findByOwner({ ownerId });
+    return PRICING_PLANS[currentBilling(subscription).planId];
+  }
+
   async findByOwner({ ownerId }: { ownerId: OwnerId }): Promise<SubscriptionRow | null> {
     const [row] = await this.sql.SelectOwnerSubscription`
       SELECT polar_customer_id, polar_subscription_id, plan_id, status,
