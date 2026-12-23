@@ -576,6 +576,11 @@ export interface IDeleteAppUsageByAppResult {
 export interface IUpdateAppStateResult {
 }
 
+/** Result of query `SelectExcessApp`. */
+export interface ISelectExcessAppResult {
+    app_id: string | null;
+}
+
 /** Result of query `InsertAppConfig`. */
 export interface IInsertAppConfigResult {
     id: string;
@@ -655,11 +660,6 @@ export interface ISelectAppForUpdateResult {
 /** Result of query `SelectAppsLeft`. */
 export interface ISelectAppsLeftResult {
     apps_left: number;
-}
-
-/** Result of query `LockProfileForAdmission`. */
-export interface ILockProfileForAdmissionResult {
-    owner_id: IProfilesColumns["owner_id"];
 }
 
 /** Result of query `SelectAnonymousAppsHeld`. */
@@ -1393,6 +1393,19 @@ export interface ISelectAppGrantsResult {
     memory_mib: number;
 }
 
+/** Result of query `LockProfileForAdmission`. */
+export interface ILockProfileForAdmissionResult {
+    owner_id: IProfilesColumns["owner_id"];
+}
+
+/** Result of query `ReleaseExcessSlot`. */
+export interface IReleaseExcessSlotResult {
+}
+
+/** Result of query `SuspendExcessApps`. */
+export interface ISuspendExcessAppsResult {
+}
+
 /** Result of query `PendingPolarCustomers`. */
 export interface IPendingPolarCustomersResult {
     owner_id: IPolarEventsColumns["owner_id"];
@@ -1465,6 +1478,11 @@ export interface ISelectOwnerSubscriptionResult {
 /** Result of query `SaveOwnerSubscription`. */
 export interface ISaveOwnerSubscriptionResult {
     id: ISubscriptionsColumns["id"];
+}
+
+/** Result of query `SelectOverdueAccounts`. */
+export interface ISelectOverdueAccountsResult {
+    owner_id: ISubscriptionsColumns["owner_id"];
 }
 
 /** Result of query `SelectTrustedWorkflow`. */
@@ -1618,6 +1636,7 @@ export interface Queries {
     DeleteArtifactsByApp: IDeleteArtifactsByAppResult;
     DeleteAppUsageByApp: IDeleteAppUsageByAppResult;
     UpdateAppState: IUpdateAppStateResult;
+    SelectExcessApp: ISelectExcessAppResult;
     InsertAppConfig: IInsertAppConfigResult;
     SelectCustomBucketPermission: ISelectCustomBucketPermissionResult;
     SelectBucketAssignmentState: ISelectBucketAssignmentStateResult;
@@ -1625,7 +1644,6 @@ export interface Queries {
     SelectCurrentAppConfig: ISelectCurrentAppConfigResult;
     SelectAppForUpdate: ISelectAppForUpdateResult;
     SelectAppsLeft: ISelectAppsLeftResult;
-    LockProfileForAdmission: ILockProfileForAdmissionResult;
     SelectAnonymousAppsHeld: ISelectAnonymousAppsHeldResult;
     SelectAppAsChanged: ISelectAppAsChangedResult;
     SelectAppForOnlyArtifact: ISelectAppForOnlyArtifactResult;
@@ -1690,6 +1708,9 @@ export interface Queries {
     SelectPlanAllocations: ISelectPlanAllocationsResult;
     SelectPlanProfile: ISelectPlanProfileResult;
     SelectAppGrants: ISelectAppGrantsResult;
+    LockProfileForAdmission: ILockProfileForAdmissionResult;
+    ReleaseExcessSlot: IReleaseExcessSlotResult;
+    SuspendExcessApps: ISuspendExcessAppsResult;
     PendingPolarCustomers: IPendingPolarCustomersResult;
     PolarEventCutoff: IPolarEventCutoffResult;
     CompleteReconciledPolarEvents: ICompleteReconciledPolarEventsResult;
@@ -1701,6 +1722,7 @@ export interface Queries {
     DeleteSqliteConnection: IDeleteSqliteConnectionResult;
     SelectOwnerSubscription: ISelectOwnerSubscriptionResult;
     SaveOwnerSubscription: ISaveOwnerSubscriptionResult;
+    SelectOverdueAccounts: ISelectOverdueAccountsResult;
     SelectTrustedWorkflow: ISelectTrustedWorkflowResult;
     InsertTrustedWorkflow: IInsertTrustedWorkflowResult;
     UpdateTrustedWorkflow: IUpdateTrustedWorkflowResult;
@@ -2218,6 +2240,21 @@ export interface IDesiredVolumesTable {
     relationType: (typeof schema)["desired_volumes"]["_relationType"];
     indexes: keyof (typeof schema)["desired_volumes"]["_indexes"];
     constraints: keyof (typeof schema)["desired_volumes"]["_constraints"];
+}
+
+/** Columns of `excess_apps`. */
+export interface IExcessAppsColumns {
+    owner_id: import("#lib/api/identifiers.ts").OwnerId | null;
+    app_id: import("@repo/protocol").AppId | null;
+    state: import("#lib/api/app.ts").AppState | null;
+}
+
+/** Schema of `excess_apps`. */
+export interface IExcessAppsTable {
+    columns: IExcessAppsColumns;
+    relationType: (typeof schema)["excess_apps"]["_relationType"];
+    indexes: keyof (typeof schema)["excess_apps"]["_indexes"];
+    constraints: keyof (typeof schema)["excess_apps"]["_constraints"];
 }
 
 /** Columns of `expirable_apps`. */
@@ -3087,6 +3124,17 @@ export const schema = {
         _indexes: {},
         _constraints: {}
     },
+    excess_apps: {
+        _relationName: "excess_apps",
+        _relationType: "view",
+        _columns: {
+            owner_id: { _columnName: "owner_id", _foreignKeys: {} },
+            app_id: { _columnName: "app_id", _foreignKeys: {} },
+            state: { _columnName: "state", _foreignKeys: {} }
+        },
+        _indexes: {},
+        _constraints: {}
+    },
     expirable_apps: {
         _relationName: "expirable_apps",
         _relationType: "view",
@@ -3506,6 +3554,7 @@ export interface Tables {
     desired_exports: IDesiredExportsTable;
     desired_hostnames: IDesiredHostnamesTable;
     desired_volumes: IDesiredVolumesTable;
+    excess_apps: IExcessAppsTable;
     expirable_apps: IExpirableAppsTable;
     exports: IExportsTable;
     finishable_deletions: IFinishableDeletionsTable;

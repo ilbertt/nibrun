@@ -30,6 +30,7 @@ import {
   type VolumeStorageDestination,
 } from '#lib/volume-storage.ts';
 import type { AppHostnameRow } from '#repositories/app-hostnames.repository.ts';
+import { lockProfile } from '#repositories/plan-limits.ts';
 import { Repository, TEXT_ARRAY } from '#repositories/repository.ts';
 import { SubscriptionsRepository } from '#repositories/subscriptions.repository.ts';
 
@@ -129,6 +130,7 @@ export abstract class AppsRepositoryContract {
   abstract isOwnedBy(input: OwnedApp): Promise<boolean>;
   abstract listPurgeable(input: { limit: number }): Promise<AppId[]>;
   abstract listExpirable(input: { limit: number }): Promise<ExpirableAppRow[]>;
+  abstract expirePlans(input: { limit: number }): Promise<void>;
   abstract reassign(input: { from: OwnerId; to: OwnerId }): Promise<AppId[]>;
   abstract listLeftovers(input: { appId: AppId }): Promise<Leftovers>;
   abstract purge(input: { appId: AppId }): Promise<void>;
@@ -622,6 +624,10 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
     `;
   }
 
+  expirePlans({ limit }: { limit: number }) {
+    return new SubscriptionsRepository(this.sql).expire({ limit });
+  }
+
   /**
    * Every app one owner holds becomes another's, deleted ones included: a deleted app keeps its
    * row so its slug is never reissued, and that row names its owner with a key that refuses to
@@ -702,9 +708,15 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
 
   updateState({ appId, ownerId, state, from, client }: StateChange) {
     return this.sql.begin(async (tx) => {
+      if (state === 'active') {
+        await lockProfile({ tx, ownerId });
+      }
       const locked = await lockAppForMutation({ tx, appId, ownerId });
       if (!locked || !from.includes(locked.state)) {
         return null;
+      }
+      if (state === 'active') {
+        await assertCanResume({ tx, appId, ownerId });
       }
       if (locked.state === state) {
         return await appAsChanged({ tx, appId, ownerId });
@@ -716,6 +728,17 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
       `;
       return await appAsChanged({ tx, appId, ownerId });
     });
+  }
+}
+
+async function assertCanResume({ tx, ownerId, appId }: OwnedApp & { tx: TypedSQL<Queries> }) {
+  const [excess] = await tx.SelectExcessApp`
+    SELECT app_id FROM nibrun.excess_apps WHERE owner_id = ${ownerId} AND app_id = ${appId}
+  `;
+  if (excess && (await new SubscriptionsRepository(tx).plan(ownerId)).apps !== null) {
+    throw new ConflictError(
+      'This app exceeds your plan limit. Upgrade or remove another app to resume it.',
+    );
   }
 }
 
@@ -991,15 +1014,6 @@ async function ownerHasRoom({
   }
   const plan = await new SubscriptionsRepository(tx).plan(ownerId);
   return plan.apps === null;
-}
-
-export async function lockProfile({ tx, ownerId }: { tx: TypedSQL<Queries>; ownerId: OwnerId }) {
-  const [locked] = await tx.LockProfileForAdmission`
-    SELECT p.owner_id FROM nibrun.profiles p WHERE p.owner_id = ${ownerId} FOR UPDATE
-  `;
-  if (!locked) {
-    throw new Error('The owner has no profile.');
-  }
 }
 
 /**

@@ -166,6 +166,13 @@ including pending and failed claims; the platform hostname does not. Lowering th
 blocks new claims without affecting serving, revalidation or removal of existing names.
 Plan changes never rewrite operator quotas.
 
+`plan_always_on_since` identifies a plan slot. An `always` app with no marker is an
+operator grant. Suspended apps keep their slots; deleting apps release them. Profile
+locks serialize admission, subscription changes, activation and resume. A downgrade
+keeps the oldest reservations, then the oldest apps within the stored Free quota.
+The host report also enforces elapsed subscription deadlines without a Polar call.
+Excess apps are suspended, not deleted or automatically resumed on renewal.
+
 Migrations are ordered `src/db/migrations/NNNN_*.sql`, applied on startup by
 `src/db/migrate.ts`. Add one by dropping in the next-numbered file. The runner's
 ledger lives in the `api_migrations` schema — never put app tables there.

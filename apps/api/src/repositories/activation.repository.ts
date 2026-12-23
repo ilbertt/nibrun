@@ -5,8 +5,9 @@ import type { Queries } from '#db/queries.gen.ts';
 import type { AppActivation } from '#lib/api/app.ts';
 import type { OwnerId } from '#lib/api/identifiers.ts';
 import type { OperationAttribution } from '#lib/operation-client.ts';
-import { lockAppForMutation, lockProfile } from '#repositories/apps.repository.ts';
+import { lockAppForMutation } from '#repositories/apps.repository.ts';
 import { PlanGrantsRepository } from '#repositories/plan-grants.repository.ts';
+import { lockProfile } from '#repositories/plan-limits.ts';
 import { Repository } from '#repositories/repository.ts';
 import { SubscriptionsRepository } from '#repositories/subscriptions.repository.ts';
 

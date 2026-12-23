@@ -675,6 +675,7 @@ export class AppsService extends Service {
    * way is retried by the next report finding the same app still listed.
    */
   async expire(): Promise<void> {
+    await this.appsRepo.expirePlans({ limit: EXPIRE_BATCH });
     const due = await this.appsRepo.listExpirable({ limit: EXPIRE_BATCH });
     for (const row of due) {
       await this.expireApp({ appId: row.app_id, ownerId: row.owner_id });
