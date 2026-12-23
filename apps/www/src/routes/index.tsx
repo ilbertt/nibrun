@@ -1,4 +1,4 @@
-import { WWW_SITE } from '@repo/global-constants';
+import { WWW_SITE, WWW_TAGLINE } from '@repo/global-constants';
 import { PageBackdrop } from '@repo/ui/custom/page-backdrop';
 import { createFileRoute } from '@tanstack/react-router';
 import { Explore } from '#components/explore.tsx';
@@ -11,7 +11,13 @@ import { WhatYourAppGets } from '#components/what-your-app-gets.tsx';
 import { pageHead } from '#lib/page-head.ts';
 
 export const Route = createFileRoute('/')({
-  head: () => pageHead({ path: '/', title: WWW_SITE.title, description: WWW_SITE.description }),
+  head: () =>
+    pageHead({
+      path: '/',
+      title: WWW_SITE.title,
+      socialTitle: WWW_TAGLINE,
+      description: WWW_SITE.description,
+    }),
   component: RouteComponent,
 });
 

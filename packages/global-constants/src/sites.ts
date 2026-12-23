@@ -30,7 +30,7 @@ export const WWW_SITE = site({
   devUrl: 'http://localhost:3002',
   title: `${PRODUCT_NAME} — Persistent Firecracker microVMs for binaries, images, and AI-built apps`,
   description:
-    'Switch AIs and keep building the same app. Deploy a single binary or a public container image to its own Firecracker microVM, with persistent disk storage for SQLite and files, an HTTPS URL, and a full .tar.gz export.',
+    'Start in one agent and keep building in another. A binary or a public image gets its own Firecracker microVM.',
 });
 
 export const DASHBOARD_SITE = site({
