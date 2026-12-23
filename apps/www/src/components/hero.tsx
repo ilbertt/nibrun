@@ -116,7 +116,7 @@ export function Hero() {
         <h1 className="text-balance font-semibold text-4xl tracking-tight sm:text-5xl">
           {WWW_TAGLINE}
         </h1>
-        <p className="flex flex-col items-center gap-1 text-[0.9375rem] text-muted-foreground min-[23rem]:text-lg">
+        <p className="flex flex-col items-center gap-1.5 text-muted-foreground text-xl sm:gap-2 sm:text-2xl">
           <span className="whitespace-nowrap">
             Start in <ProviderName openingName={WIDEST_NAME} provider={pair.start} />
           </span>
