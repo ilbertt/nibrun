@@ -35,7 +35,7 @@ export class AccountService extends Service {
         alwaysOn: plan.alwaysOn,
       },
       features: {
-        customDomains: plan.customDomains,
+        customDomains: plan.customDomains > 0,
         customBuckets: profile.feature_custom_buckets_allowed,
       },
       appGrants: apps.map((app) => ({

@@ -7,8 +7,10 @@ export type PricingPlan = {
   apps: number | null;
   awake: number;
   alwaysOn: number;
-  customDomains: boolean;
+  customDomains: number;
 };
+
+const INCLUDED_CUSTOM_DOMAINS = 2;
 
 export const PRICING_PLANS: Record<PlanId, PricingPlan> = {
   free: {
@@ -17,7 +19,7 @@ export const PRICING_PLANS: Record<PlanId, PricingPlan> = {
     apps: 1,
     awake: 1,
     alwaysOn: 0,
-    customDomains: false,
+    customDomains: 0,
   },
   hobby: {
     name: 'Hobby',
@@ -25,7 +27,7 @@ export const PRICING_PLANS: Record<PlanId, PricingPlan> = {
     apps: null,
     awake: 5,
     alwaysOn: 1,
-    customDomains: true,
+    customDomains: INCLUDED_CUSTOM_DOMAINS,
   },
   pro: {
     name: 'Pro',
@@ -33,7 +35,7 @@ export const PRICING_PLANS: Record<PlanId, PricingPlan> = {
     apps: null,
     awake: 15,
     alwaysOn: 5,
-    customDomains: true,
+    customDomains: INCLUDED_CUSTOM_DOMAINS,
   },
 };
 

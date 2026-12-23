@@ -276,12 +276,12 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
         throw new Error('Reading back the created app returned no row.');
       }
 
-      return { outcome: 'created', app, hostnames: [hostnameRow] };
+      return { outcome: 'created', app: await effectiveApp({ tx, app }), hostnames: [hostnameRow] };
     });
   }
 
-  listByOwner({ ownerId }: { ownerId: OwnerId }): Promise<AppRow[]> {
-    return this.sql.SelectAppsByOwner`
+  async listByOwner({ ownerId }: { ownerId: OwnerId }): Promise<AppRow[]> {
+    const apps = await this.sql.SelectAppsByOwner`
       /* @notNull environment_names */
       SELECT a.id, a.owner_id, a.name, a.slug, a.state, a.activation, a.idle_timeout_ms, a.quota_custom_domains_max_count,
              c.access_kind, c.access_header, c.access_format, c.access_issuer, c.access_audiences,
@@ -309,6 +309,8 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
       WHERE a.owner_id = ${ownerId}
       ORDER BY a.created_at DESC
     `;
+    const plan = await new SubscriptionsRepository(this.sql).plan(ownerId);
+    return apps.map((app) => withDomainLimit({ app, included: plan.customDomains }));
   }
 
   /**
@@ -486,7 +488,7 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
       LEFT JOIN nibrun.app_deadlines d ON d.app_id = a.id
       WHERE a.id = ${appId} AND a.owner_id = ${ownerId}
     `;
-    return app ?? null;
+    return app ? effectiveApp({ tx: this.sql, app }) : null;
   }
 
   /**
@@ -1076,7 +1078,19 @@ async function appAsChanged({
   if (!app) {
     throw new Error(`app ${appId} changed and has no config version to read it back with`);
   }
-  return app;
+  return effectiveApp({ tx, app });
+}
+
+function withDomainLimit({ app, included }: { app: AppRow; included: number }): AppRow {
+  return {
+    ...app,
+    quota_custom_domains_max_count: Math.max(app.quota_custom_domains_max_count, included),
+  };
+}
+
+async function effectiveApp({ tx, app }: { tx: TypedSQL<Queries>; app: AppRow }) {
+  const plan = await new SubscriptionsRepository(tx).plan(app.owner_id);
+  return withDomainLimit({ app, included: plan.customDomains });
 }
 
 /**

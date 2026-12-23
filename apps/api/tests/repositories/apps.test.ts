@@ -977,9 +977,17 @@ describe('an owner may have the apps they were given and no more', () => {
     expect(await makeApp({ ownerId, slug: 'paid-first' })).toBe('created');
     expect(await makeApp({ ownerId, slug: 'paid-next' })).toBe('created');
     expect(await repo.appsAllowed({ ownerId })).toBeNull();
+    const [paid] = await repo.listByOwner({ ownerId });
+    if (!paid) {
+      throw new Error('Missing paid app');
+    }
+    expect(paid.quota_custom_domains_max_count).toBe(2);
     await sql`UPDATE nibrun.subscriptions SET ends_at = now() WHERE owner_id = ${ownerId}`;
     expect(await makeApp({ ownerId, slug: 'paid-expired' })).toBe('over-quota');
     expect(await repo.appsAllowed({ ownerId })).toBe(BY_DEFAULT);
+    expect((await repo.findById({ ownerId, appId: paid.id }))?.quota_custom_domains_max_count).toBe(
+      0,
+    );
     expect(await repo.listByOwner({ ownerId })).toHaveLength(2);
   });
 
