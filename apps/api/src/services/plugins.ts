@@ -8,6 +8,7 @@ import { CloudflareDnsClient } from '#lib/cloudflare-dns/client.ts';
 import { env } from '#lib/env.ts';
 import { createLogger } from '#lib/logger.ts';
 import { createPolarClient } from '#lib/polar/client.ts';
+import { PolarReconciliation } from '#lib/polar/reconciliation.ts';
 import { PolarWebhook } from '#lib/polar/webhook.ts';
 import { RemoteFetchSlots } from '#lib/remote-fetch.ts';
 import { artifactsS3, exportsS3, importsS3, uploadSigner } from '#lib/s3/client.ts';
@@ -147,11 +148,15 @@ const sync =
     subscriptions,
     products: env.polar.products,
   });
+const owners = new BillingOwnersRepository(sql);
+const events = new PolarEventsRepository(sql);
+export const polarReconciliation =
+  sync && new PolarReconciliation(() => sync.reconcile({ owners, events }));
 const polarWebhooksService = new PolarWebhooksService({
   sync,
   webhook: env.polar && new PolarWebhook(env.polar.webhookSecret),
-  owners: new BillingOwnersRepository(sql),
-  events: new PolarEventsRepository(sql),
+  owners,
+  events,
 });
 const accountService = new AccountService({
   grants: new PlanGrantsRepository(sql),

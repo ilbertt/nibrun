@@ -1375,6 +1375,21 @@ export interface ISelectAppGrantsResult {
     memory_mib: number;
 }
 
+/** Result of query `PendingPolarCustomers`. */
+export interface IPendingPolarCustomersResult {
+    owner_id: IPolarEventsColumns["owner_id"];
+    customer_id: IPolarEventsColumns["customer_id"];
+}
+
+/** Result of query `PolarEventCutoff`. */
+export interface IPolarEventCutoffResult {
+    cutoff: string;
+}
+
+/** Result of query `CompleteReconciledPolarEvents`. */
+export interface ICompleteReconciledPolarEventsResult {
+}
+
 /** Result of query `CompletePolarEvent`. */
 export interface ICompletePolarEventResult {
 }
@@ -1654,6 +1669,9 @@ export interface Queries {
     UpsertPaidRequest: IUpsertPaidRequestResult;
     SelectPlanProfile: ISelectPlanProfileResult;
     SelectAppGrants: ISelectAppGrantsResult;
+    PendingPolarCustomers: IPendingPolarCustomersResult;
+    PolarEventCutoff: IPolarEventCutoffResult;
+    CompleteReconciledPolarEvents: ICompleteReconciledPolarEventsResult;
     CompletePolarEvent: ICompletePolarEventResult;
     RecordPolarEvent: IRecordPolarEventResult;
     InsertSqliteConnection: IInsertSqliteConnectionResult;
