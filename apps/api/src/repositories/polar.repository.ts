@@ -1,0 +1,56 @@
+import type { models, PolarCore } from '@polar-sh/sdk/2026-10';
+import { listSubscriptions } from '@polar-sh/sdk/2026-10/services/subscriptions';
+import { Type } from '@sinclair/typebox';
+import { Value } from '@sinclair/typebox/value';
+import type { OwnerId } from '#lib/api/identifiers.ts';
+import { BadGatewayError } from '#lib/errors.ts';
+import { polarRequest } from '#lib/polar/client.ts';
+
+const PAGE_SIZE = 100;
+const Id = Type.String({ format: 'uuid' });
+const Timestamp = Type.String({ format: 'date-time' });
+export type PolarSubscription = models.Subscription;
+
+// The SDK types JSON but does not validate it before returning it.
+function validSubscription(row: PolarSubscription) {
+  return (
+    Value.Check(Id, row?.id) &&
+    Value.Check(Id, row.product_id) &&
+    Value.Check(Id, row.customer_id) &&
+    row.customer &&
+    (row.customer.external_id == null || typeof row.customer.external_id === 'string') &&
+    typeof row.status === 'string' &&
+    typeof row.cancel_at_period_end === 'boolean' &&
+    Value.Check(Timestamp, row.created_at) &&
+    Value.Check(Timestamp, row.current_period_end) &&
+    (row.ends_at === null || Value.Check(Timestamp, row.ends_at))
+  );
+}
+
+export abstract class PolarRepositoryContract {
+  abstract subscriptions(ownerId: OwnerId | null): AsyncIterable<PolarSubscription>;
+}
+
+export class PolarRepository implements PolarRepositoryContract {
+  constructor(private readonly client: PolarCore) {}
+
+  async *subscriptions(ownerId: OwnerId | null) {
+    const list = listSubscriptions(this.client);
+    let lastPage = 1;
+    for (let page = 1; page <= lastPage; page++) {
+      const result = await polarRequest(() =>
+        list({ external_customer_id: ownerId, page, limit: PAGE_SIZE }),
+      );
+      if (
+        !Array.isArray(result?.items) ||
+        !result.items.every(validSubscription) ||
+        !Number.isSafeInteger(result.pagination?.max_page) ||
+        result.pagination.max_page < 0
+      ) {
+        throw new BadGatewayError('Invalid Polar subscription page.');
+      }
+      yield* result.items;
+      lastPage = result.pagination.max_page;
+    }
+  }
+}
