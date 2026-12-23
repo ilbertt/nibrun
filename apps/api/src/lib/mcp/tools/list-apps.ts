@@ -13,7 +13,17 @@ const outputSchema = fromTypeBox(ListAppsResponseSchema);
 
 type ListAppsOutput = StandardSchemaWithJSON.InferOutput<typeof outputSchema>;
 
-export function registerListAppsTool({
+export const listAppsTool = {
+  name: MCP_TOOL_NAMES.listApps,
+  config: {
+    title: 'List nibrun apps',
+    description:
+      'List apps owned by the connected account. Each entry in apps includes the app ID, name, state, hostnames, runtime configuration and latest available usage measurements. Environment values are redacted.',
+  },
+  register: registerListAppsTool,
+};
+
+function registerListAppsTool({
   server,
   appsService,
   ownerId,
@@ -24,11 +34,9 @@ export function registerListAppsTool({
 }) {
   registerTool({
     server,
-    name: MCP_TOOL_NAMES.listApps,
+    name: listAppsTool.name,
     config: {
-      title: 'List nibrun apps',
-      description:
-        'List apps owned by the connected account. Each entry in apps includes the app ID, name, state, hostnames, runtime configuration and latest available usage measurements. Environment values are redacted.',
+      ...listAppsTool.config,
       inputSchema,
       outputSchema,
       annotations: {

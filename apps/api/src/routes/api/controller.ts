@@ -24,6 +24,7 @@ import { AppsAppIdTrustedWorkflowsController } from '#routes/api/apps/[appId]/tr
 import { AppsController } from '#routes/api/apps/controller.ts';
 import { AuthController } from '#routes/api/auth/controller.ts';
 import { HealthController } from '#routes/api/health/controller.ts';
+import { ImagesInspectController } from '#routes/api/images/inspect/controller.ts';
 import { PaidRequestsRequestTypeController } from '#routes/api/paid-requests/[requestType]/controller.ts';
 import { SqliteConnectionsConnectionIdController } from '#routes/api/sqlite/connections/[connectionId]/controller.ts';
 import { SqliteConnectionsConnectionIdV2Controller } from '#routes/api/sqlite/connections/[connectionId]/v2/controller.ts';
@@ -36,6 +37,7 @@ export const ApiController = new Elysia({ prefix: RoutePrefix.Api })
   .use(PaidRequestsRequestTypeController)
   .use(AuthController)
   .use(HealthController)
+  .use(ImagesInspectController)
   .use(AppsController)
   .use(AppsAppIdController)
   .use(AppsAppIdDeploymentTokensController)

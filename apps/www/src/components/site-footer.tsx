@@ -9,7 +9,7 @@ import { Link } from '@tanstack/react-router';
 
 export function SiteFooter() {
   return (
-    <footer className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-5 border-border/60 border-t px-6 py-8 text-muted-foreground text-sm">
+    <footer className="mx-auto mt-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-5 border-border/60 border-t px-6 py-8 text-muted-foreground text-sm">
       <Link to="/" className="font-medium transition-colors hover:text-foreground">
         {PRODUCT_NAME}
       </Link>
@@ -20,6 +20,9 @@ export function SiteFooter() {
           className="transition-colors hover:text-foreground"
         >
           Apps
+        </Link>
+        <Link to="/drop" className="transition-colors hover:text-foreground">
+          Drag & drop
         </Link>
         <Link to="/blog" className="transition-colors hover:text-foreground">
           Blog

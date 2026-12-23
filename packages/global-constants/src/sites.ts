@@ -23,12 +23,14 @@ function site(fields: Omit<Site, 'ogImage'>): Site {
   };
 }
 
+export const WWW_TAGLINE = 'Switch AIs. Keep building';
+
 export const WWW_SITE = site({
   url: `https://${BASE_DOMAIN}`,
   devUrl: 'http://localhost:3002',
-  title: `${PRODUCT_NAME} — one-click deployment for any single-binary app`,
+  title: `${PRODUCT_NAME} — Persistent Firecracker microVMs for binaries, images, and AI-built apps`,
   description:
-    "Small apps don't need to scale. Drop a compiled binary and get a microVM of its own, a persistent filesystem, and an HTTPS URL. Export the binary and the whole disk whenever you want.",
+    'Switch AIs and keep building the same app. Deploy a single binary or a public container image to its own Firecracker microVM, with persistent disk storage for SQLite and files, an HTTPS URL, and a full .tar.gz export.',
 });
 
 export const DASHBOARD_SITE = site({

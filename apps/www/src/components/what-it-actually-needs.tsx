@@ -1,5 +1,5 @@
 const CEREMONY = [
-  'A container image',
+  'A Dockerfile to maintain',
   'A managed Postgres',
   'An object storage bucket',
   'A load balancer, for one instance',
