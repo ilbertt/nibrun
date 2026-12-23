@@ -105,10 +105,6 @@ export function Hero() {
           <span>Keep building in</span>
           <ProviderName provider={pair.next} />
         </p>
-        <p className="max-w-md text-balance text-muted-foreground text-sm sm:text-base">
-          Publish a live web app with a real database from any AI you already use. Open source,
-          instant HTTPS link, and full export anytime.
-        </p>
       </div>
       <div className="flex flex-col items-center gap-3">
         <Button
