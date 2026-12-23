@@ -3,3 +3,18 @@
 @source not "../../../dashboard";
 @source not "../../../api";
 @source not "../../../../packages/sqlite-explorer";
+
+@media (prefers-reduced-motion: no-preference) {
+  .provider-name {
+    animation: provider-roll-in 300ms ease-out;
+  }
+}
+
+@keyframes provider-roll-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}

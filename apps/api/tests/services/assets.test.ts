@@ -97,3 +97,22 @@ test('HEAD dashboard navigation remains eligible for the HTML fallback', () => {
     )?.status,
   ).toBe(StatusMap.OK);
 });
+
+test('only installed dashboard stylesheets are linked from the public MCP page', async () => {
+  const index = new Blob([
+    '<link rel="modulepreload" href="/assets/dashboard.js">',
+    '<link rel="stylesheet" href="/assets/dashboard.css">',
+    '<link rel="stylesheet" href="/assets/missing.css">',
+    '<link rel="stylesheet" href="https://example.test/other.css">',
+  ]);
+  const dashboard = new AssetsService({
+    list() {
+      return new Map([
+        ['/index.html', index],
+        ['/assets/dashboard.js', new Blob()],
+        ['/assets/dashboard.css', new Blob()],
+      ]);
+    },
+  });
+  expect(await dashboard.dashboardStylesheets()).toEqual(['/assets/dashboard.css']);
+});

@@ -13,6 +13,7 @@ test('the deploy picker offers container images before sign-in', () => {
       invalid={false}
       keeping={false}
       onChange={ignoreChange}
+      imageStatus={undefined}
     />,
   );
   expect(markup).toContain('Container image');
@@ -20,7 +21,12 @@ test('the deploy picker offers container images before sign-in', () => {
 
 test('image fields expose explicit startup paths and the pinned source', () => {
   const markup = renderToStaticMarkup(
-    <ImageSourceFields value={imageSource()} invalid={false} onChange={ignoreChange} />,
+    <ImageSourceFields
+      value={imageSource()}
+      invalid={false}
+      onChange={ignoreChange}
+      status={undefined}
+    />,
   );
   expect(markup).toContain(imageSource().reference);
   expect(markup).toContain('value="/bin/busybox"');

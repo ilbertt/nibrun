@@ -6,10 +6,12 @@ export function ImageSourceFields({
   value,
   invalid,
   onChange,
+  status,
 }: {
   value: ImageSource;
   invalid: boolean;
   onChange: (source: ImageSource) => void;
+  status: string | undefined;
 }) {
   return (
     <div className="flex flex-col gap-3">
@@ -25,7 +27,9 @@ export function ImageSourceFields({
           spellCheck={false}
           className="font-mono"
         />
-        <FieldDescription>Public Linux amd64 image, pinned by digest.</FieldDescription>
+        <FieldDescription>
+          {status ?? 'A name or tag is enough. nibrun pins the digest and fills the startup paths.'}
+        </FieldDescription>
       </Field>
       <Field>
         <FieldLabel htmlFor="deploy-image-program">Program</FieldLabel>
@@ -52,8 +56,8 @@ export function ImageSourceFields({
           className="font-mono"
         />
         <FieldDescription>
-          Set startup paths, arguments and environment explicitly. The app runs as an unprivileged
-          user.
+          Filled from the image when it names them. The app runs as an unprivileged user, so a
+          root-only path still has to be changed.
         </FieldDescription>
       </Field>
     </div>

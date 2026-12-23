@@ -1,5 +1,4 @@
 import { trackEvent } from '@repo/analytics';
-import { LLMS_TXT_PATH } from '@repo/global-constants';
 import { Button } from '@repo/ui/components/button';
 import { Link } from '@tanstack/react-router';
 import { DashboardLink } from '#components/dashboard-link.tsx';
@@ -11,12 +10,11 @@ import { HomeLink } from '#components/home-link.tsx';
 // free space instead, and only the pair at the end stays pinned to it.
 export function SiteHeader() {
   return (
-    <header className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-1 pt-5 pb-16 sm:grid-cols-[1fr_auto_1fr]">
+    <header className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-1 pt-5 pb-32 sm:grid-cols-[1fr_auto_1fr]">
       <HomeLink />
       <div className="flex items-center justify-center gap-1">
-        {/* Hidden below `sm` for the same reason as llms.txt: the row is Pricing, Blog, the star
-            and the deploy key, and a fourth label puts the page into horizontal scroll on a
-            phone. The catalog is what a phone arrives on from search rather than navigates to. */}
+        {/* Apps joins at `sm`: Blog, Pricing, the star and the dashboard key already fill a
+            phone, and another label there causes horizontal scroll. */}
         <Button
           variant="ghost"
           size="sm"
@@ -39,14 +37,6 @@ export function SiteHeader() {
           }
         >
           Pricing
-        </Button>
-        <Button
-          variant="ghost"
-          size="xs"
-          className="hidden text-muted-foreground underline underline-offset-4 sm:inline-flex"
-          render={<a href={LLMS_TXT_PATH} />}
-        >
-          llms.txt
         </Button>
       </div>
       <div className="flex items-center justify-end gap-1">

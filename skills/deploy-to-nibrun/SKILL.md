@@ -322,16 +322,13 @@ nib run "$IMAGE_REF" --image --program /usr/local/bin/server --working-directory
 ## Docker and OCI images
 
 In the dashboard, choose **Container image** to deploy with or without an account.
-Use a public Linux amd64 image from `docker.io`, `ghcr.io`,
-`quay.io` or `public.ecr.aws`, with its full repository path and a verified SHA256 manifest or
-index digest. Tags, private registry credentials and uploaded image archives are not supported
-by this deployment path. A multi-platform index must include Linux amd64.
-
-Choose the absolute program path, working directory, arguments and required environment from
-the image's documentation or configuration. Set these explicitly: image `ENTRYPOINT`, `CMD`,
-`WORKDIR`, `ENV`, `EXPOSE` and `HEALTHCHECK` defaults are not imported. Apps run as UID/GID 65534;
-root-dependent entrypoints and directories that account cannot write need adapting. The HTTP
-server must bind `0.0.0.0` on the configured port. Have users enter credentials in the dashboard.
+Paste a public image name or tag, such as `nginx:alpine`. nibrun reads the image, pins the digest,
+and fills the program, arguments, working directory and exposed port. Confirm them: the process
+runs as UID/GID 65534, and a root-only path still has to be changed. Registries are `docker.io`,
+`ghcr.io`, `quay.io` and `public.ecr.aws`. Private registry credentials and uploaded image archives
+are not supported. A multi-platform index must include Linux amd64. Image `ENV` and `HEALTHCHECK`
+are not imported. The HTTP server must bind `0.0.0.0` on the configured port. Have users enter
+credentials in the dashboard.
 
 With MCP, pass `image` as the source to `deploy_app`, alongside `name` or `appId`:
 

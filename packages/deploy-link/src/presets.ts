@@ -220,15 +220,15 @@ export const DEPLOY_PRESETS = {
   sharkord: {
     isRecommended: false,
     projectUrl: 'https://github.com/sharkord/sharkord',
-    version: 'v0.0.34',
+    version: 'v0.0.35',
     markdownContent: sharkordPage,
     category: DeployCategory.Communication,
     title: 'Sharkord',
     subtitle: 'A self-hosted chat server with voice, video and screen sharing.',
     deployLink: {
       name: 'sharkord',
-      binary: 'https://github.com/Sharkord/sharkord/releases/download/v0.0.34/sharkord-linux-x64',
-      sha256: '87ae59bf1e9bca56eb5f593c4b2ecc622f8b23ed1d24a60ca5a9bbd7ba0b864a',
+      binary: 'https://github.com/Sharkord/sharkord/releases/download/v0.0.35/sharkord-linux-x64',
+      sha256: '54682085034cf36d697cd879a83c29951cfbd0252ecb5e0ca948b0805c9da1a2',
       port: 4991,
       env: ['SHARKORD_DATA_PATH=data', 'SHARKORD_AUTOUPDATE=false'],
       minimal: true,
@@ -354,7 +354,7 @@ export const DEPLOY_PRESETS = {
   'open-connector': {
     isRecommended: false,
     projectUrl: 'https://github.com/oomol-lab/open-connector',
-    version: 'v1.12.1',
+    version: 'v1.13.0',
     markdownContent: openConnectorPage,
     category: DeployCategory.DeveloperTools,
     title: 'OpenConnector',
@@ -362,8 +362,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'open-connector',
       binary:
-        'https://github.com/oomol-lab/open-connector/releases/download/v1.12.1/open-connector-linux-x64',
-      sha256: '5b100c09f7ce06ff6f9dc97bdfbd6dfc6d34ea93ebac232b29c8af3a7ff03ae5',
+        'https://github.com/oomol-lab/open-connector/releases/download/v1.13.0/open-connector-linux-x64',
+      sha256: '0671834c6c3612d3e78c456416d7132a80ab14dee8abb00eb318b470f4375845',
       port: 3000,
       env: [
         'HOST=0.0.0.0',
@@ -908,7 +908,7 @@ export const DEPLOY_PRESETS = {
   purjam: {
     isRecommended: false,
     projectUrl: 'https://github.com/boracomet/purjam',
-    version: 'v0.2.0',
+    version: 'v0.5.5',
     markdownContent: purjamPage,
     title: 'PurJam',
     subtitle: 'A real-time whiteboard with sticky notes, tasks, and a focus timer.',
@@ -916,8 +916,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'purjam',
       binary:
-        'https://github.com/boracomet/purjam/releases/download/v0.2.0/purjam-0.2.0-linux-amd64.tar.gz',
-      sha256: '7c63f5983fea066a9f8be7de7debf7931d38615b0f10d320aa68d345dffabc71',
+        'https://github.com/boracomet/purjam/releases/download/v0.5.5/purjam-0.5.5-linux-amd64.tar.gz',
+      sha256: 'a64cac133288003ddbf67786b5070e5d9ccb5fc5de5425745a4b0b79bd9a5cf8',
       port: 3000,
       env: [
         `DATA=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}`,
