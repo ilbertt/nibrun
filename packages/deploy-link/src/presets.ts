@@ -354,7 +354,7 @@ export const DEPLOY_PRESETS = {
   'open-connector': {
     isRecommended: false,
     projectUrl: 'https://github.com/oomol-lab/open-connector',
-    version: 'v1.12.1',
+    version: 'v1.13.0',
     markdownContent: openConnectorPage,
     category: DeployCategory.DeveloperTools,
     title: 'OpenConnector',
@@ -362,8 +362,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'open-connector',
       binary:
-        'https://github.com/oomol-lab/open-connector/releases/download/v1.12.1/open-connector-linux-x64',
-      sha256: '5b100c09f7ce06ff6f9dc97bdfbd6dfc6d34ea93ebac232b29c8af3a7ff03ae5',
+        'https://github.com/oomol-lab/open-connector/releases/download/v1.13.0/open-connector-linux-x64',
+      sha256: '0671834c6c3612d3e78c456416d7132a80ab14dee8abb00eb318b470f4375845',
       port: 3000,
       env: [
         'HOST=0.0.0.0',
@@ -908,7 +908,7 @@ export const DEPLOY_PRESETS = {
   purjam: {
     isRecommended: false,
     projectUrl: 'https://github.com/boracomet/purjam',
-    version: 'v0.4.0',
+    version: 'v0.5.5',
     markdownContent: purjamPage,
     title: 'PurJam',
     subtitle: 'A real-time whiteboard with sticky notes, tasks, and a focus timer.',
@@ -916,8 +916,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'purjam',
       binary:
-        'https://github.com/boracomet/purjam/releases/download/v0.4.0/purjam-0.4.0-linux-amd64.tar.gz',
-      sha256: 'c6a9cee0684d062673ab0cdec913cff056d5c4383ed0ecb04780433431736c80',
+        'https://github.com/boracomet/purjam/releases/download/v0.5.5/purjam-0.5.5-linux-amd64.tar.gz',
+      sha256: 'a64cac133288003ddbf67786b5070e5d9ccb5fc5de5425745a4b0b79bd9a5cf8',
       port: 3000,
       env: [
         `DATA=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}`,
