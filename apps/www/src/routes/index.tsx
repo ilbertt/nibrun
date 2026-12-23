@@ -11,8 +11,7 @@ import { WhatYourAppGets } from '#components/what-your-app-gets.tsx';
 import { pageHead } from '#lib/page-head.ts';
 
 export const Route = createFileRoute('/')({
-  head: () =>
-    pageHead({ path: '/', title: WWW_SITE.title, description: WWW_SITE.description }),
+  head: () => pageHead({ path: '/', title: WWW_SITE.title, description: WWW_SITE.description }),
   component: RouteComponent,
 });
 

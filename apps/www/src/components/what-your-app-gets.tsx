@@ -44,8 +44,8 @@ export function WhatYourAppGets() {
       <p className="max-w-3xl text-pretty text-muted-foreground text-sm">
         <span className="text-foreground">Under the hood.</span> Each app runs in its own
         Firecracker microVM, from a single binary or a public container image. A persistent{' '}
-        <code className="text-foreground">data/</code> volume holds SQLite and files. A sleeping
-        app wakes in about 120 ms after five minutes idle. Apps and storage are in Frankfurt (AWS
+        <code className="text-foreground">data/</code> volume holds SQLite and files. A sleeping app
+        wakes in about 120 ms after five minutes idle. Apps and storage are in Frankfurt (AWS
         eu-central-1). HTTPS goes through Cloudflare.
       </p>
     </section>
