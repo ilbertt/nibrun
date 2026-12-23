@@ -976,18 +976,7 @@ async function ownerHasRoom({
   tx: TypedSQL<Queries>;
   ownerId: OwnerId;
 }): Promise<boolean> {
-  const [locked] = await tx.SelectProfileForAppCreate`
-    SELECT p.owner_id
-    FROM nibrun.profiles p
-    WHERE p.owner_id = ${ownerId}
-    FOR UPDATE
-  `;
-  // Raised rather than answered as no room: every owner has a profile, so one that is missing is
-  // a database disagreeing with the session — and read as a refusal it would tell somebody their
-  // account was full.
-  if (!locked) {
-    throw new Error('The owner creating an app has no profile.');
-  }
+  await lockProfile({ tx, ownerId });
   const [room] = await tx.SelectAppsLeft`
     /* @notNull apps_left */
     SELECT q.apps_left
@@ -1002,6 +991,15 @@ async function ownerHasRoom({
   }
   const plan = await new SubscriptionsRepository(tx).plan(ownerId);
   return plan.apps === null;
+}
+
+export async function lockProfile({ tx, ownerId }: { tx: TypedSQL<Queries>; ownerId: OwnerId }) {
+  const [locked] = await tx.LockProfileForAdmission`
+    SELECT p.owner_id FROM nibrun.profiles p WHERE p.owner_id = ${ownerId} FOR UPDATE
+  `;
+  if (!locked) {
+    throw new Error('The owner has no profile.');
+  }
 }
 
 /**

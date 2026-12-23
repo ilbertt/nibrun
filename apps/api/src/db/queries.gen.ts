@@ -7,6 +7,17 @@ export interface ISetOperationContextResult {
     config_action: string | null;
 }
 
+/** Result of query `SelectActivationGrant`. */
+export interface ISelectActivationGrantResult {
+    activation: IAppsColumns["activation"];
+    /** An always-on app without a reservation is an operator grant, not a plan slot. */
+    plan_always_on_since: IAppsColumns["plan_always_on_since"];
+}
+
+/** Result of query `SetPlanActivation`. */
+export interface ISetPlanActivationResult {
+}
+
 /** Result of query `RegisterHost`. */
 export interface IRegisterHostResult {
     /** The canonical identity assigned by the control plane. */
@@ -641,14 +652,14 @@ export interface ISelectAppForUpdateResult {
     volume_storage_migration_host_id: IAppsColumns["volume_storage_migration_host_id"];
 }
 
-/** Result of query `SelectProfileForAppCreate`. */
-export interface ISelectProfileForAppCreateResult {
-    owner_id: IProfilesColumns["owner_id"];
-}
-
 /** Result of query `SelectAppsLeft`. */
 export interface ISelectAppsLeftResult {
     apps_left: number;
+}
+
+/** Result of query `LockProfileForAdmission`. */
+export interface ILockProfileForAdmissionResult {
+    owner_id: IProfilesColumns["owner_id"];
 }
 
 /** Result of query `SelectAnonymousAppsHeld`. */
@@ -1560,6 +1571,8 @@ export interface ISelectVolumeStorageMigrationResult {
 
 export interface Queries {
     SetOperationContext: ISetOperationContextResult;
+    SelectActivationGrant: ISelectActivationGrantResult;
+    SetPlanActivation: ISetPlanActivationResult;
     RegisterHost: IRegisterHostResult;
     SelectHostForIdentity: ISelectHostForIdentityResult;
     ObserveHostReport: IObserveHostReportResult;
@@ -1611,8 +1624,8 @@ export interface Queries {
     TouchApp: ITouchAppResult;
     SelectCurrentAppConfig: ISelectCurrentAppConfigResult;
     SelectAppForUpdate: ISelectAppForUpdateResult;
-    SelectProfileForAppCreate: ISelectProfileForAppCreateResult;
     SelectAppsLeft: ISelectAppsLeftResult;
+    LockProfileForAdmission: ILockProfileForAdmissionResult;
     SelectAnonymousAppsHeld: ISelectAnonymousAppsHeldResult;
     SelectAppAsChanged: ISelectAppAsChangedResult;
     SelectAppForOnlyArtifact: ISelectAppForOnlyArtifactResult;

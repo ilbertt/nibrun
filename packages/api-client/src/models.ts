@@ -8,6 +8,7 @@ export type Account = Treaty.Data<PublicApiClient['api']['account']['get']>;
 export type Checkout = Parameters<PublicApiClient['api']['billing']['checkout']['post']>[0];
 export type BillingSession = Treaty.Data<PublicApiClient['api']['billing']['checkout']['post']>;
 export type App = Treaty.Data<AppRoutes['get']>;
+export type AppActivationRequest = Parameters<AppRoutes['activation']['put']>[0];
 export type PaidRequest = Treaty.Data<ReturnType<PublicApiClient['api']['paid-requests']>['put']>;
 export type PaidRequestType = PaidRequest['requestType'];
 export type AppQuotaExceeded = Extract<

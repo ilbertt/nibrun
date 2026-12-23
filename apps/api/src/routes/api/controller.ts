@@ -1,6 +1,7 @@
 import { Elysia } from 'elysia';
 import { RoutePrefix } from '#lib/routes/prefixes.ts';
 import { AccountController } from '#routes/api/account/controller.ts';
+import { AppsAppIdActivationController } from '#routes/api/apps/[appId]/activation/controller.ts';
 import { AppsAppIdArtifactsArtifactIdController } from '#routes/api/apps/[appId]/artifacts/[artifactId]/controller.ts';
 import { AppsAppIdArtifactsController } from '#routes/api/apps/[appId]/artifacts/controller.ts';
 import { AppsAppIdController } from '#routes/api/apps/[appId]/controller.ts';
@@ -59,6 +60,7 @@ export const ApiController = new Elysia({ prefix: RoutePrefix.Api })
   .use(AppsAppIdHostnamesController)
   .use(AppsAppIdHostnamesDnsController)
   .use(AppsAppIdStateController)
+  .use(AppsAppIdActivationController)
   .use(AppsAppIdTrustedWorkflowsController)
   .use(AppsAppIdTrustedWorkflowsWorkflowIdController)
   .use(AppsAppIdSqliteConnectionsController)
