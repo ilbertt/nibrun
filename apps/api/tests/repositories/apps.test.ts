@@ -43,6 +43,7 @@ import { registerHost } from '#tests/support/hosts.ts';
 import { ociImage } from '#tests/support/oci-image.ts';
 import { refusedBy } from '#tests/support/postgres.ts';
 import { TEST_SECRETS_KEY } from '#tests/support/secrets.ts';
+import { subscribe } from '#tests/support/subscription.ts';
 
 const DATABASE_START_TIMEOUT_MS = 180_000;
 
@@ -966,6 +967,20 @@ describe('an owner may have the apps they were given and no more', () => {
         [id, `${id}@example.com`],
       );
     }
+  });
+
+  test('a paid owner can exceed the profile limit only until paid access ends', async () => {
+    const ownerId = Value.Parse(OwnerIdSchema, 'paid-owner');
+    await sql`INSERT INTO auth."user" (id, name, email, "emailVerified", "createdAt", "updatedAt")
+      VALUES (${ownerId}, 'Buyer', 'buyer@example.test', true, now(), now())`;
+    await subscribe({ sql, ownerId, plan: 'hobby', status: 'trialing' });
+    expect(await makeApp({ ownerId, slug: 'paid-first' })).toBe('created');
+    expect(await makeApp({ ownerId, slug: 'paid-next' })).toBe('created');
+    expect(await repo.appsAllowed({ ownerId })).toBeNull();
+    await sql`UPDATE nibrun.subscriptions SET ends_at = now() WHERE owner_id = ${ownerId}`;
+    expect(await makeApp({ ownerId, slug: 'paid-expired' })).toBe('over-quota');
+    expect(await repo.appsAllowed({ ownerId })).toBe(BY_DEFAULT);
+    expect(await repo.listByOwner({ ownerId })).toHaveLength(2);
   });
 
   /** The column's default, reaching a create through the view rather than being read off the row. */

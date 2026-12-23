@@ -1,33 +1,9 @@
 import { PRICING_PLANS } from '@repo/global-constants';
-import { Value } from '@sinclair/typebox/value';
-import { CurrentSubscriptionStatusSchema } from '#lib/api/account.ts';
+import { currentBilling } from '#lib/account-plan.ts';
 import type { OwnerId } from '#lib/api/identifiers.ts';
 import type { PlanGrantsRepositoryContract } from '#repositories/plan-grants.repository.ts';
-import type {
-  SubscriptionRow,
-  SubscriptionsRepositoryContract,
-} from '#repositories/subscriptions.repository.ts';
+import type { SubscriptionsRepositoryContract } from '#repositories/subscriptions.repository.ts';
 import { Service } from '#services/service.ts';
-
-function currentBilling(subscription: SubscriptionRow | null) {
-  const now = Date.now();
-  if (
-    !subscription ||
-    !Value.Check(CurrentSubscriptionStatusSchema, subscription.status) ||
-    subscription.current_period_end.getTime() <= now ||
-    (subscription.ends_at && subscription.ends_at.getTime() <= now)
-  ) {
-    return { planId: 'free', subscription: null } as const;
-  }
-  return {
-    planId: subscription.plan_id,
-    subscription: {
-      status: subscription.status,
-      currentPeriodEnd: subscription.current_period_end.toISOString(),
-      cancelAtPeriodEnd: subscription.cancel_at_period_end,
-    },
-  };
-}
 
 export class AccountService extends Service {
   constructor(

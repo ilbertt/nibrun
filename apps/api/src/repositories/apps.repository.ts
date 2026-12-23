@@ -31,6 +31,7 @@ import {
 } from '#lib/volume-storage.ts';
 import type { AppHostnameRow } from '#repositories/app-hostnames.repository.ts';
 import { Repository, TEXT_ARRAY } from '#repositories/repository.ts';
+import { SubscriptionsRepository } from '#repositories/subscriptions.repository.ts';
 
 export type AppRow = Queries['SelectAppById'];
 
@@ -156,6 +157,10 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
    * this is what turns that refusal into a sentence naming the number.
    */
   async appsAllowed({ ownerId }: { ownerId: OwnerId }): Promise<number | null> {
+    const plan = await new SubscriptionsRepository(this.sql).plan(ownerId);
+    if (plan.apps === null) {
+      return null;
+    }
     const [row] = await this.sql.SelectAppsAllowed`
       SELECT q.apps_allowed
       FROM nibrun.app_quotas q
@@ -990,7 +995,11 @@ async function ownerHasRoom({
   if (!room) {
     throw new Error('An owner with a profile has no quota.');
   }
-  return room.apps_left !== NONE_LEFT;
+  if (room.apps_left !== NONE_LEFT) {
+    return true;
+  }
+  const plan = await new SubscriptionsRepository(tx).plan(ownerId);
+  return plan.apps === null;
 }
 
 /**
