@@ -21,7 +21,7 @@ function RouteComponent() {
       <PageBackdrop />
       <main className="mx-auto flex w-full max-w-5xl flex-col items-center px-6">
         <SiteHeader />
-        <section className="w-full max-w-xl pt-32 pb-40 sm:pb-48">
+        <section className="w-full max-w-xl pt-6 pb-16 sm:pt-32 sm:pb-48">
           <Hero />
         </section>
         <WhatItActuallyNeeds />

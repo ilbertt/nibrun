@@ -67,9 +67,11 @@ test('the PurJam deploy link keeps SQLite on the volume and uses the app’s HTT
   const search = defaultStringifySearch(DEPLOY_PRESETS.purjam.deployLink);
   const suggested = deploySuggestion(deployLink(defaultParseSearch(search)));
 
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: the syntax being validated, not an interpolation
   expect(suggested.environment).toContainEqual({ name: 'DATA', value: '${NIBRUN_DATA_DIR}' });
   expect(suggested.environment).toContainEqual({
     name: 'PUBLIC_URL',
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: the syntax being validated, not an interpolation
     value: 'https://${NIBRUN_HOSTNAME}',
   });
 });

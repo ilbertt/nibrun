@@ -87,6 +87,7 @@ const NETRON_REPO = 'https://github.com/lutzroeder/netron';
 const NETRON_VERSION = 'v9.4.1';
 
 const REST_SERVER_START = [
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: shell parameter expansion the guest runs, not a template
   ': "${REST_SERVER_HTPASSWD:?Set REST_SERVER_HTPASSWD}";',
   'umask 077;',
   'printf "%s\\n" "$REST_SERVER_HTPASSWD" > /tmp/rest-server.htpasswd;',

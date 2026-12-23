@@ -10,6 +10,7 @@ export function pageHead({
   path,
   title,
   description,
+  socialTitle = title,
   publishedAt,
   image,
   markdown = { path: LLMS_TXT_PATH, title: `${PRODUCT_NAME} for agents` },
@@ -17,6 +18,8 @@ export function pageHead({
   path: string;
   title: string;
   description: string;
+  /** The unfurl headline. The document title stays the search string when the two differ. */
+  socialTitle?: string;
   publishedAt?: string;
   /** Root-relative, and 1200x630 to match the dimensions the root route declares. */
   image?: string;
@@ -62,9 +65,9 @@ export function pageHead({
       { name: 'description', content: description },
       { property: 'og:type', content: publishedAt === undefined ? 'website' : 'article' },
       { property: 'og:url', content: url },
-      { property: 'og:title', content: title },
+      { property: 'og:title', content: socialTitle },
       { property: 'og:description', content: description },
-      { name: 'twitter:title', content: title },
+      { name: 'twitter:title', content: socialTitle },
       { name: 'twitter:description', content: description },
       ...(publishedAt === undefined
         ? []

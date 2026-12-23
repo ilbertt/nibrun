@@ -5,7 +5,7 @@
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { BASE_DOMAIN, PRODUCT_NAME, WWW_SITE } from '@repo/global-constants';
+import { BASE_DOMAIN, PRODUCT_NAME, WWW_SITE, WWW_TAGLINE } from '@repo/global-constants';
 import { GithubMark } from '@repo/ui/custom/github-mark';
 import { Resvg } from '@resvg/resvg-js';
 import type { ReactElement, ReactNode } from 'react';
@@ -225,7 +225,32 @@ function CatalogCard() {
   );
 }
 
+function HomeCard() {
+  return (
+    <Frame path="">
+      <Heading>{`${WWW_TAGLINE}.`}</Heading>
+      <Lede>Open-source hosting for apps built with Claude, ChatGPT & Cursor</Lede>
+      <div style={{ display: 'flex', marginTop: 56 }}>
+        <div
+          style={{
+            display: 'flex',
+            padding: '14px 28px',
+            borderRadius: 8,
+            backgroundColor: COLOR.primary,
+            color: COLOR.primaryForeground,
+            fontSize: 28,
+            fontWeight: 600,
+          }}
+        >
+          Connect your agent
+        </div>
+      </div>
+    </Frame>
+  );
+}
+
 const CARDS: readonly { path: string; card: ReactElement }[] = [
+  { path: 'og.png', card: <HomeCard /> },
   { path: CATALOG.cardPath, card: <CatalogCard /> },
   ...APPS.map((app) => ({ path: appCardPath(app), card: <AppCard app={app} /> })),
 ];
