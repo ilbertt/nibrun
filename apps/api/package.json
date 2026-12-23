@@ -42,6 +42,7 @@
     "tldts": "^7.4.19"
   },
   "devDependencies": {
+    "standardwebhooks": "1.4.2",
     "@repo/typescript-config": "workspace:*",
     "typescript": "catalog:",
     "@libsql/client": "catalog:"
