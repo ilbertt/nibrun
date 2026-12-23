@@ -26,34 +26,16 @@ const PROVIDERS = [
 const ROTATION_INTERVAL_MS = 3600;
 const OPENING_PAIR = openingProviderPair({ providers: PROVIDERS });
 
-function widestProviderName() {
-  let widest = PROVIDERS[0]!.name;
-  for (const provider of PROVIDERS) {
-    if (provider.name.length > widest.length) {
-      widest = provider.name;
-    }
-  }
-  return widest;
-}
-
-const WIDEST_NAME = widestProviderName();
-
-function ProviderName({
-  openingName,
-  provider,
-}: {
-  openingName: string;
-  provider: (typeof PROVIDERS)[number];
-}) {
+function ProviderName({ provider }: { provider: (typeof PROVIDERS)[number] }) {
   return (
     <span className="relative inline-flex align-bottom font-semibold text-foreground">
       <span
         aria-hidden="true"
         className="invisible inline-flex items-center gap-[0.3em] before:size-[1.1em]"
       >
-        {openingName}
+        {provider.name}
       </span>
-      <span className="absolute start-0 top-0 inline-flex w-max overflow-hidden">
+      <span className="absolute inset-0 inline-flex w-max items-center justify-center overflow-hidden">
         <span key={provider.name} className="provider-name inline-flex items-center gap-[0.3em]">
           <picture className="scheme-light-dark size-[1.1em] shrink-0">
             {provider.darkIcon && (
@@ -71,19 +53,6 @@ function ProviderName({
         </span>
       </span>
     </span>
-  );
-}
-
-function RotatingName({ provider }: { provider: (typeof PROVIDERS)[number] }) {
-  return (
-    <>
-      <span className="sm:hidden">
-        <ProviderName openingName={provider.name} provider={provider} />
-      </span>
-      <span className="hidden whitespace-nowrap sm:inline">
-        <ProviderName openingName={WIDEST_NAME} provider={provider} />
-      </span>
-    </>
   );
 }
 
@@ -130,17 +99,11 @@ export function Hero() {
         <h1 className="text-balance font-semibold text-4xl tracking-tight sm:text-5xl">
           {WWW_TAGLINE}
         </h1>
-        <p className="flex max-w-full flex-col items-center gap-1.5 text-lg text-muted-foreground sm:gap-2 sm:text-2xl">
-          <span className="max-w-full">
-            Start in <RotatingName provider={pair.start} />
-          </span>
-          <span className="max-w-full sm:whitespace-nowrap">
-            Keep building in <RotatingName provider={pair.next} />
-          </span>
-        </p>
-        <p className="max-w-md text-balance text-muted-foreground text-sm sm:text-base">
-          Publish a live web app with a real database from any AI you already use. Open source,
-          instant HTTPS link, and full export anytime.
+        <p className="flex w-full flex-col items-center gap-1.5 text-center text-lg text-muted-foreground sm:gap-2 sm:text-2xl">
+          <span>Start in</span>
+          <ProviderName provider={pair.start} />
+          <span>Keep building in</span>
+          <ProviderName provider={pair.next} />
         </p>
       </div>
       <div className="flex flex-col items-center gap-3">
