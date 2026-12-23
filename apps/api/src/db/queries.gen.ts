@@ -2549,6 +2549,8 @@ export interface IProfilesColumns {
     /** How long an app of this owner's is kept before it is deleted; null keeps it until the owner does. */
     app_lifetime_seconds: number | null;
     feature_custom_buckets_allowed: boolean;
+    /** Optional Free app limit. NULL follows the plan; zero blocks app creation on Free. */
+    apps_limit_override: number | null;
 }
 
 /** Schema of `profiles`. */
@@ -3426,7 +3428,8 @@ export const schema = {
             updated_at: { _columnName: "updated_at", _foreignKeys: {} },
             quota_apps_max_count: { _columnName: "quota_apps_max_count", _foreignKeys: {} },
             app_lifetime_seconds: { _columnName: "app_lifetime_seconds", _foreignKeys: {} },
-            feature_custom_buckets_allowed: { _columnName: "feature_custom_buckets_allowed", _foreignKeys: {} }
+            feature_custom_buckets_allowed: { _columnName: "feature_custom_buckets_allowed", _foreignKeys: {} },
+            apps_limit_override: { _columnName: "apps_limit_override", _foreignKeys: {} }
         },
         _indexes: {
             profiles_owner_id_key: { _indexName: "profiles_owner_id_key" },
@@ -3434,6 +3437,7 @@ export const schema = {
         },
         _constraints: {
             profiles_app_lifetime_seconds_check: { _constraintName: "profiles_app_lifetime_seconds_check" },
+            profiles_apps_limit_override_check: { _constraintName: "profiles_apps_limit_override_check" },
             profiles_owner_id_fkey: { _constraintName: "profiles_owner_id_fkey" },
             profiles_owner_id_key: { _constraintName: "profiles_owner_id_key" },
             profiles_pkey: { _constraintName: "profiles_pkey" },
