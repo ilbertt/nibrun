@@ -21,8 +21,7 @@ function RouteComponent() {
       <PageBackdrop />
       <main className="mx-auto flex w-full max-w-5xl flex-col items-center px-6">
         <SiteHeader />
-        {/* Short of the viewport on purpose: the section below has to peek, or nobody scrolls. */}
-        <section className="flex min-h-[78svh] w-full max-w-xl flex-col items-center justify-center pb-16">
+        <section className="w-full max-w-xl pb-20 sm:pb-24">
           <Hero />
         </section>
         <WhatItActuallyNeeds />

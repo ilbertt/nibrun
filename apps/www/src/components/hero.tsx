@@ -111,18 +111,20 @@ export function Hero() {
   }, []);
 
   return (
-    <div className="flex w-full flex-col items-center gap-4 text-center">
-      <h1 className="text-balance font-semibold text-4xl tracking-tight sm:text-5xl">
-        {WWW_TAGLINE}
-      </h1>
-      <p className="flex flex-col items-center text-[0.9375rem] text-muted-foreground min-[23rem]:text-lg">
-        <span className="whitespace-nowrap">
-          Start in <ProviderName openingName={WIDEST_NAME} provider={pair.start} />
-        </span>
-        <span className="whitespace-nowrap">
-          Keep building in <ProviderName openingName={WIDEST_NAME} provider={pair.next} />
-        </span>
-      </p>
+    <div className="flex w-full flex-col items-center gap-10 text-center">
+      <div className="flex flex-col items-center gap-5">
+        <h1 className="text-balance font-semibold text-4xl tracking-tight sm:text-5xl">
+          {WWW_TAGLINE}
+        </h1>
+        <p className="flex flex-col items-center gap-1 text-[0.9375rem] text-muted-foreground min-[23rem]:text-lg">
+          <span className="whitespace-nowrap">
+            Start in <ProviderName openingName={WIDEST_NAME} provider={pair.start} />
+          </span>
+          <span className="whitespace-nowrap">
+            Keep building in <ProviderName openingName={WIDEST_NAME} provider={pair.next} />
+          </span>
+        </p>
+      </div>
       <div className="flex flex-col items-center gap-3">
         <Button
           size="lg"
