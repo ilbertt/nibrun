@@ -10,11 +10,11 @@ import { HomeLink } from '#components/home-link.tsx';
 // free space instead, and only the pair at the end stays pinned to it.
 export function SiteHeader() {
   return (
-    <header className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-1 pt-5 pb-32 sm:grid-cols-[1fr_auto_1fr]">
+    <header className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-1 pt-5 pb-8 sm:grid-cols-[1fr_auto_1fr] sm:pb-32">
       <HomeLink />
       <div className="flex items-center justify-center gap-1">
-        {/* Apps joins at `sm`: Blog, Pricing, the star and the dashboard key already fill a
-            phone, and another label there causes horizontal scroll. */}
+        {/* Below `sm` the labels leave the header. Logo, star and dashboard already fill a
+            phone; Apps, Blog and Pricing stay in the footer and on the page. */}
         <Button
           variant="ghost"
           size="sm"
@@ -23,7 +23,12 @@ export function SiteHeader() {
         >
           Apps
         </Button>
-        <Button variant="ghost" size="sm" render={<Link to="/blog" />}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="hidden sm:inline-flex"
+          render={<Link to="/blog" />}
+        >
           Blog
         </Button>
         {/* Routed to the page rather than the fragment alone: this header is on the blog too, and
@@ -31,6 +36,7 @@ export function SiteHeader() {
         <Button
           variant="ghost"
           size="sm"
+          className="hidden sm:inline-flex"
           render={<Link to="/" hash="pricing" />}
           onClick={() =>
             trackEvent({ name: 'pricing_link_clicked', data: { cta_placement: 'header' } })

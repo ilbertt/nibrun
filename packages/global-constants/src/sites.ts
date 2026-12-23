@@ -28,9 +28,9 @@ export const WWW_TAGLINE = 'Switch AIs. Keep building';
 export const WWW_SITE = site({
   url: `https://${BASE_DOMAIN}`,
   devUrl: 'http://localhost:3002',
-  title: `${PRODUCT_NAME} — Persistent Firecracker microVMs for binaries, images, and AI-built apps`,
+  title: `${PRODUCT_NAME} — Build live apps from any AI, with no lock-in`,
   description:
-    'Start in one agent and keep building in another. A binary or a public image gets its own Firecracker microVM.',
+    'Build a live web app from Claude, ChatGPT, or Cursor and switch AIs anytime. Instant HTTPS link, real database, full export, and 100% open source.',
 });
 
 export const DASHBOARD_SITE = site({

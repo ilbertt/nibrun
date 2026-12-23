@@ -228,8 +228,8 @@ function CatalogCard() {
 function HomeCard() {
   return (
     <Frame path="">
-      <Heading>{WWW_TAGLINE}</Heading>
-      <Lede>A binary or a public image, on its own Firecracker microVM.</Lede>
+      <Heading>{`${WWW_TAGLINE}.`}</Heading>
+      <Lede>Open-source hosting for apps built with Claude, ChatGPT & Cursor</Lede>
       <div style={{ display: 'flex', marginTop: 56 }}>
         <div
           style={{

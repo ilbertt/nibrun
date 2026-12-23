@@ -25,6 +25,7 @@ const PROVIDERS = [
 ];
 const ROTATION_INTERVAL_MS = 3600;
 const OPENING_PAIR = openingProviderPair({ providers: PROVIDERS });
+
 function widestProviderName() {
   let widest = PROVIDERS[0]!.name;
   for (const provider of PROVIDERS) {
@@ -73,6 +74,20 @@ function ProviderName({
   );
 }
 
+function RotatingName({ provider }: { provider: (typeof PROVIDERS)[number] }) {
+  return (
+    <>
+      <span className="sm:hidden">
+        <ProviderName openingName={provider.name} provider={provider} />
+      </span>
+      <span className="hidden whitespace-nowrap sm:inline">
+        <ProviderName openingName={WIDEST_NAME} provider={provider} />
+      </span>
+    </>
+  );
+}
+
+
 export function Hero() {
   const sequence = useRef([OPENING_PAIR]);
   const [index, setIndex] = useState(0);
@@ -116,13 +131,17 @@ export function Hero() {
         <h1 className="text-balance font-semibold text-4xl tracking-tight sm:text-5xl">
           {WWW_TAGLINE}
         </h1>
-        <p className="flex flex-col items-center gap-1.5 text-muted-foreground text-xl sm:gap-2 sm:text-2xl">
-          <span className="whitespace-nowrap">
-            Start in <ProviderName openingName={WIDEST_NAME} provider={pair.start} />
+        <p className="flex max-w-full flex-col items-center gap-1.5 text-muted-foreground text-lg sm:gap-2 sm:text-2xl">
+          <span className="max-w-full">
+            Start in <RotatingName provider={pair.start} />
           </span>
-          <span className="whitespace-nowrap">
-            Keep building in <ProviderName openingName={WIDEST_NAME} provider={pair.next} />
+          <span className="max-w-full sm:whitespace-nowrap">
+            Keep building in <RotatingName provider={pair.next} />
           </span>
+        </p>
+        <p className="max-w-md text-balance text-muted-foreground text-sm sm:text-base">
+          Publish a live web app with a real database from any AI you already use. Open source,
+          instant HTTPS link, and full export anytime.
         </p>
       </div>
       <div className="flex flex-col items-center gap-3">

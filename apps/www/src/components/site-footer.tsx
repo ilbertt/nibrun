@@ -27,6 +27,9 @@ export function SiteFooter() {
         <Link to="/blog" className="transition-colors hover:text-foreground">
           Blog
         </Link>
+        <Link to="/" hash="pricing" className="transition-colors hover:text-foreground">
+          Pricing
+        </Link>
         <Link to={WWW_SUPPORT_PATH} className="transition-colors hover:text-foreground">
           Support
         </Link>

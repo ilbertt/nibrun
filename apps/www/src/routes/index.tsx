@@ -1,4 +1,4 @@
-import { WWW_SITE, WWW_TAGLINE } from '@repo/global-constants';
+import { WWW_SITE } from '@repo/global-constants';
 import { PageBackdrop } from '@repo/ui/custom/page-backdrop';
 import { createFileRoute } from '@tanstack/react-router';
 import { Explore } from '#components/explore.tsx';
@@ -12,12 +12,7 @@ import { pageHead } from '#lib/page-head.ts';
 
 export const Route = createFileRoute('/')({
   head: () =>
-    pageHead({
-      path: '/',
-      title: WWW_SITE.title,
-      socialTitle: WWW_TAGLINE,
-      description: WWW_SITE.description,
-    }),
+    pageHead({ path: '/', title: WWW_SITE.title, description: WWW_SITE.description }),
   component: RouteComponent,
 });
 
@@ -27,7 +22,7 @@ function RouteComponent() {
       <PageBackdrop />
       <main className="mx-auto flex w-full max-w-5xl flex-col items-center px-6">
         <SiteHeader />
-        <section className="w-full max-w-xl pt-32 pb-40 sm:pb-48">
+        <section className="w-full max-w-xl pt-6 pb-16 sm:pt-32 sm:pb-48">
           <Hero />
         </section>
         <WhatItActuallyNeeds />
