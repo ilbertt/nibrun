@@ -10,12 +10,13 @@ type OwnerTransaction = { tx: TypedSQL<Queries>; ownerId: OwnerId };
 
 export async function lockProfile({ tx, ownerId }: OwnerTransaction) {
   const [locked] = await tx.LockProfileForAdmission`
-    SELECT p.owner_id FROM nibrun.profiles p
+    SELECT p.apps_limit_override FROM nibrun.profiles p
     WHERE p.owner_id = ${ownerId} FOR UPDATE
   `;
   if (!locked) {
     throw new Error('The owner has no profile.');
   }
+  return locked;
 }
 
 export async function enforcePlan({ tx, ownerId, plan }: OwnerTransaction & { plan: PricingPlan }) {
@@ -34,7 +35,7 @@ export async function enforcePlan({ tx, ownerId, plan }: OwnerTransaction & { pl
     await tx.SuspendExcessApps`
       UPDATE nibrun.apps SET state = 'suspended'
       WHERE owner_id = ${ownerId} AND state = 'active'
-        AND id IN (SELECT app_id FROM nibrun.excess_apps WHERE owner_id = ${ownerId})
+        AND id IN (SELECT app_id FROM nibrun.excess_apps(${ownerId}, ${plan.apps}))
     `;
   }
 }

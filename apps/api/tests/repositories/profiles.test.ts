@@ -1,6 +1,10 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { PRICING_PLANS } from '@repo/global-constants';
+import { withTypes } from '@ilbertt/bun-sqlgen';
+import { Value } from '@sinclair/typebox/value';
 import type { SQL } from 'bun';
+import type { Queries } from '#db/queries.gen.ts';
+import { OwnerIdSchema } from '#lib/api/identifiers.ts';
+import { AppsRepository } from '#repositories/apps.repository.ts';
 import { startTestDatabase, stopTestDatabase } from '#tests/support/database.ts';
 
 const DATABASE_START_TIMEOUT_MS = 180_000;
@@ -10,15 +14,13 @@ const LEAVING = 'departing';
 const STRANGER = 'unnamed';
 const CLAIMANT = 'claimant';
 
-// What the migrations give a stranger: the two numbers 0048 and 0053 write, restated so a change
-// to either is a change here too.
 const ONE_APP = 1;
 const FIFTEEN_MINUTES_SECONDS = 900;
 const MS_PER_SECOND = 1000;
 
 type ProfileRow = {
   owner_id: string;
-  quota_apps_max_count: number;
+  apps_limit_override: number | null;
   app_lifetime_seconds: number | null;
 };
 
@@ -35,7 +37,7 @@ describe('a person nibrun has signed up has a profile from the moment they exist
 
   async function profileFor(ownerId: string): Promise<ProfileRow | undefined> {
     const [row] = (await sql.unsafe(
-      'SELECT owner_id, quota_apps_max_count, app_lifetime_seconds FROM nibrun.profiles WHERE owner_id = $1',
+      'SELECT owner_id, apps_limit_override, app_lifetime_seconds FROM nibrun.profiles WHERE owner_id = $1',
       [ownerId],
     )) as ProfileRow[];
     return row;
@@ -118,7 +120,7 @@ describe('a person nibrun has signed up has a profile from the moment they exist
 
   test('the profile is there without anything having asked for one', async () => {
     expect(await profileFor(SIGNED_UP)).toMatchObject({
-      quota_apps_max_count: PRICING_PLANS.free.apps,
+      apps_limit_override: null,
       app_lifetime_seconds: null,
     });
   });
@@ -139,9 +141,13 @@ describe('a person nibrun has signed up has a profile from the moment they exist
       await signUp(CLAIMANT);
     });
 
-    test('their profile says so in the two numbers', async () => {
+    test('the Free limit applies without storing the default on their profile', async () => {
+      const apps = new AppsRepository(withTypes<Queries>(sql));
+      expect(await apps.appsAllowed({ ownerId: Value.Parse(OwnerIdSchema, STRANGER) })).toBe(
+        ONE_APP,
+      );
       expect(await profileFor(STRANGER)).toMatchObject({
-        quota_apps_max_count: ONE_APP,
+        apps_limit_override: null,
         app_lifetime_seconds: FIFTEEN_MINUTES_SECONDS,
       });
     });

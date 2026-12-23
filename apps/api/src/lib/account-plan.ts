@@ -1,6 +1,18 @@
+import type { PricingPlan } from '@repo/global-constants';
 import { Value } from '@sinclair/typebox/value';
+import type { IProfilesColumns } from '#db/queries.gen.ts';
 import { CurrentSubscriptionStatusSchema } from '#lib/api/account.ts';
 import type { SubscriptionRow } from '#repositories/subscriptions.repository.ts';
+
+export function appLimit({
+  plan,
+  profile,
+}: {
+  plan: PricingPlan;
+  profile: Pick<IProfilesColumns, 'apps_limit_override'>;
+}) {
+  return plan.apps === null ? null : (profile.apps_limit_override ?? plan.apps);
+}
 
 export function currentBilling(subscription: SubscriptionRow | null) {
   const now = Date.now();

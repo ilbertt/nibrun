@@ -1,5 +1,5 @@
 import { PRICING_PLANS } from '@repo/global-constants';
-import { currentBilling } from '#lib/account-plan.ts';
+import { appLimit, currentBilling } from '#lib/account-plan.ts';
 import type { OwnerId } from '#lib/api/identifiers.ts';
 import type { PlanGrantsRepositoryContract } from '#repositories/plan-grants.repository.ts';
 import type { SubscriptionsRepositoryContract } from '#repositories/subscriptions.repository.ts';
@@ -31,7 +31,7 @@ export class AccountService extends Service {
     return {
       billing,
       limits: {
-        apps: plan.apps === null ? null : profile.quota_apps_max_count,
+        apps: appLimit({ plan, profile }),
         awake: plan.awake,
         alwaysOn: plan.alwaysOn,
       },

@@ -82,7 +82,8 @@ export class SubscriptionsRepository extends Repository implements Subscriptions
           SELECT 1 FROM nibrun.apps a WHERE a.owner_id = s.owner_id
           AND a.plan_always_on_since IS NOT NULL AND a.state IN ('active', 'suspended')
         ) OR EXISTS (
-          SELECT 1 FROM nibrun.excess_apps e WHERE e.owner_id = s.owner_id AND e.state = 'active'
+          SELECT 1 FROM nibrun.excess_apps(s.owner_id, ${PRICING_PLANS.free.apps}) e
+          WHERE e.state = 'active'
         ))
       ORDER BY s.id LIMIT ${limit}
     `;

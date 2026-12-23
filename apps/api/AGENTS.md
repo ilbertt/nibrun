@@ -169,7 +169,9 @@ Plan changes never rewrite operator quotas.
 `plan_always_on_since` identifies a plan slot. An `always` app with no marker is an
 operator grant. Suspended apps keep their slots; deleting apps release them. Profile
 locks serialize admission, subscription changes, activation and resume. A downgrade
-keeps the oldest reservations, then the oldest apps within the stored Free quota.
+keeps the oldest reservations, then the oldest apps within the effective Free limit.
+`profiles.apps_limit_override` replaces the Free plan's app count only when non-null.
+Zero blocks Free app creation. Unlimited plans ignore the override without clearing it.
 The host report also enforces elapsed subscription deadlines without a Polar call.
 Excess apps are suspended, not deleted or automatically resumed on renewal.
 

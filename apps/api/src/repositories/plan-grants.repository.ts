@@ -21,7 +21,7 @@ export class PlanGrantsRepository extends Repository implements PlanGrantsReposi
 
   async profile({ ownerId }: { ownerId: OwnerId }) {
     const [row] = await this.sql.SelectPlanProfile`
-      SELECT quota_apps_max_count, feature_custom_buckets_allowed
+      SELECT apps_limit_override, feature_custom_buckets_allowed
       FROM nibrun.profiles WHERE owner_id = ${ownerId}
     `;
     return row ?? null;

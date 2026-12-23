@@ -50,7 +50,7 @@ async function siblings(name: string) {
 test('clock expiry suspends newer apps, keeps their volumes, and refuses a premature resume', async () => {
   const { ownerId, first, second } = await siblings('elapsed');
   await sql`UPDATE nibrun.apps SET activation = 'always' WHERE id = ${first}`;
-  await sql`UPDATE nibrun.subscriptions SET ends_at = now() WHERE owner_id = ${ownerId}`;
+  await sql`UPDATE nibrun.subscriptions SET ends_at = now() - interval '1 minute' WHERE owner_id = ${ownerId}`;
   const sweep = { limit: 8 };
   await apps.expirePlans(sweep);
   await apps.expirePlans(sweep);
@@ -82,7 +82,7 @@ test('clock expiry suspends newer apps, keeps their volumes, and refuses a prema
 test('downgrades keep the oldest slot, respect grandfathered capacity and ignore stale events', async () => {
   const { ownerId, first, second, snapshot } = await siblings('transition');
   const grandfathered = 3;
-  await sql`UPDATE nibrun.profiles SET quota_apps_max_count = ${grandfathered} WHERE owner_id = ${ownerId}`;
+  await sql`UPDATE nibrun.profiles SET apps_limit_override = ${grandfathered} WHERE owner_id = ${ownerId}`;
   for (const appId of [second, first]) {
     expect(
       await activation.change({
@@ -119,6 +119,25 @@ test('downgrades keep the oldest slot, respect grandfathered capacity and ignore
     state: 'active',
   });
   expect(await apps.appsAllowed({ ownerId })).toBe(grandfathered);
+});
+
+test('a zero Free override suspends even the oldest app on expiry and blocks resume', async () => {
+  const { ownerId, first } = await siblings('blocked');
+  await sql`UPDATE nibrun.profiles SET apps_limit_override = 0 WHERE owner_id = ${ownerId}`;
+  expect(await apps.appsAllowed({ ownerId })).toBeNull();
+  await sql`UPDATE nibrun.subscriptions SET ends_at = now() - interval '1 minute' WHERE owner_id = ${ownerId}`;
+  await apps.expirePlans({ limit: 8 });
+  expect(await apps.appsAllowed({ ownerId })).toBe(0);
+  expect(await apps.findById({ ownerId, appId: first })).toMatchObject({ state: 'suspended' });
+  await expect(
+    apps.updateState({
+      ownerId,
+      appId: first,
+      state: 'active',
+      from: ['suspended'],
+      client: OperationClient.Cli,
+    }),
+  ).rejects.toBeInstanceOf(ConflictError);
 });
 
 test('one cancellation audits every released slot and renewal permits an explicit resume', async () => {

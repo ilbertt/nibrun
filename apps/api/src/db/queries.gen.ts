@@ -283,11 +283,6 @@ export interface ISelectAppOwnershipResult {
     id: IAppsColumns["id"];
 }
 
-/** Result of query `SelectAppsAllowed`. */
-export interface ISelectAppsAllowedResult {
-    apps_allowed: IProfilesColumns["quota_apps_max_count"];
-}
-
 /** Result of query `InsertApp`. */
 export interface IInsertAppResult {
     id: IAppsColumns["id"];
@@ -657,9 +652,9 @@ export interface ISelectAppForUpdateResult {
     volume_storage_migration_host_id: IAppsColumns["volume_storage_migration_host_id"];
 }
 
-/** Result of query `SelectAppsLeft`. */
-export interface ISelectAppsLeftResult {
-    apps_left: number;
+/** Result of query `SelectAppsHeld`. */
+export interface ISelectAppsHeldResult {
+    apps_held: number;
 }
 
 /** Result of query `SelectAnonymousAppsHeld`. */
@@ -1379,7 +1374,8 @@ export interface ISelectPlanAllocationsResult {
 
 /** Result of query `SelectPlanProfile`. */
 export interface ISelectPlanProfileResult {
-    quota_apps_max_count: IProfilesColumns["quota_apps_max_count"];
+    /** Optional Free app limit. NULL follows the plan; zero blocks app creation on Free. */
+    apps_limit_override: IProfilesColumns["apps_limit_override"];
     feature_custom_buckets_allowed: IProfilesColumns["feature_custom_buckets_allowed"];
 }
 
@@ -1395,7 +1391,8 @@ export interface ISelectAppGrantsResult {
 
 /** Result of query `LockProfileForAdmission`. */
 export interface ILockProfileForAdmissionResult {
-    owner_id: IProfilesColumns["owner_id"];
+    /** Optional Free app limit. NULL follows the plan; zero blocks app creation on Free. */
+    apps_limit_override: IProfilesColumns["apps_limit_override"];
 }
 
 /** Result of query `ReleaseExcessSlot`. */
@@ -1614,7 +1611,6 @@ export interface Queries {
     SelectDisposableAppHostnames: ISelectDisposableAppHostnamesResult;
     DeleteDisposableAppHostname: IDeleteDisposableAppHostnameResult;
     SelectAppOwnership: ISelectAppOwnershipResult;
-    SelectAppsAllowed: ISelectAppsAllowedResult;
     InsertApp: IInsertAppResult;
     InsertAppHostname: IInsertAppHostnameResult;
     SelectCreatedApp: ISelectCreatedAppResult;
@@ -1643,7 +1639,7 @@ export interface Queries {
     TouchApp: ITouchAppResult;
     SelectCurrentAppConfig: ISelectCurrentAppConfigResult;
     SelectAppForUpdate: ISelectAppForUpdateResult;
-    SelectAppsLeft: ISelectAppsLeftResult;
+    SelectAppsHeld: ISelectAppsHeldResult;
     SelectAnonymousAppsHeld: ISelectAnonymousAppsHeldResult;
     SelectAppAsChanged: ISelectAppAsChangedResult;
     SelectAppForOnlyArtifact: ISelectAppForOnlyArtifactResult;
@@ -1907,22 +1903,6 @@ export interface IAppHostsTable {
     relationType: (typeof schema)["app_hosts"]["_relationType"];
     indexes: keyof (typeof schema)["app_hosts"]["_indexes"];
     constraints: keyof (typeof schema)["app_hosts"]["_constraints"];
-}
-
-/** Columns of `app_quotas`. */
-export interface IAppQuotasColumns {
-    owner_id: import("#lib/api/identifiers.ts").OwnerId | null;
-    apps_held: number | null;
-    apps_allowed: number | null;
-    apps_left: number | null;
-}
-
-/** Schema of `app_quotas`. */
-export interface IAppQuotasTable {
-    columns: IAppQuotasColumns;
-    relationType: (typeof schema)["app_quotas"]["_relationType"];
-    indexes: keyof (typeof schema)["app_quotas"]["_indexes"];
-    constraints: keyof (typeof schema)["app_quotas"]["_constraints"];
 }
 
 /** Columns of `app_usage`. */
@@ -2242,21 +2222,6 @@ export interface IDesiredVolumesTable {
     constraints: keyof (typeof schema)["desired_volumes"]["_constraints"];
 }
 
-/** Columns of `excess_apps`. */
-export interface IExcessAppsColumns {
-    owner_id: import("#lib/api/identifiers.ts").OwnerId | null;
-    app_id: import("@repo/protocol").AppId | null;
-    state: import("#lib/api/app.ts").AppState | null;
-}
-
-/** Schema of `excess_apps`. */
-export interface IExcessAppsTable {
-    columns: IExcessAppsColumns;
-    relationType: (typeof schema)["excess_apps"]["_relationType"];
-    indexes: keyof (typeof schema)["excess_apps"]["_indexes"];
-    constraints: keyof (typeof schema)["excess_apps"]["_constraints"];
-}
-
 /** Columns of `expirable_apps`. */
 export interface IExpirableAppsColumns {
     app_id: import("@repo/protocol").AppId;
@@ -2545,7 +2510,6 @@ export interface IProfilesColumns {
     /** Derived from the uuidv7 id; the moment the row was created. */
     created_at: Date;
     updated_at: Date;
-    quota_apps_max_count: number;
     /** How long an app of this owner's is kept before it is deleted; null keeps it until the owner does. */
     app_lifetime_seconds: number | null;
     feature_custom_buckets_allowed: boolean;
@@ -2825,18 +2789,6 @@ export const schema = {
             app_id: { _columnName: "app_id", _foreignKeys: {} },
             deployment_id: { _columnName: "deployment_id", _foreignKeys: {} },
             host_id: { _columnName: "host_id", _foreignKeys: {} }
-        },
-        _indexes: {},
-        _constraints: {}
-    },
-    app_quotas: {
-        _relationName: "app_quotas",
-        _relationType: "view",
-        _columns: {
-            owner_id: { _columnName: "owner_id", _foreignKeys: {} },
-            apps_held: { _columnName: "apps_held", _foreignKeys: {} },
-            apps_allowed: { _columnName: "apps_allowed", _foreignKeys: {} },
-            apps_left: { _columnName: "apps_left", _foreignKeys: {} }
         },
         _indexes: {},
         _constraints: {}
@@ -3122,17 +3074,6 @@ export const schema = {
             seed_size_bytes: { _columnName: "seed_size_bytes", _foreignKeys: {} },
             seed_object_key: { _columnName: "seed_object_key", _foreignKeys: {} },
             seed_original_file_name: { _columnName: "seed_original_file_name", _foreignKeys: {} }
-        },
-        _indexes: {},
-        _constraints: {}
-    },
-    excess_apps: {
-        _relationName: "excess_apps",
-        _relationType: "view",
-        _columns: {
-            owner_id: { _columnName: "owner_id", _foreignKeys: {} },
-            app_id: { _columnName: "app_id", _foreignKeys: {} },
-            state: { _columnName: "state", _foreignKeys: {} }
         },
         _indexes: {},
         _constraints: {}
@@ -3426,7 +3367,6 @@ export const schema = {
             owner_id: { _columnName: "owner_id", _foreignKeys: { profiles_owner_id_fkey: { _constraintName: "profiles_owner_id_fkey", _references: { _relationName: "user", _columnName: "id" } } } },
             created_at: { _columnName: "created_at", _foreignKeys: {} },
             updated_at: { _columnName: "updated_at", _foreignKeys: {} },
-            quota_apps_max_count: { _columnName: "quota_apps_max_count", _foreignKeys: {} },
             app_lifetime_seconds: { _columnName: "app_lifetime_seconds", _foreignKeys: {} },
             feature_custom_buckets_allowed: { _columnName: "feature_custom_buckets_allowed", _foreignKeys: {} },
             apps_limit_override: { _columnName: "apps_limit_override", _foreignKeys: {} }
@@ -3440,8 +3380,7 @@ export const schema = {
             profiles_apps_limit_override_check: { _constraintName: "profiles_apps_limit_override_check" },
             profiles_owner_id_fkey: { _constraintName: "profiles_owner_id_fkey" },
             profiles_owner_id_key: { _constraintName: "profiles_owner_id_key" },
-            profiles_pkey: { _constraintName: "profiles_pkey" },
-            profiles_quota_apps_max_count_check: { _constraintName: "profiles_quota_apps_max_count_check" }
+            profiles_pkey: { _constraintName: "profiles_pkey" }
         }
     },
     purgeable_apps: {
@@ -3546,7 +3485,6 @@ export interface Tables {
     app_deadlines: IAppDeadlinesTable;
     app_hostnames: IAppHostnamesTable;
     app_hosts: IAppHostsTable;
-    app_quotas: IAppQuotasTable;
     app_usage: IAppUsageTable;
     apps: IAppsTable;
     artifacts: IArtifactsTable;
@@ -3558,7 +3496,6 @@ export interface Tables {
     desired_exports: IDesiredExportsTable;
     desired_hostnames: IDesiredHostnamesTable;
     desired_volumes: IDesiredVolumesTable;
-    excess_apps: IExcessAppsTable;
     expirable_apps: IExpirableAppsTable;
     exports: IExportsTable;
     finishable_deletions: IFinishableDeletionsTable;

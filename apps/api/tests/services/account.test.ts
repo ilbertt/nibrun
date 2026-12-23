@@ -34,7 +34,7 @@ test('operator grants stay scoped to the live app, not the whole account or othe
     hostId: TEST_HOST_ID,
   });
   const other = await createDeployedApp({ sql, name: 'other', hostId: TEST_HOST_ID });
-  await sql`UPDATE nibrun.profiles SET quota_apps_max_count = 8, feature_custom_buckets_allowed = true
+  await sql`UPDATE nibrun.profiles SET apps_limit_override = 8, feature_custom_buckets_allowed = true
     WHERE owner_id = ${ownerId}`;
   await sql`UPDATE nibrun.apps SET activation = 'always', quota_custom_domains_max_count = 2 WHERE id = ${appId}`;
   expect(await service.get({ ownerId })).toEqual({
@@ -63,7 +63,7 @@ test('extra memory alone is an app grant and does not create an always-on slot',
 
 test('a scheduled cancellation keeps paid access until the earlier of the period or access end', async () => {
   const { ownerId } = await createDeployedApp({ sql, name: 'paid', hostId: TEST_HOST_ID });
-  await sql`UPDATE nibrun.profiles SET quota_apps_max_count = 3 WHERE owner_id = ${ownerId}`;
+  await sql`UPDATE nibrun.profiles SET apps_limit_override = 3 WHERE owner_id = ${ownerId}`;
   const periodEnd = new Date();
   periodEnd.setUTCDate(periodEnd.getUTCDate() + 1);
   await sql`INSERT INTO nibrun.subscriptions
@@ -86,9 +86,9 @@ test('a scheduled cancellation keeps paid access until the earlier of the period
     appGrants: [],
   });
   const free = { planId: 'free', subscription: null } as const;
-  await sql`UPDATE nibrun.subscriptions SET ends_at = now() WHERE owner_id = ${ownerId}`;
+  await sql`UPDATE nibrun.subscriptions SET ends_at = ${new Date()} WHERE owner_id = ${ownerId}`;
   expect(await service.get({ ownerId })).toMatchObject({ billing: free, limits: { apps: 3 } });
-  await sql`UPDATE nibrun.subscriptions SET ends_at = NULL, current_period_end = now() WHERE owner_id = ${ownerId}`;
+  await sql`UPDATE nibrun.subscriptions SET ends_at = NULL, current_period_end = ${new Date()} WHERE owner_id = ${ownerId}`;
   expect((await service.get({ ownerId })).billing).toEqual(free);
   await sql`UPDATE nibrun.subscriptions SET current_period_end = now() + interval '1 month',
     status = 'canceled' WHERE owner_id = ${ownerId}`;

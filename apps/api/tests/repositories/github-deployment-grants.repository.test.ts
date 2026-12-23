@@ -48,7 +48,7 @@ beforeAll(async function initializeDatabase() {
        VALUES ($1, $1, $2, true, now(), now())`,
       [ownerId, `${ownerId}@example.test`],
     );
-    await sql.unsafe('UPDATE nibrun.profiles SET quota_apps_max_count = $1 WHERE owner_id = $2', [
+    await sql.unsafe('UPDATE nibrun.profiles SET apps_limit_override = $1 WHERE owner_id = $2', [
       APP_QUOTA,
       ownerId,
     ]);
