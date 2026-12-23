@@ -5,14 +5,7 @@ import { OAuthClientIdSchema, OwnerIdSchema } from '#lib/api/identifiers.ts';
 import { createLogger } from '#lib/logger.ts';
 import { MCP_SERVER_INFO } from '#lib/mcp/server-info.ts';
 import { DEPLOY_TO_NIBRUN_SKILL_URI, registerSkills } from '#lib/mcp/skills.ts';
-import { registerDeployAppTool } from '#lib/mcp/tools/deploy-app.ts';
-import { registerGetAppTool } from '#lib/mcp/tools/get-app.ts';
-import { registerListAppsTool } from '#lib/mcp/tools/list-apps.ts';
-import { registerListFilesTool } from '#lib/mcp/tools/list-files.ts';
-import { registerPrepareDeployTool } from '#lib/mcp/tools/prepare-deploy.ts';
-import { registerQueryDatabaseTool } from '#lib/mcp/tools/query-database.ts';
-import { registerReadLogsTool } from '#lib/mcp/tools/read-logs.ts';
-import { registerUpdateAppTool } from '#lib/mcp/tools/update-app.ts';
+import { MCP_TOOLS } from '#lib/mcp/tools/registry.ts';
 import type { AppsService } from '#services/apps.service.ts';
 import type { ArtifactsService } from '#services/artifacts.service.ts';
 import type { DeploymentsService } from '#services/deployments.service.ts';
@@ -23,15 +16,7 @@ import type { SqliteService } from '#services/sqlite.service.ts';
 
 const logger = createLogger('mcp');
 
-export function createMcpServerHandler({
-  appsService,
-  artifactsService,
-  imageArtifactsService,
-  deploymentsService,
-  logsService,
-  filesystemService,
-  sqliteService,
-}: {
+export function createMcpServerHandler(services: {
   appsService: AppsService;
   artifactsService: ArtifactsService;
   imageArtifactsService: ImageArtifactsService;
@@ -48,28 +33,10 @@ export function createMcpServerHandler({
       const ownerId = Value.Parse(OwnerIdSchema, context.authInfo?.extra?.ownerId);
       const clientId = Value.Parse(OAuthClientIdSchema, context.authInfo?.clientId);
       registerSkills({ server });
-      registerListAppsTool({ server, appsService, ownerId });
-      registerGetAppTool({ server, appsService, deploymentsService, ownerId });
-      registerReadLogsTool({ server, appsService, deploymentsService, logsService, ownerId });
-      registerDeployAppTool({
-        server,
-        appsService,
-        artifactsService,
-        imageArtifactsService,
-        deploymentsService,
-        ownerId,
-        clientId,
-      });
-      registerPrepareDeployTool({ server, appsService, artifactsService, ownerId });
-      registerListFilesTool({
-        server,
-        appsService,
-        deploymentsService,
-        filesystemService,
-        ownerId,
-      });
-      registerQueryDatabaseTool({ server, sqliteService, ownerId });
-      registerUpdateAppTool({ server, deploymentsService, ownerId, clientId });
+      const dependencies = { ...services, server, ownerId, clientId };
+      for (const tool of MCP_TOOLS) {
+        tool.register(dependencies);
+      }
       return server;
     },
     {

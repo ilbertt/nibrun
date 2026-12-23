@@ -25,7 +25,7 @@ For an app that five people use, most of the rest is ceremony:
 
 | What it usually gets | What it actually needs |
 | --- | --- |
-| ❌ ~~A container image~~ | ✅ **A machine to run on** |
+| ❌ ~~A Dockerfile to maintain~~ | ✅ **A machine to run on** |
 | ❌ ~~A managed Postgres~~ | ✅ **A disk to write to** |
 | ❌ ~~An object storage bucket~~ | |
 | ❌ ~~A load balancer, for one instance~~ | |
@@ -37,8 +37,9 @@ For an app that five people use, most of the rest is ceremony:
 ## What it is
 
 nibrun is those two things and nothing else: a Firecracker microVM of its own (1 vCPU, 256 MiB)
-and a `data/` directory that survives every redeploy. It answers on an HTTPS subdomain the moment
-it boots, sleeps after five minutes idle, and wakes on the next request in ~120 ms.
+and a `data/` directory that survives every redeploy. Bring a compiled binary or a public image.
+It answers on an HTTPS subdomain the moment it boots, sleeps after five minutes idle, and wakes on
+the next request in ~120 ms.
 
 If your app needs to be more than one machine, it has outgrown this — and that is not a roadmap,
 it is the design.

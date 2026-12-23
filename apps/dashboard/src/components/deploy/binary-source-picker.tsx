@@ -24,11 +24,13 @@ export function BinarySourcePicker({
   invalid,
   keeping,
   onChange,
+  imageStatus,
 }: {
   value: AppSource | undefined;
   invalid: boolean;
   keeping: boolean;
   onChange: (source: AppSource | undefined) => void;
+  imageStatus: string | undefined;
 }) {
   const fileValue = isImageSource(value) ? undefined : value;
   const [chosen, setChosen] = useState<Chosen>(initialSource(value));
@@ -96,6 +98,7 @@ export function BinarySourcePicker({
           value={isImageSource(value) ? value : emptyImageSource()}
           invalid={invalid}
           onChange={onChange}
+          status={imageStatus}
         />
       </TabsContent>
     </Tabs>

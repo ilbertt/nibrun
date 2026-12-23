@@ -1,5 +1,5 @@
+import { PageBackdrop } from '@repo/ui/custom/page-backdrop';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { PageBackdrop } from '#components/page-backdrop.tsx';
 import { SiteHeader } from '#components/site-header.tsx';
 import { BLOG, formatPostDate, POSTS } from '#lib/blog.ts';
 import { pageHead } from '#lib/page-head.ts';

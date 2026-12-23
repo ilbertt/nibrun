@@ -47,5 +47,6 @@ export {
   WWW_PRIVACY_PATH,
   WWW_SITE,
   WWW_SUPPORT_PATH,
+  WWW_TAGLINE,
   WWW_TERMS_PATH,
 } from '#sites.ts';
