@@ -23,7 +23,7 @@ const PROVIDERS = [
   { name: 'Gemini CLI', icon: geminiCliIcon },
   { name: 'GitHub Copilot', icon: copilotIcon },
 ];
-const ROTATION_INTERVAL_MS = 3600;
+const ROTATION_INTERVAL_MS = 2400;
 const OPENING_PAIR = openingProviderPair({ providers: PROVIDERS });
 
 function ProviderName({ provider }: { provider: (typeof PROVIDERS)[number] }) {
