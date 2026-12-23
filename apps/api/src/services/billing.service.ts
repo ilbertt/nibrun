@@ -18,6 +18,14 @@ export class BillingService extends Service {
     super();
   }
 
+  async portal(ownerId: OwnerId) {
+    if (!this.deps) {
+      throw new NotFoundError();
+    }
+    const { polar, returnUrl } = this.deps;
+    return { url: await polar.portal({ ownerId, returnUrl }) };
+  }
+
   async checkout({ ownerId, planId }: { ownerId: OwnerId; planId: PaidPlanId }) {
     if (!this.deps) {
       throw new NotFoundError();

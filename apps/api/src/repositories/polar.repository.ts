@@ -1,5 +1,6 @@
 import type { models, PolarCore } from '@polar-sh/sdk/2026-10';
 import { createCheckouts } from '@polar-sh/sdk/2026-10/services/checkouts';
+import { createCustomerSessions } from '@polar-sh/sdk/2026-10/services/customer_sessions';
 import { listSubscriptions } from '@polar-sh/sdk/2026-10/services/subscriptions';
 import { Type } from '@sinclair/typebox';
 import { Value } from '@sinclair/typebox/value';
@@ -29,6 +30,7 @@ function validSubscription(row: PolarSubscription) {
 }
 
 type Checkout = { ownerId: OwnerId; productId: string; returnUrl: string };
+type Portal = Pick<Checkout, 'ownerId' | 'returnUrl'>;
 const SessionUrl = Type.String({ pattern: '^https://[^/]+/' });
 
 function sessionUrl(url: string) {
@@ -41,10 +43,18 @@ function sessionUrl(url: string) {
 export abstract class PolarRepositoryContract {
   abstract subscriptions(ownerId: OwnerId | null): AsyncIterable<PolarSubscription>;
   abstract checkout(input: Checkout): Promise<string>;
+  abstract portal(input: Portal): Promise<string>;
 }
 
 export class PolarRepository implements PolarRepositoryContract {
   constructor(private readonly client: PolarCore) {}
+
+  async portal({ ownerId, returnUrl }: Portal) {
+    const result = await polarRequest(() =>
+      createCustomerSessions(this.client)({ external_customer_id: ownerId, return_url: returnUrl }),
+    );
+    return sessionUrl(result?.customer_portal_url);
+  }
 
   async checkout({ ownerId, productId, returnUrl }: Checkout) {
     const result = await polarRequest(() =>
