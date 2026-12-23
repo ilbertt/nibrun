@@ -87,7 +87,6 @@ function RotatingName({ provider }: { provider: (typeof PROVIDERS)[number] }) {
   );
 }
 
-
 export function Hero() {
   const sequence = useRef([OPENING_PAIR]);
   const [index, setIndex] = useState(0);
@@ -131,7 +130,7 @@ export function Hero() {
         <h1 className="text-balance font-semibold text-4xl tracking-tight sm:text-5xl">
           {WWW_TAGLINE}
         </h1>
-        <p className="flex max-w-full flex-col items-center gap-1.5 text-muted-foreground text-lg sm:gap-2 sm:text-2xl">
+        <p className="flex max-w-full flex-col items-center gap-1.5 text-lg text-muted-foreground sm:gap-2 sm:text-2xl">
           <span className="max-w-full">
             Start in <RotatingName provider={pair.start} />
           </span>
