@@ -7,6 +7,7 @@ import { CloudflareClient } from '#lib/cloudflare/client.ts';
 import { CloudflareDnsClient } from '#lib/cloudflare-dns/client.ts';
 import { env } from '#lib/env.ts';
 import { createLogger } from '#lib/logger.ts';
+import { PolarWebhook } from '#lib/polar/webhook.ts';
 import { RemoteFetchSlots } from '#lib/remote-fetch.ts';
 import { artifactsS3, exportsS3, importsS3, uploadSigner } from '#lib/s3/client.ts';
 import { openRemoteSqliteSession } from '#lib/sqlite/remote-session.ts';
@@ -18,6 +19,7 @@ import { AppsRepository } from '#repositories/apps.repository.ts';
 import { ArtifactStorageRepository } from '#repositories/artifact-storage.repository.ts';
 import { ArtifactsRepository } from '#repositories/artifacts.repository.ts';
 import { AssetsRepository } from '#repositories/assets.repository.ts';
+import { BillingOwnersRepository } from '#repositories/billing-owners.repository.ts';
 import { CachedBinariesRepository } from '#repositories/cached-binaries.repository.ts';
 import { CustomHostnamesRepository } from '#repositories/custom-hostnames.repository.ts';
 import { DeploymentHostsRepository } from '#repositories/deployment-hosts.repository.ts';
@@ -33,6 +35,7 @@ import { ImportsRepository } from '#repositories/imports.repository.ts';
 import { LogsRepository } from '#repositories/logs.repository.ts';
 import { PaidRequestsRepository } from '#repositories/paid-requests.repository.ts';
 import { PlanGrantsRepository } from '#repositories/plan-grants.repository.ts';
+import { PolarEventsRepository } from '#repositories/polar-events.repository.ts';
 import { ReleaseDigestRepository } from '#repositories/release-digest.repository.ts';
 import { RemoteSourceRepository } from '#repositories/remote-source.repository.ts';
 import { SqliteConnectionsRepository } from '#repositories/sqlite-connections.repository.ts';
@@ -60,6 +63,7 @@ import { ImportsService } from '#services/imports.service.ts';
 import { LogsService } from '#services/logs.service.ts';
 import { McpAuthorizationService } from '#services/mcp-authorization.service.ts';
 import { PaidRequestsService } from '#services/paid-requests.service.ts';
+import { PolarWebhooksService } from '#services/polar-webhooks.service.ts';
 import { SqliteService } from '#services/sqlite.service.ts';
 import { SqliteRelayService } from '#services/sqlite-relay.service.ts';
 import { TrustedWorkflowsService } from '#services/trusted-workflows.service.ts';
@@ -121,6 +125,11 @@ const githubActionsOidcRepository = new GitHubActionsOidcRepository();
 const githubDeploymentGrantsRepository = new GitHubDeploymentGrantsRepository(sql);
 const trustedWorkflowsRepository = new TrustedWorkflowsRepository(sql);
 const paidRequestsRepository = new PaidRequestsRepository(sql);
+const polarWebhooksService = new PolarWebhooksService({
+  webhook: env.polar && new PolarWebhook(env.polar.webhookSecret),
+  owners: new BillingOwnersRepository(sql),
+  events: new PolarEventsRepository(sql),
+});
 const accountService = new AccountService({
   grants: new PlanGrantsRepository(sql),
   subscriptions: new SubscriptionsRepository(sql),
@@ -241,6 +250,10 @@ const authenticationService = new AuthenticationService({
   grantsService: githubDeploymentGrantsService,
 });
 export const AuthPlugin = createAuthPlugin(authenticationService);
+export const PolarWebhooksServicePlugin = new Elysia({ name: 'service.polarWebhooks' }).decorate(
+  'polarWebhooksService',
+  polarWebhooksService,
+);
 export const AccountServicePlugin = new Elysia({ name: 'service.account' }).decorate(
   'accountService',
   accountService,
