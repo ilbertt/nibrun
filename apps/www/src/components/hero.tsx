@@ -112,7 +112,7 @@ export function Hero() {
 
   return (
     <div className="flex w-full flex-col items-center gap-10 text-center">
-      <div className="flex flex-col items-center gap-5">
+      <div className="flex flex-col items-center gap-10">
         <h1 className="text-balance font-semibold text-4xl tracking-tight sm:text-5xl">
           {WWW_TAGLINE}
         </h1>
