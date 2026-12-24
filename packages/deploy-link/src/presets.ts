@@ -443,7 +443,7 @@ export const DEPLOY_PRESETS = {
   memos: {
     isRecommended: false,
     projectUrl: 'https://github.com/usememos/memos',
-    version: '26.11.3',
+    version: '26.12.0-rc.2',
     markdownContent: memosPage,
     category: DeployCategory.NotesAndKnowledge,
     title: 'Memos',
@@ -451,8 +451,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'memos',
       binary:
-        'https://github.com/usememos/memos/releases/download/26.11.3/memos_26.11.3_linux_amd64.tar.gz',
-      sha256: '971f68a2ecd5ab97a42d058deec8b2e91a52eb43de7d3128b16b7b04fa5b5590',
+        'https://github.com/usememos/memos/releases/download/26.12.0-rc.2/memos_26.12.0-rc.2_linux_amd64.tar.gz',
+      sha256: 'b9ba4bf55f88c1e02ff858d4aca05ab2d0ed49339ebc020db57d127ef9cd8ecd',
       port: 5230,
       env: [
         `MEMOS_PORT=${interpolableRuntimeValue(RUNTIME_VALUES.HTTP_PORT.name)}`,
@@ -725,7 +725,7 @@ export const DEPLOY_PRESETS = {
   microbin: {
     isRecommended: false,
     projectUrl: 'https://github.com/szabodanika/microbin',
-    version: 'v2.1.0',
+    version: 'v2.1.4',
     markdownContent: microbinPage,
     category: DeployCategory.FilesAndSharing,
     title: 'MicroBin',
@@ -733,8 +733,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'microbin',
       binary:
-        'https://github.com/szabodanika/microbin/releases/download/v2.1.0/microbin-v2.1.0-x86_64-unknown-linux-musl.tar.gz',
-      sha256: '3d6285b4520340c0611875916a7b1dbfa880973541f044c3d18efce799725f45',
+        'https://github.com/szabodanika/microbin/releases/download/v2.1.4/microbin-v2.1.4-x86_64-unknown-linux-musl.tar.gz',
+      sha256: 'b4411a020d80e438295859cdcff51bf6ff364a95c03c0391eae7ca9843cc02bd',
       port: 8080,
       env: [
         `MICROBIN_PORT=${interpolableRuntimeValue(RUNTIME_VALUES.HTTP_PORT.name)}`,
