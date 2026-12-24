@@ -23,7 +23,6 @@ export function benefitTotals(grants: Iterable<PolarGrant>): Benefits {
       grant.benefit.type !== 'feature_flag' ||
       grant.customer.type !== 'individual' ||
       !grant.manually_granted_at ||
-      grant.member_id != null ||
       counted.has(grant.benefit_id)
     ) {
       continue;

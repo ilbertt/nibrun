@@ -44,6 +44,7 @@ async function fixture(name: string) {
     id: crypto.randomUUID(),
     customer,
     customer_id: customerId,
+    member_id: crypto.randomUUID(),
     benefit,
     benefit_id: benefit.id,
     is_granted: true,
@@ -95,6 +96,16 @@ async function fixture(name: string) {
     reconcile: () => sync.reconcile({ owners, events }),
   };
 }
+
+test('a team member grant cannot become an individual account entitlement', async () => {
+  const { ownerId, grant, subscriptions, deliver } = await fixture('team');
+  grant.customer.type = 'team';
+  await deliver();
+  expect(await subscriptions.benefits(ownerId)).toMatchObject({
+    extra_apps: 0,
+    extra_memory_mib: 0,
+  });
+});
 
 test('a signed Free customer refresh grants capacity once and a missed revocation clears it', async () => {
   const { ownerId, active, grant, subscriptions, deliver, reconcile } = await fixture('free');
