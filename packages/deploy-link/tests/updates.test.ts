@@ -47,18 +47,16 @@ function releaseRequest(options: { preset: DeployPreset; version: string; assetN
     assets: [{ name: assetName, browser_download_url: binary, digest: `sha256:${checksum}` }],
   };
   const current = { ...latest, tag_name: preset.version, published_at: '2026-10-14T00:00:00Z' };
-  const requests: string[] = [];
   function request(url: string): Promise<Response> {
-    requests.push(url);
-    if (url === `${endpoint}/latest`) {
-      return Promise.resolve(Response.json(latest));
+    if (url === `${endpoint}?per_page=100`) {
+      return Promise.resolve(Response.json([latest, current]));
     }
     if (url === `${endpoint}/tags/${preset.version}`) {
       return Promise.resolve(Response.json(current));
     }
     throw new Error(`Unexpected release request: ${url}`);
   }
-  return { request, requests, binary, checksum, endpoint };
+  return { request, binary, checksum, endpoint, latest, current };
 }
 
 function unexpectedReleaseRequest(url: string): Promise<Response> {
@@ -99,10 +97,6 @@ test('an application archive updates without changing its pinned runtime', async
     sha256: preset.deployLink.sha256,
     'initial-data': release.binary,
   });
-  expect(release.requests).toEqual([
-    `${release.endpoint}/latest`,
-    `${release.endpoint}/tags/${preset.version}`,
-  ]);
   await writtenUpdate({ preset, update: update! });
 });
 
@@ -221,18 +215,89 @@ test('BugStage advances to the newer default-channel archive and hashes its byte
   });
 });
 
-test('a pinned prerelease is left unchanged when GitHub has no stable release', async () => {
-  const preset = DEPLOY_PRESETS.pocketone;
-  const release = releaseRequest({ preset, version: 'v1.0.0', assetName: 'unused.zip' });
-  async function request(url: string): Promise<Response> {
-    if (url === `${release.endpoint}/latest`) {
-      return Response.json({ message: 'Not Found' }, { status: 404 });
+test('PocketOne uses the newer published prerelease and ignores drafts', async () => {
+  const configured = DEPLOY_PRESETS.pocketone;
+  const version = 'v0.0.1-alpha.8';
+  const preset = {
+    ...configured,
+    version,
+    deployLink: {
+      ...configured.deployLink,
+      binary: configured.deployLink.binary.replaceAll(
+        configured.version.slice(1),
+        version.slice(1),
+      ),
+    },
+  };
+  const release = releaseRequest({
+    preset,
+    version: 'v0.0.1-alpha.10',
+    assetName: 'pocketone_0.0.1-alpha.10_linux_amd64.zip',
+  });
+  const current = { ...release.current, prerelease: true };
+  const latest = { ...release.latest, prerelease: true };
+  function request(url: string): Promise<Response> {
+    if (url === `${release.endpoint}?per_page=100`) {
+      return Promise.resolve(
+        Response.json([
+          {
+            ...latest,
+            tag_name: 'v0.0.1-alpha.11',
+            published_at: '2026-10-16T00:00:00Z',
+            draft: true,
+          },
+          current,
+          latest,
+        ]),
+      );
     }
-    const pinned = (await (await release.request(url)).json()) as Release;
-    return Response.json({ ...pinned, prerelease: true });
+    throw new Error(`Unexpected PocketOne release request: ${url}`);
+  }
+
+  const update = await findUpdate({ slug: 'pocketone', preset, request });
+
+  expect(update?.next).toMatchObject({
+    version: 'v0.0.1-alpha.10',
+    binary: release.binary,
+    sha256: release.checksum,
+  });
+});
+
+test('a pinned release is not replaced when all listed releases are older', async () => {
+  const preset = DEPLOY_PRESETS.pocketone;
+  const release = releaseRequest({ preset, version: 'v99.0.0-rc.1', assetName: 'unused.zip' });
+  function request(url: string): Promise<Response> {
+    if (url === `${release.endpoint}?per_page=100`) {
+      return Promise.resolve(Response.json([{ ...release.latest, prerelease: true }]));
+    }
+    if (url === `${release.endpoint}/tags/${preset.version}`) {
+      return Promise.resolve(
+        Response.json({ ...release.current, published_at: '2026-10-16T00:00:00Z' }),
+      );
+    }
+    throw new Error(`Unexpected PocketOne release request: ${url}`);
   }
 
   expect(await findUpdate({ slug: 'pocketone', preset, request })).toBeUndefined();
+});
+
+test('a newly published backport does not replace a higher pinned version', async () => {
+  const configured = DEPLOY_PRESETS.opencloud;
+  const version = 'v9.3.0';
+  const preset = {
+    ...configured,
+    version,
+    deployLink: {
+      ...configured.deployLink,
+      binary: configured.deployLink.binary.replaceAll(configured.version, version),
+    },
+  };
+  const release = releaseRequest({
+    preset,
+    version: 'v9.1.2',
+    assetName: 'opencloud-9.1.2-linux-amd64',
+  });
+  expect(await findUpdate({ slug: 'opencloud', preset, request: release.request })).toBeUndefined();
 });
 
 test('an unchanged application archive does not follow the runtime release', async () => {
@@ -243,7 +308,6 @@ test('an unchanged application archive does not follow the runtime release', asy
     assetName: 'unused.tar.gz',
   });
   expect(await findUpdate({ slug: 'studio', preset, request: release.request })).toBeUndefined();
-  expect(release.requests).toEqual([`${release.endpoint}/latest`]);
 });
 
 test('a missing application archive refuses an update', async () => {

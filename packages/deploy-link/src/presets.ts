@@ -134,7 +134,7 @@ export const DEPLOY_PRESETS = {
   pocketone: {
     isRecommended: false,
     projectUrl: 'https://github.com/pocketonehq/pocketone',
-    version: 'v0.0.1-alpha.15',
+    version: 'v0.0.1-alpha.17',
     markdownContent: pocketonePage,
     category: DeployCategory.Backends,
     title: 'PocketOne',
@@ -142,8 +142,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'pocketone',
       binary:
-        'https://github.com/pocketonehq/pocketone/releases/download/v0.0.1-alpha.15/pocketone_0.0.1-alpha.15_linux_amd64.zip',
-      sha256: '151ad0f71e1065f057cd2427388e00a4c825ba2a97e8f0fb53db45df781803ac',
+        'https://github.com/pocketonehq/pocketone/releases/download/v0.0.1-alpha.17/pocketone_0.0.1-alpha.17_linux_amd64.zip',
+      sha256: 'e4a119e0533aaf7c39dbc5d111a86436f31a5d25482bead5d2bf586990f0198f',
       port: 8090,
       arg: [
         'serve',
