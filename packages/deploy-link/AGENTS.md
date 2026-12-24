@@ -20,6 +20,8 @@ checksum. A release archive used as both the binary and initial data updates bot
 and the binary checksum together. Drizzle Gateway uses its published Linux x64 download page.
 BugStage uses the latest stable release from its upstream default channel.
 PocketBase uses the stable Linux amd64 download listed in its docs and the release's `checksums.txt`.
+GitHub presets follow newer published releases, including prereleases, without downgrading
+comparable versions to newly published backports. The chosen release must ship the expected artifact.
 Keep rolling presets without checksums unpinned; they already follow upstream builds.
 CatBoat's commit-pinned seeds and Netron's tagged source archive are updated manually.
 OCI presets use a digest-pinned image with explicit startup paths. Update those pins manually.
