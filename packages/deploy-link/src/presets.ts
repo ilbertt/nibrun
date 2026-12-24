@@ -10,6 +10,7 @@ import drizzleGatewayPage from '../content/drizzle-gateway.md?raw';
 import excalidrawPage from '../content/excalidraw.md?raw';
 import filebrowserPage from '../content/filebrowser.md?raw';
 import fliptPage from '../content/flipt.md?raw';
+import forgejoPage from '../content/forgejo.md?raw';
 import fusionPage from '../content/fusion.md?raw';
 import giteaPage from '../content/gitea.md?raw';
 import goatcounterPage from '../content/goatcounter.md?raw';
@@ -86,6 +87,26 @@ const CATBOAT_BUN_ARTIFACT = {
 } as const;
 const NETRON_REPO = 'https://github.com/lutzroeder/netron';
 const NETRON_VERSION = 'v9.4.1';
+const FORGEJO_VERSION = 'v17.0.5';
+const FORGEJO_BINARY = `https://code.forgejo.org/forgejo/forgejo/releases/download/${FORGEJO_VERSION}/forgejo-${FORGEJO_VERSION.slice(1)}-linux-amd64.xz`;
+const FORGEJO_SHA256 = '01d198eadd0f992aea4c8de3a4719f2639e3475f2252d691f506663e490c865d';
+
+const FORGEJO_START = [
+  'umask 077;',
+  'export HOME="$NIBRUN_DATA_DIR";',
+  'cd "$NIBRUN_DATA_DIR";',
+  `if ! printf '%s  .forgejo\\n' '${FORGEJO_SHA256}' | sha256sum -cs 2>/dev/null; then`,
+  'set -o pipefail;',
+  `wget -T 20 -O - '${FORGEJO_BINARY}' | unxz -c > .forgejo.tmp;`,
+  `printf '%s  .forgejo.tmp\\n' '${FORGEJO_SHA256}' | sha256sum -c;`,
+  'chmod 700 .forgejo.tmp;',
+  'mv .forgejo.tmp .forgejo;',
+  'fi;',
+  'if [ ! -f app.ini ]; then',
+  `printf '%s\\n' "RUN_USER = $(id -un)" "[server]" "HTTP_ADDR = 0.0.0.0" "HTTP_PORT = $PORT" "DOMAIN = $NIBRUN_HOSTNAME" "ROOT_URL = https://$NIBRUN_HOSTNAME/" "DISABLE_SSH = true" "[database]" "DB_TYPE = sqlite3" "[repository]" "SCRIPT_TYPE = sh" "[service]" "DISABLE_REGISTRATION = true" > app.ini;`,
+  'fi;',
+  'exec ./.forgejo --work-path "$PWD" --config "$PWD/app.ini" web',
+].join(' ');
 
 const REST_SERVER_START = [
   // biome-ignore lint/suspicious/noTemplateCurlyInString: shell parameter expansion the guest runs, not a template
@@ -278,6 +299,28 @@ export const DEPLOY_PRESETS = {
       sha256: 'af760ba79cc9633ab686433806344227d6c8d1dd69536026a3c03281a72ccaf6',
       port: 3000,
       arg: ['nibrun'],
+      minimal: true,
+    },
+  },
+  forgejo: {
+    isRecommended: false,
+    projectUrl: 'https://forgejo.org/',
+    version: FORGEJO_VERSION,
+    markdownContent: forgejoPage,
+    category: DeployCategory.DeveloperTools,
+    title: 'Forgejo',
+    subtitle: 'Host Git repositories and collaborate on issues, pull requests, and releases.',
+    deployLink: {
+      name: 'forgejo',
+      // The upstream binary needs Git, and its own image is hosted on Codeberg.
+      image:
+        'docker.io/alpine/git@sha256:722ae3d0512ccb8e44e3385f97e1e5714300cc08948250181e9213711d4dd17e',
+      program: '/bin/busybox',
+      'working-directory': '/',
+      arg: ['sh', '-ec', FORGEJO_START],
+      port: 3000,
+      // A Git push runs Forgejo hook processes alongside the web server.
+      env: ['GOMEMLIMIT=24MiB', 'GOGC=30', 'GOMAXPROCS=1'],
       minimal: true,
     },
   },
