@@ -169,11 +169,12 @@ async function findNewerGitHubRelease(options: HostedReleaseOptions): Promise<Re
   const currentPublishedAt = Date.parse(current.published_at);
   let newest: Release | undefined;
   for (const release of releases) {
-    const publishedAt = Date.parse(release.published_at);
-    if (release.draft || !(publishedAt > currentPublishedAt)) {
+    if (release.draft || (release.prerelease && !current.prerelease)) {
       continue;
     }
+    const publishedAt = Date.parse(release.published_at);
     if (
+      publishedAt > currentPublishedAt &&
       isNewerVersion({ candidate: release.tag_name, current: currentTag }) &&
       (!newest || publishedAt > Date.parse(newest.published_at))
     ) {
