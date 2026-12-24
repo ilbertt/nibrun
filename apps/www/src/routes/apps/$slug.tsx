@@ -51,7 +51,7 @@ function RouteComponent() {
     <>
       <PageBackdrop />
       <main className="mx-auto flex w-full max-w-5xl flex-col px-6 pb-16 sm:pb-20">
-        <SiteHeader />
+        <SiteHeader spacing="compact" />
         <Button
           variant="ghost"
           size="sm"
