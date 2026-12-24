@@ -21,11 +21,12 @@ function validGrant(row: PolarGrant) {
     Value.Check(Id, row?.id) &&
     Value.Check(Id, row.customer_id) &&
     row.customer?.id === row.customer_id &&
+    (row.customer.type === 'individual' || row.customer.type === 'team') &&
     (row.customer.external_id == null || typeof row.customer.external_id === 'string') &&
     Value.Check(Id, row.benefit_id) &&
     row.benefit?.id === row.benefit_id &&
     typeof row.benefit.type === 'string' &&
-    (row.manually_granted_at === null || Number.isFinite(Date.parse(row.manually_granted_at))) &&
+    (row.manually_granted_at === null || Value.Check(Timestamp, row.manually_granted_at)) &&
     row.manually_revoked_at === null &&
     row.is_granted === true &&
     row.is_revoked === false
