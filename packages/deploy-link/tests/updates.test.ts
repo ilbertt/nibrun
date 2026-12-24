@@ -263,6 +263,39 @@ test('PocketOne uses the newer published prerelease and ignores drafts', async (
   });
 });
 
+test.each([false, true])(
+  'a stable Memos pin ignores a newer RC (stable update: %s)',
+  async (hasStable) => {
+    const preset = DEPLOY_PRESETS.memos;
+    const stable = releaseRequest({
+      preset,
+      version: '99.0.0',
+      assetName: 'memos_99.0.0_linux_amd64.tar.gz',
+    });
+    const rc = releaseRequest({
+      preset,
+      version: '99.1.0-rc.2',
+      assetName: 'memos_99.1.0-rc.2_linux_amd64.tar.gz',
+    });
+    function request(url: string): Promise<Response> {
+      if (url !== `${stable.endpoint}?per_page=100`) {
+        throw new Error(`Unexpected Memos release request: ${url}`);
+      }
+      return Promise.resolve(
+        Response.json([
+          { ...rc.latest, prerelease: true, published_at: '2026-10-16T00:00:00Z' },
+          stable.current,
+          ...(hasStable ? [stable.latest] : []),
+        ]),
+      );
+    }
+
+    const update = await findUpdate({ slug: 'memos', preset, request });
+
+    expect(update?.next.version).toBe(hasStable ? '99.0.0' : undefined);
+  },
+);
+
 test('a pinned release is not replaced when all listed releases are older', async () => {
   const preset = DEPLOY_PRESETS.pocketone;
   const release = releaseRequest({ preset, version: 'v99.0.0-rc.1', assetName: 'unused.zip' });
@@ -272,7 +305,11 @@ test('a pinned release is not replaced when all listed releases are older', asyn
     }
     if (url === `${release.endpoint}/tags/${preset.version}`) {
       return Promise.resolve(
-        Response.json({ ...release.current, published_at: '2026-10-16T00:00:00Z' }),
+        Response.json({
+          ...release.current,
+          prerelease: true,
+          published_at: '2026-10-16T00:00:00Z',
+        }),
       );
     }
     throw new Error(`Unexpected PocketOne release request: ${url}`);
