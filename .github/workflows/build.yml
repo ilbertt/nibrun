@@ -59,14 +59,15 @@ jobs:
             throw "Release checksum does not match $env:NIB_ASSET"
           }
           Move-Item $env:NIB_ASSET nib.exe
+
+          $upgrade = .\nib.exe upgrade 2>&1
+          if ($LASTEXITCODE -eq 0 -or "$upgrade" -notlike '*download the latest nib executable*') {
+            throw "nib upgrade did not tell the user how to update: $upgrade"
+          }
+
           $version = .\nib.exe --version
           if ($LASTEXITCODE -ne 0 -or $version -notmatch '^\d{4}\.\d+\.\d+$') {
             throw "nib --version failed: $version"
           }
           .\nib.exe --help
           if ($LASTEXITCODE -ne 0) { throw 'nib --help failed' }
-
-          $upgrade = .\nib.exe upgrade 2>&1
-          if ($LASTEXITCODE -eq 0 -or "$upgrade" -notlike '*download the latest nib executable*') {
-            throw "nib upgrade did not tell the user how to update: $upgrade"
-          }
