@@ -6,7 +6,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .provider-name {
-    animation: provider-roll-in 300ms ease-out;
+    animation: provider-roll-in 200ms ease-out;
   }
 }
 

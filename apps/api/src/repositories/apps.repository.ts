@@ -29,6 +29,7 @@ import {
   type StoredVolumeStorage,
   type VolumeStorageDestination,
 } from '#lib/volume-storage.ts';
+import { AccountRepository } from '#repositories/account.repository.ts';
 import type { AppHostnameRow } from '#repositories/app-hostnames.repository.ts';
 import { lockProfile } from '#repositories/plan-limits.ts';
 import { Repository, TEXT_ARRAY } from '#repositories/repository.ts';
@@ -140,9 +141,6 @@ export const PLATFORM_KIND: AppHostnameKind = 'platform';
 
 const ACTIVE_STATE: AppHostnameState = 'active';
 
-/** `apps_left` is floored at zero by the view, so this is the whole of "no room". */
-const NONE_LEFT = 0;
-
 export class AppsRepository extends Repository implements AppsRepositoryContract {
   async isOwnedBy({ appId, ownerId }: OwnedApp): Promise<boolean> {
     const [row] = await this.sql.SelectAppOwnership`
@@ -153,22 +151,15 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
     return row !== undefined;
   }
 
-  /**
-   * How many apps this owner may have, or `null` for an owner with no profile to read it off.
-   * Asked only where `create` has already declined, so the usual path is the one write it was and
-   * this is what turns that refusal into a sentence naming the number.
-   */
   async appsAllowed({ ownerId }: { ownerId: OwnerId }): Promise<number | null> {
-    const plan = await new SubscriptionsRepository(this.sql).plan(ownerId);
-    if (plan.apps === null) {
+    if (!(await new AccountRepository(this.sql).profile({ ownerId }))) {
       return null;
     }
-    const [row] = await this.sql.SelectAppsAllowed`
-      SELECT q.apps_allowed
-      FROM nibrun.app_quotas q
-      WHERE q.owner_id = ${ownerId}
-    `;
-    return row?.apps_allowed ?? null;
+    return (await new SubscriptionsRepository(this.sql).plan(ownerId)).apps;
+  }
+
+  expirePlans({ limit }: { limit: number }) {
+    return new SubscriptionsRepository(this.sql).expire({ limit });
   }
 
   /**
@@ -184,8 +175,7 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
    * The profile rather than the apps, because the rows that must not appear underneath the count
    * are the ones that do not exist yet, and an owner at none has no app of their own to lock. The
    * profile rather than `auth."user"`, because that table is better-auth's and writes its own rows
-   * on every sign-in — this is nibrun's row about the same person, and it is the one carrying the
-   * number being decided against.
+   * on every sign-in — this is nibrun's row about the same person.
    *
    * The platform-wide count has no row to lock, so it takes an advisory lock for the transaction
    * instead — after the profile's, so every stranger takes the two in the same order.
@@ -624,10 +614,6 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
     `;
   }
 
-  expirePlans({ limit }: { limit: number }) {
-    return new SubscriptionsRepository(this.sql).expire({ limit });
-  }
-
   /**
    * Every app one owner holds becomes another's, deleted ones included: a deleted app keeps its
    * row so its slug is never reissued, and that row names its owner with a key that refuses to
@@ -715,11 +701,11 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
       if (!locked || !from.includes(locked.state)) {
         return null;
       }
-      if (state === 'active') {
-        await assertCanResume({ tx, appId, ownerId });
-      }
       if (locked.state === state) {
         return await appAsChanged({ tx, appId, ownerId });
+      }
+      if (state === 'active') {
+        await assertCanResume({ tx, ownerId, appId });
       }
       await setOperationContext({ tx, client });
       await tx.UpdateAppState`
@@ -732,10 +718,14 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
 }
 
 async function assertCanResume({ tx, ownerId, appId }: OwnedApp & { tx: TypedSQL<Queries> }) {
+  const { apps } = await new SubscriptionsRepository(tx).plan(ownerId);
+  if (apps === null) {
+    return;
+  }
   const [excess] = await tx.SelectExcessApp`
-    SELECT app_id FROM nibrun.excess_apps WHERE owner_id = ${ownerId} AND app_id = ${appId}
+    SELECT app_id FROM nibrun.excess_apps(${ownerId}, ${apps}) WHERE app_id = ${appId}
   `;
-  if (excess && (await new SubscriptionsRepository(tx).plan(ownerId)).apps !== null) {
+  if (excess) {
     throw new ConflictError(
       'This app exceeds your plan limit. Upgrade or remove another app to resume it.',
     );
@@ -967,7 +957,7 @@ export async function lockApp({
   ownerId: OwnerId;
 }) {
   const [app] = await tx.SelectAppForUpdate`
-    SELECT a.id, a.state, a.volume_storage_migration_state, a.volume_storage_migration_started_at,
+    SELECT a.id, a.state, a.activation, a.volume_storage_migration_state, a.volume_storage_migration_started_at,
            a.volume_storage_migration_host_id
     FROM nibrun.apps a
     WHERE a.id = ${appId} AND a.owner_id = ${ownerId} AND a.state <> 'deleted'
@@ -1000,20 +990,18 @@ async function ownerHasRoom({
   ownerId: OwnerId;
 }): Promise<boolean> {
   await lockProfile({ tx, ownerId });
-  const [room] = await tx.SelectAppsLeft`
-    /* @notNull apps_left */
-    SELECT q.apps_left
-    FROM nibrun.app_quotas q
-    WHERE q.owner_id = ${ownerId}
-  `;
-  if (!room) {
-    throw new Error('An owner with a profile has no quota.');
-  }
-  if (room.apps_left !== NONE_LEFT) {
+  const { apps } = await new SubscriptionsRepository(tx).plan(ownerId);
+  if (apps === null) {
     return true;
   }
-  const plan = await new SubscriptionsRepository(tx).plan(ownerId);
-  return plan.apps === null;
+  const [held] = await tx.SelectAppsHeld`
+    /* @notNull apps_held */
+    SELECT count(*)::int AS apps_held FROM nibrun.live_apps WHERE owner_id = ${ownerId}
+  `;
+  if (!held) {
+    throw new Error('Counting apps returned no row.');
+  }
+  return held.apps_held < apps;
 }
 
 /**

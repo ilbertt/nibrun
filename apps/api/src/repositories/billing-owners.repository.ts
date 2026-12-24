@@ -12,8 +12,10 @@ export class BillingOwnersRepository extends Repository implements BillingOwners
       FROM nibrun.profiles p
       JOIN auth."user" u ON u.id = p.owner_id
       LEFT JOIN nibrun.subscriptions s ON s.owner_id = p.owner_id
+      LEFT JOIN nibrun.polar_benefits b ON b.owner_id = p.owner_id
       WHERE p.owner_id = ${externalId} AND u."isAnonymous" IS NOT TRUE
         AND (s.id IS NULL OR s.polar_customer_id = ${customerId})
+        AND (b.id IS NULL OR b.polar_customer_id = ${customerId})
     `;
     return owner?.owner_id ?? null;
   }
