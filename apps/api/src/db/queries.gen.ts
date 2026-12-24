@@ -668,6 +668,7 @@ export interface ISelectAppForUpdateResult {
 export interface ISelectAppsLeftResult {
     apps_left: number;
     apps_held: number;
+    apps_allowed: IProfilesColumns["quota_apps_max_count"];
 }
 
 /** Result of query `SelectAnonymousAppsHeld`. */

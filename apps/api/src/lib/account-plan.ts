@@ -4,6 +4,14 @@ import { CurrentSubscriptionStatusSchema } from '#lib/api/account.ts';
 import type { Benefits } from '#lib/polar/benefits.ts';
 import type { SubscriptionRow } from '#repositories/subscriptions.repository.ts';
 
+// Keep explicit blocks until migration 0105 requires an operator to resolve them.
+export function transitionLimit({ legacy, apps }: { legacy: number; apps: number | null }) {
+  if (apps === null || legacy === 0) {
+    return apps === null ? null : legacy;
+  }
+  return Math.max(legacy, apps);
+}
+
 export function accountCapacity({
   subscription,
   benefits,

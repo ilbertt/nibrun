@@ -1,3 +1,4 @@
+import { transitionLimit } from '#lib/account-plan.ts';
 import type { OwnerId } from '#lib/api/identifiers.ts';
 import type { AccountRepositoryContract } from '#repositories/account.repository.ts';
 import type { SubscriptionsRepositoryContract } from '#repositories/subscriptions.repository.ts';
@@ -27,7 +28,7 @@ export class AccountService extends Service {
       billing,
       limits: {
         ...limits,
-        apps: limits.apps === null ? null : Math.max(profile.quota_apps_max_count, limits.apps),
+        apps: transitionLimit({ apps: limits.apps, legacy: profile.quota_apps_max_count }),
       },
       features: {
         customDomains: limits.customDomains > 0,

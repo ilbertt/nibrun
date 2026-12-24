@@ -13,6 +13,7 @@ import type {
 } from '@repo/protocol';
 import { type AppConfigAction, setOperationContext } from '#db/operation-context.ts';
 import type { Queries } from '#db/queries.gen.ts';
+import { transitionLimit } from '#lib/account-plan.ts';
 import { APP_STATES, type AppHostnameState, type AppName, type AppState } from '#lib/api/app.ts';
 import type { DnsLabel } from '#lib/api/dns-label.ts';
 import type { OwnerId } from '#lib/api/identifiers.ts';
@@ -167,7 +168,7 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
       FROM nibrun.app_quotas q
       WHERE q.owner_id = ${ownerId}
     `;
-    return row ? Math.max(row.apps_allowed, plan.apps) : null;
+    return row ? transitionLimit({ legacy: row.apps_allowed, apps: plan.apps }) : null;
   }
 
   /**
@@ -980,7 +981,7 @@ async function ownerHasRoom({
   await lockProfile({ tx, ownerId });
   const [room] = await tx.SelectAppsLeft`
     /* @notNull apps_left apps_held */
-    SELECT q.apps_left, q.apps_held
+    SELECT q.apps_left, q.apps_held, q.apps_allowed
     FROM nibrun.app_quotas q
     WHERE q.owner_id = ${ownerId}
   `;
@@ -991,7 +992,8 @@ async function ownerHasRoom({
     return true;
   }
   const plan = await new SubscriptionsRepository(tx).plan(ownerId);
-  return plan.apps === null || room.apps_held < plan.apps;
+  const limit = transitionLimit({ legacy: room.apps_allowed, apps: plan.apps });
+  return limit === null || room.apps_held < limit;
 }
 
 /**
