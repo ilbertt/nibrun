@@ -13,7 +13,6 @@ import type {
 } from '@repo/protocol';
 import { type AppConfigAction, setOperationContext } from '#db/operation-context.ts';
 import type { Queries } from '#db/queries.gen.ts';
-import { appLimit } from '#lib/account-plan.ts';
 import { APP_STATES, type AppHostnameState, type AppName, type AppState } from '#lib/api/app.ts';
 import type { DnsLabel } from '#lib/api/dns-label.ts';
 import type { OwnerId } from '#lib/api/identifiers.ts';
@@ -30,13 +29,15 @@ import {
   type StoredVolumeStorage,
   type VolumeStorageDestination,
 } from '#lib/volume-storage.ts';
+import { AccountRepository } from '#repositories/account.repository.ts';
 import type { AppHostnameRow } from '#repositories/app-hostnames.repository.ts';
-import { PlanGrantsRepository } from '#repositories/plan-grants.repository.ts';
-import { lockProfile } from '#repositories/plan-limits.ts';
+import { excessMemoryApps, requireMemory } from '#repositories/memory-limits.ts';
+import { lockExistingProfile, lockProfile } from '#repositories/plan-limits.ts';
 import { Repository, TEXT_ARRAY } from '#repositories/repository.ts';
 import { SubscriptionsRepository } from '#repositories/subscriptions.repository.ts';
 
-export type AppRow = Queries['SelectAppById'];
+type StoredApp = Queries['SelectAppById'];
+export type AppRow = StoredApp & { customDomainLimit: number };
 
 export type ExpirableAppRow = Queries['SelectExpirableApps'];
 
@@ -153,9 +154,14 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
   }
 
   async appsAllowed({ ownerId }: { ownerId: OwnerId }): Promise<number | null> {
-    const plan = await new SubscriptionsRepository(this.sql).plan(ownerId);
-    const profile = await new PlanGrantsRepository(this.sql).profile({ ownerId });
-    return profile ? appLimit({ plan, profile }) : null;
+    if (!(await new AccountRepository(this.sql).profile({ ownerId }))) {
+      return null;
+    }
+    return (await new SubscriptionsRepository(this.sql).plan(ownerId)).apps;
+  }
+
+  expirePlans({ limit }: { limit: number }) {
+    return new SubscriptionsRepository(this.sql).expire({ limit });
   }
 
   /**
@@ -235,7 +241,7 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
 
       const [app] = await tx.SelectCreatedApp`
         /* @notNull environment_names */
-        SELECT a.id, a.owner_id, a.name, a.slug, a.state, a.activation, a.idle_timeout_ms, a.quota_custom_domains_max_count,
+        SELECT a.id, a.owner_id, a.name, a.slug, a.state, a.activation, a.idle_timeout_ms,
                c.access_kind, c.access_header, c.access_format, c.access_issuer, c.access_audiences,
                c.access_jwks_url,
                a.created_at, a.updated_at, a.volume_storage_migration_state,
@@ -271,7 +277,7 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
   async listByOwner({ ownerId }: { ownerId: OwnerId }): Promise<AppRow[]> {
     const apps = await this.sql.SelectAppsByOwner`
       /* @notNull environment_names */
-      SELECT a.id, a.owner_id, a.name, a.slug, a.state, a.activation, a.idle_timeout_ms, a.quota_custom_domains_max_count,
+      SELECT a.id, a.owner_id, a.name, a.slug, a.state, a.activation, a.idle_timeout_ms,
              c.access_kind, c.access_header, c.access_format, c.access_issuer, c.access_audiences,
              c.access_jwks_url,
              a.created_at, a.updated_at, a.volume_storage_migration_state,
@@ -298,7 +304,7 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
       ORDER BY a.created_at DESC
     `;
     const plan = await new SubscriptionsRepository(this.sql).plan(ownerId);
-    return apps.map((app) => withDomainLimit({ app, included: plan.customDomains }));
+    return apps.map((app) => ({ ...app, customDomainLimit: plan.customDomains }));
   }
 
   /**
@@ -451,7 +457,7 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
   async findById({ appId, ownerId }: OwnedApp): Promise<AppRow | null> {
     const [app] = await this.sql.SelectAppById`
       /* @notNull environment_names */
-      SELECT a.id, a.owner_id, a.name, a.slug, a.state, a.activation, a.idle_timeout_ms, a.quota_custom_domains_max_count,
+      SELECT a.id, a.owner_id, a.name, a.slug, a.state, a.activation, a.idle_timeout_ms,
              c.access_kind, c.access_header, c.access_format, c.access_issuer, c.access_audiences,
              c.access_jwks_url,
              a.created_at, a.updated_at, a.volume_storage_migration_state,
@@ -497,11 +503,24 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
     patch,
   }: OwnedApp & OperationAttribution & { patch: SealedAppPatch }) {
     return this.sql.begin(async (tx) => {
+      if (
+        (patch.memoryMib !== undefined || patch.storage) &&
+        !(await lockExistingProfile({ tx, ownerId }))
+      ) {
+        return null;
+      }
       const locked = await lockAppForMutation({ tx, appId, ownerId });
       if (!locked) {
         return null;
       }
 
+      if (patch.memoryMib !== undefined) {
+        if (locked.state === 'deleting') {
+          throw new ConflictError('Cannot resize an app being deleted.');
+        }
+        const { extraMemoryMib } = await new SubscriptionsRepository(tx).plan(ownerId);
+        await requireMemory({ tx, ownerId, appId, extraMemoryMib, memoryMib: patch.memoryMib });
+      }
       await patchLockedApp({ tx, appId, ownerId, client, patch });
       return await appAsChanged({ tx, appId, ownerId });
     });
@@ -610,10 +629,6 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
     `;
   }
 
-  expirePlans({ limit }: { limit: number }) {
-    return new SubscriptionsRepository(this.sql).expire({ limit });
-  }
-
   /**
    * Every app one owner holds becomes another's, deleted ones included: a deleted app keeps its
    * row so its slug is never reissued, and that row names its owner with a key that refuses to
@@ -694,18 +709,18 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
 
   updateState({ appId, ownerId, state, from, client }: StateChange) {
     return this.sql.begin(async (tx) => {
-      if (state === 'active') {
-        await lockProfile({ tx, ownerId });
+      if (state === 'active' && !(await lockExistingProfile({ tx, ownerId }))) {
+        return null;
       }
       const locked = await lockAppForMutation({ tx, appId, ownerId });
       if (!locked || !from.includes(locked.state)) {
         return null;
       }
-      if (state === 'active') {
-        await assertCanResume({ tx, appId, ownerId });
-      }
       if (locked.state === state) {
         return await appAsChanged({ tx, appId, ownerId });
+      }
+      if (state === 'active') {
+        await assertCanResume({ tx, ownerId, appId });
       }
       await setOperationContext({ tx, client });
       await tx.UpdateAppState`
@@ -718,12 +733,17 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
 }
 
 async function assertCanResume({ tx, ownerId, appId }: OwnedApp & { tx: TypedSQL<Queries> }) {
-  const plan = await new SubscriptionsRepository(tx).plan(ownerId);
-  if (plan.apps === null) {
+  const { apps, extraMemoryMib } = await new SubscriptionsRepository(tx).plan(ownerId);
+  if (
+    (await excessMemoryApps({ tx, ownerId, extraMemoryMib })).some((row) => row.app_id === appId)
+  ) {
+    throw new ConflictError('Reduce memory and redeploy or add capacity before resuming this app.');
+  }
+  if (apps === null) {
     return;
   }
   const [excess] = await tx.SelectExcessApp`
-    SELECT app_id FROM nibrun.excess_apps(${ownerId}, ${plan.apps}) WHERE app_id = ${appId}
+    SELECT app_id FROM nibrun.excess_apps(${ownerId}, ${apps}) WHERE app_id = ${appId}
   `;
   if (excess) {
     throw new ConflictError(
@@ -919,8 +939,12 @@ export async function appendConfigVersion({
   ) {
     throw new BadRequestError(CLOUDFLARE_ACCESS_DOMAIN_HINT);
   }
-  const { environment: environmentPatch, ...runtimePatch } = patch;
-  const config = { ...previous, ...runtimePatch };
+  const { environment: environmentPatch, memoryMib, ...runtimePatch } = patch;
+  const config = {
+    ...previous,
+    ...runtimePatch,
+    resources: { ...previous.resources, memoryMib: memoryMib ?? previous.resources.memoryMib },
+  };
   const inserted = await insertConfig({ tx, appId, config, volumeStorage: storage ?? current });
 
   // Everything the patch said nothing about, which is every variable there is when it said
@@ -957,7 +981,7 @@ export async function lockApp({
   ownerId: OwnerId;
 }) {
   const [app] = await tx.SelectAppForUpdate`
-    SELECT a.id, a.state, a.volume_storage_migration_state, a.volume_storage_migration_started_at,
+    SELECT a.id, a.state, a.activation, a.volume_storage_migration_state, a.volume_storage_migration_started_at,
            a.volume_storage_migration_host_id
     FROM nibrun.apps a
     WHERE a.id = ${appId} AND a.owner_id = ${ownerId} AND a.state <> 'deleted'
@@ -989,10 +1013,9 @@ async function ownerHasRoom({
   tx: TypedSQL<Queries>;
   ownerId: OwnerId;
 }): Promise<boolean> {
-  const profile = await lockProfile({ tx, ownerId });
-  const plan = await new SubscriptionsRepository(tx).plan(ownerId);
-  const limit = appLimit({ plan, profile });
-  if (limit === null) {
+  await lockProfile({ tx, ownerId });
+  const { apps } = await new SubscriptionsRepository(tx).plan(ownerId);
+  if (apps === null) {
     return true;
   }
   const [held] = await tx.SelectAppsHeld`
@@ -1002,7 +1025,7 @@ async function ownerHasRoom({
   if (!held) {
     throw new Error('Counting apps returned no row.');
   }
-  return held.apps_held < limit;
+  return held.apps_held < apps;
 }
 
 /**
@@ -1051,7 +1074,7 @@ async function appAsChanged({
 }): Promise<AppRow> {
   const [app] = await tx.SelectAppAsChanged`
     /* @notNull environment_names */
-    SELECT a.id, a.owner_id, a.name, a.slug, a.state, a.activation, a.idle_timeout_ms, a.quota_custom_domains_max_count,
+    SELECT a.id, a.owner_id, a.name, a.slug, a.state, a.activation, a.idle_timeout_ms,
            c.access_kind, c.access_header, c.access_format, c.access_issuer, c.access_audiences,
            c.access_jwks_url,
            a.created_at, a.updated_at, a.volume_storage_migration_state,
@@ -1082,16 +1105,9 @@ async function appAsChanged({
   return effectiveApp({ tx, app });
 }
 
-function withDomainLimit({ app, included }: { app: AppRow; included: number }): AppRow {
-  return {
-    ...app,
-    quota_custom_domains_max_count: Math.max(app.quota_custom_domains_max_count, included),
-  };
-}
-
-async function effectiveApp({ tx, app }: { tx: TypedSQL<Queries>; app: AppRow }) {
+async function effectiveApp({ tx, app }: { tx: TypedSQL<Queries>; app: StoredApp }) {
   const plan = await new SubscriptionsRepository(tx).plan(app.owner_id);
-  return withDomainLimit({ app, included: plan.customDomains });
+  return { ...app, customDomainLimit: plan.customDomains };
 }
 
 /**

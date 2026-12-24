@@ -37,6 +37,9 @@ test('concurrent signed deliveries persist one authoritative refresh without cus
   const reads: string[] = [];
   const polar = new PolarRepository(
     mockPolar((request) => {
+      if (new URL(request.url).pathname === '/v1/benefit-grants/') {
+        return Promise.resolve(Response.json({ items: [], pagination: { max_page: 0 } }));
+      }
       const query = new URL(request.url).searchParams;
       reads.push(query.get('external_customer_id') ?? '');
       const active = query.get('page') === '2';
@@ -133,6 +136,9 @@ test('a complete scan recovers a failed delivery and discovers missed subscripti
   }));
   const polar = new PolarRepository(
     mockPolar((request) => {
+      if (new URL(request.url).pathname === '/v1/benefit-grants/') {
+        return Promise.resolve(Response.json({ items: [], pagination: { max_page: 0 } }));
+      }
       const target = new URL(request.url).searchParams.get('external_customer_id');
       if (target && offline) {
         return Promise.reject(new Error('offline'));

@@ -15,6 +15,7 @@ import { artifactsS3, exportsS3, importsS3, uploadSigner } from '#lib/s3/client.
 import { openRemoteSqliteSession } from '#lib/sqlite/remote-session.ts';
 import { readSecretsKey } from '#lib/tenant-secrets.ts';
 import { VictoriaLogsClient } from '#lib/victorialogs/client.ts';
+import { AccountRepository } from '#repositories/account.repository.ts';
 import { ActivationRepository } from '#repositories/activation.repository.ts';
 import { AgentRepository } from '#repositories/agent.repository.ts';
 import { AppHostnamesRepository } from '#repositories/app-hostnames.repository.ts';
@@ -37,7 +38,6 @@ import { ImageArtifactsRepository } from '#repositories/image-artifacts.reposito
 import { ImportsRepository } from '#repositories/imports.repository.ts';
 import { LogsRepository } from '#repositories/logs.repository.ts';
 import { PaidRequestsRepository } from '#repositories/paid-requests.repository.ts';
-import { PlanGrantsRepository } from '#repositories/plan-grants.repository.ts';
 import { PolarRepository } from '#repositories/polar.repository.ts';
 import { PolarEventsRepository } from '#repositories/polar-events.repository.ts';
 import { ReleaseDigestRepository } from '#repositories/release-digest.repository.ts';
@@ -161,7 +161,7 @@ const polarWebhooksService = new PolarWebhooksService({
   events,
 });
 const accountService = new AccountService({
-  grants: new PlanGrantsRepository(sql),
+  account: new AccountRepository(sql),
   subscriptions,
 });
 const volumeStorageMigrationsRepository = new VolumeStorageMigrationsRepository(sql);

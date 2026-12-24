@@ -1,17 +1,26 @@
-import type { PricingPlan } from '@repo/global-constants';
+import { PRICING_PLANS } from '@repo/global-constants';
 import { Value } from '@sinclair/typebox/value';
-import type { IProfilesColumns } from '#db/queries.gen.ts';
 import { CurrentSubscriptionStatusSchema } from '#lib/api/account.ts';
+import type { Benefits } from '#lib/polar/benefits.ts';
 import type { SubscriptionRow } from '#repositories/subscriptions.repository.ts';
 
-export function appLimit({
-  plan,
-  profile,
+export function accountCapacity({
+  subscription,
+  benefits,
 }: {
-  plan: PricingPlan;
-  profile: Pick<IProfilesColumns, 'apps_limit_override'>;
+  subscription: SubscriptionRow | null;
+  benefits: Benefits | null;
 }) {
-  return plan.apps === null ? null : (profile.apps_limit_override ?? plan.apps);
+  const billing = currentBilling(subscription);
+  const plan = PRICING_PLANS[billing.planId];
+  const limits = {
+    apps: plan.apps === null ? null : plan.apps + (benefits?.extra_apps ?? 0),
+    awake: plan.awake,
+    alwaysOn: plan.alwaysOn + (benefits?.extra_always_on ?? 0),
+    customDomains: plan.customDomains + (benefits?.extra_custom_domains ?? 0),
+    extraMemoryMib: benefits?.extra_memory_mib ?? 0,
+  };
+  return { billing, limits };
 }
 
 export function currentBilling(subscription: SubscriptionRow | null) {

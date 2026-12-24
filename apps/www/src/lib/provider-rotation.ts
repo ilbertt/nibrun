@@ -62,6 +62,25 @@ export function rollingProviderPairs<Provider extends Named>({
   return [opening, ...shuffle({ items: rest, random })];
 }
 
+export function nextProvider<Provider extends Named>({
+  providers,
+  current,
+  avoid,
+}: {
+  providers: Provider[];
+  current: Provider;
+  avoid: Provider;
+}): Provider {
+  const start = providers.findIndex((provider) => provider.name === current.name);
+  for (let step = 1; step <= providers.length; step += 1) {
+    const candidate = providers[(start + step) % providers.length]!;
+    if (candidate.name !== avoid.name) {
+      return candidate;
+    }
+  }
+  return current;
+}
+
 export function reshuffledProviderPairs<Provider extends Named>({
   providers,
   random,

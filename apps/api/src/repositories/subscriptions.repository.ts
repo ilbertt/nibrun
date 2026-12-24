@@ -1,8 +1,8 @@
-import { PRICING_PLANS } from '@repo/global-constants';
 import type { ISubscriptionsColumns, Queries } from '#db/queries.gen.ts';
-import { currentBilling } from '#lib/account-plan.ts';
+import { accountCapacity } from '#lib/account-plan.ts';
 import { CURRENT_SUBSCRIPTION_STATUSES } from '#lib/api/account.ts';
 import type { OwnerId } from '#lib/api/identifiers.ts';
+import type { Benefits } from '#lib/polar/benefits.ts';
 import { enforcePlan, lockProfile } from '#repositories/plan-limits.ts';
 import { Repository } from '#repositories/repository.ts';
 
@@ -11,16 +11,115 @@ export type SubscriptionSnapshot = Omit<
   'id' | 'created_at' | 'updated_at' | 'owner_id'
 >;
 export type SubscriptionRow = Queries['SelectOwnerSubscription'];
+type Observation = {
+  ownerId: OwnerId;
+  customerId: string;
+  observedAt: Date;
+  snapshot: SubscriptionSnapshot | null;
+  benefits: Benefits;
+};
 
 export abstract class SubscriptionsRepositoryContract {
+  abstract capacity(ownerId: OwnerId): Promise<ReturnType<typeof accountCapacity>>;
   abstract findByOwner(input: { ownerId: OwnerId }): Promise<SubscriptionRow | null>;
-  abstract save(input: { ownerId: OwnerId; snapshot: SubscriptionSnapshot }): Promise<boolean>;
+  abstract observe(input: Observation): Promise<boolean>;
+  abstract grantedCustomers(): Promise<Queries['SelectGrantedCustomers'][]>;
 }
 
 export class SubscriptionsRepository extends Repository implements SubscriptionsRepositoryContract {
+  grantedCustomers() {
+    return this.sql.SelectGrantedCustomers`
+      SELECT owner_id, polar_customer_id FROM nibrun.polar_benefits
+      WHERE extra_apps > 0 OR extra_always_on > 0 OR extra_custom_domains > 0 OR extra_memory_mib > 0
+    `;
+  }
+
+  async benefits(ownerId: OwnerId) {
+    const [row] = await this.sql.SelectPolarBenefits`
+      SELECT extra_apps, extra_always_on, extra_custom_domains, extra_memory_mib
+      FROM nibrun.polar_benefits WHERE owner_id = ${ownerId}
+    `;
+    return row ?? null;
+  }
+
+  observe({ ownerId, customerId, observedAt, snapshot, benefits }: Observation) {
+    return this.sql.begin(async (tx) => {
+      await lockProfile({ tx, ownerId });
+      const repo = new SubscriptionsRepository(tx);
+      const previous = await repo.findByOwner({ ownerId });
+      if (
+        previous &&
+        (previous.polar_customer_id !== customerId || previous.observed_at >= observedAt)
+      ) {
+        return false;
+      }
+      const [saved] = await tx.SavePolarBenefits`
+        INSERT INTO nibrun.polar_benefits AS current
+          (owner_id, polar_customer_id, observed_at, extra_apps, extra_always_on, extra_custom_domains, extra_memory_mib)
+        VALUES (${ownerId}, ${customerId}, ${observedAt}, ${benefits.extra_apps},
+          ${benefits.extra_always_on}, ${benefits.extra_custom_domains}, ${benefits.extra_memory_mib})
+        ON CONFLICT (owner_id) DO UPDATE SET
+          observed_at = EXCLUDED.observed_at, extra_apps = EXCLUDED.extra_apps,
+          extra_always_on = EXCLUDED.extra_always_on, extra_custom_domains = EXCLUDED.extra_custom_domains,
+          extra_memory_mib = EXCLUDED.extra_memory_mib
+        WHERE current.owner_id = ${ownerId} AND current.polar_customer_id = EXCLUDED.polar_customer_id
+          AND current.observed_at < EXCLUDED.observed_at
+        RETURNING id
+      `;
+      if (!saved) {
+        return false;
+      }
+      if (snapshot) {
+        if (
+          snapshot.polar_customer_id !== customerId ||
+          !(await repo.save({ ownerId, snapshot }))
+        ) {
+          throw new Error('Subscription and benefit observations disagree.');
+        }
+      }
+      const { limits } = accountCapacity({ subscription: snapshot ?? previous, benefits });
+      await enforcePlan({ tx, ownerId, limits });
+      return true;
+    });
+  }
+
+  async capacity(ownerId: OwnerId) {
+    const [subscription, benefits] = await Promise.all([
+      this.findByOwner({ ownerId }),
+      this.benefits(ownerId),
+    ]);
+    return accountCapacity({ subscription, benefits });
+  }
+
   async plan(ownerId: OwnerId) {
-    const subscription = await this.findByOwner({ ownerId });
-    return PRICING_PLANS[currentBilling(subscription).planId];
+    return (await this.capacity(ownerId)).limits;
+  }
+
+  async expire({ limit }: { limit: number }) {
+    const [active, trialing] = CURRENT_SUBSCRIPTION_STATUSES;
+    const free = accountCapacity({ subscription: null, benefits: null }).limits;
+    const due = await this.sql.SelectOverdueAccounts`
+      SELECT s.owner_id FROM nibrun.subscriptions s
+      LEFT JOIN nibrun.polar_benefits b ON b.owner_id = s.owner_id
+      WHERE (s.status NOT IN (${active}, ${trialing})
+        OR s.current_period_end <= now() OR s.ends_at <= now())
+      AND (EXISTS (
+        SELECT 1 FROM nibrun.apps a WHERE a.owner_id = s.owner_id
+          AND a.activation = 'always' AND a.state IN ('active','suspended')
+        OFFSET ${free.alwaysOn}::integer + COALESCE(b.extra_always_on,0)
+      ) OR EXISTS (
+        SELECT 1 FROM nibrun.excess_apps(s.owner_id, ${free.apps}::integer + COALESCE(b.extra_apps,0)) e
+        WHERE e.state = 'active'
+      ))
+      ORDER BY s.id LIMIT ${limit}
+    `;
+    for (const { owner_id: ownerId } of due) {
+      await this.sql.begin(async (tx) => {
+        await lockProfile({ tx, ownerId });
+        const limits = await new SubscriptionsRepository(tx).plan(ownerId);
+        await enforcePlan({ tx, ownerId, limits });
+      });
+    }
   }
 
   async findByOwner({ ownerId }: { ownerId: OwnerId }): Promise<SubscriptionRow | null> {
@@ -32,16 +131,14 @@ export class SubscriptionsRepository extends Repository implements Subscriptions
     return row ?? null;
   }
 
-  save({
+  async save({
     ownerId,
     snapshot,
   }: {
     ownerId: OwnerId;
     snapshot: SubscriptionSnapshot;
   }): Promise<boolean> {
-    return this.sql.begin(async (tx) => {
-      await lockProfile({ tx, ownerId });
-      const [saved] = await tx.SaveOwnerSubscription`
+    const [saved] = await this.sql.SaveOwnerSubscription`
       INSERT INTO nibrun.subscriptions AS current (
         owner_id, polar_customer_id, polar_subscription_id, plan_id, status,
         current_period_end, cancel_at_period_end, ends_at, observed_at
@@ -63,39 +160,6 @@ export class SubscriptionsRepository extends Repository implements Subscriptions
         AND current.observed_at < EXCLUDED.observed_at
       RETURNING id
     `;
-      if (!saved) {
-        return false;
-      }
-      const plan = PRICING_PLANS[currentBilling(snapshot).planId];
-      await enforcePlan({ tx, ownerId, plan });
-      return true;
-    });
-  }
-
-  async expire({ limit }: { limit: number }) {
-    const [active, trialing] = CURRENT_SUBSCRIPTION_STATUSES;
-    const due = await this.sql.SelectOverdueAccounts`
-      SELECT s.owner_id FROM nibrun.subscriptions s
-      WHERE (s.status NOT IN (${active}, ${trialing})
-             OR s.current_period_end <= now() OR s.ends_at <= now())
-        AND (EXISTS (
-          SELECT 1 FROM nibrun.apps a WHERE a.owner_id = s.owner_id
-          AND a.plan_always_on_since IS NOT NULL AND a.state IN ('active', 'suspended')
-        ) OR EXISTS (
-          SELECT 1 FROM nibrun.excess_apps(s.owner_id, ${PRICING_PLANS.free.apps}) e
-          WHERE e.state = 'active'
-        ))
-      ORDER BY s.id LIMIT ${limit}
-    `;
-    for (const { owner_id: ownerId } of due) {
-      await this.sql.begin(async (tx) => {
-        await lockProfile({ tx, ownerId });
-        // A renewal may have committed between the batch read and taking the owner lock.
-        const plan = await new SubscriptionsRepository(tx).plan(ownerId);
-        if (plan.apps !== null) {
-          await enforcePlan({ tx, ownerId, plan });
-        }
-      });
-    }
+    return saved !== undefined;
   }
 }

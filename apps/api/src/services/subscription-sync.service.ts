@@ -3,6 +3,7 @@ import { Value } from '@sinclair/typebox/value';
 import { CurrentSubscriptionStatusSchema } from '#lib/api/account.ts';
 import type { OwnerId } from '#lib/api/identifiers.ts';
 import { BadGatewayError } from '#lib/errors.ts';
+import { benefitTotals } from '#lib/polar/benefits.ts';
 import type { PolarConfig } from '#lib/polar/config.ts';
 import type { BillingOwnersRepositoryContract } from '#repositories/billing-owners.repository.ts';
 import type { PolarRepositoryContract, PolarSubscription } from '#repositories/polar.repository.ts';
@@ -45,7 +46,7 @@ export class SubscriptionSyncService extends Service {
 
   constructor(
     private readonly deps: {
-      polar: Pick<PolarRepositoryContract, 'subscriptions'>;
+      polar: Pick<PolarRepositoryContract, 'subscriptions' | 'grants'>;
       products: PolarConfig['products'];
       subscriptions: SubscriptionsRepositoryContract;
     },
@@ -84,52 +85,53 @@ export class SubscriptionSyncService extends Service {
   async refresh(target: { ownerId: OwnerId; customerId: string }) {
     // Order reads by their start, not their completion: an older slow request may finish last.
     const observedAt = new Date();
-    const selected = (await this.collect(target)).get(target.customerId);
-    if (selected) {
-      await this.save({ ownerId: target.ownerId, selected, observedAt });
+    const [subscriptions, grants] = await Promise.all([
+      this.collect(target),
+      Array.fromAsync(this.deps.polar.grants(target.ownerId)),
+    ]);
+    if (
+      grants.some(
+        (g) => g.customer_id !== target.customerId || g.customer.external_id !== target.ownerId,
+      )
+    ) {
+      throw new BadGatewayError('Polar grant customer mismatch.');
     }
+    const selected = subscriptions.get(target.customerId);
+    await this.deps.subscriptions.observe({
+      ...target,
+      observedAt,
+      benefits: benefitTotals(grants),
+      snapshot: selected ? this.snapshot({ selected, observedAt }) : null,
+    });
   }
 
   async reconcile({ owners, events }: Reconciliation) {
     const before = await events.cutoff();
-    const observedAt = new Date();
     const subscriptions = await this.collect(null);
-    for (const { owner_id: ownerId, customer_id: customerId } of await events.pending(before)) {
-      if (subscriptions.get(customerId)?.customer.external_id === ownerId) {
-        continue;
-      }
-      try {
-        if (await owners.resolve({ externalId: ownerId, customerId })) {
-          await this.refresh({ ownerId, customerId });
-          await events.completeThrough({ ownerId, customerId, before });
-        }
-      } catch {
-        this.logger.error('Pending Polar delivery failed; retrying on the next pass.');
+    const customers = new Map<string, string>();
+    for (const [id, subscription] of subscriptions) {
+      if (subscription.customer.external_id) {
+        customers.set(id, subscription.customer.external_id);
       }
     }
-    await this.applyScan({ owners, events, subscriptions, observedAt, before });
-  }
-
-  private async applyScan({
-    owners,
-    events,
-    subscriptions,
-    observedAt,
-    before,
-  }: Reconciliation & {
-    subscriptions: Map<string, PolarSubscription>;
-    observedAt: Date;
-    before: string;
-  }) {
-    for (const [customerId, selected] of subscriptions) {
-      const externalId = selected.customer.external_id;
-      if (!externalId) {
-        continue;
+    // The global lists discover missed deliveries. Only a scoped refresh can revoke
+    // capacity: records may move between pages while we scan.
+    for await (const grant of this.deps.polar.grants(null)) {
+      if (grant.customer.external_id && grant.manually_granted_at) {
+        customers.set(grant.customer_id, grant.customer.external_id);
       }
+    }
+    for (const row of await this.deps.subscriptions.grantedCustomers()) {
+      customers.set(row.polar_customer_id, row.owner_id);
+    }
+    for (const { owner_id: ownerId, customer_id: customerId } of await events.pending(before)) {
+      customers.set(customerId, ownerId);
+    }
+    for (const [customerId, externalId] of customers) {
       try {
         const ownerId = await owners.resolve({ externalId, customerId });
         if (ownerId) {
-          await this.save({ ownerId, selected, observedAt });
+          await this.refresh({ ownerId, customerId });
           await events.completeThrough({ ownerId, customerId, before });
         }
       } catch {
@@ -138,15 +140,7 @@ export class SubscriptionSyncService extends Service {
     }
   }
 
-  private async save({
-    ownerId,
-    selected,
-    observedAt,
-  }: {
-    ownerId: OwnerId;
-    selected: PolarSubscription;
-    observedAt: Date;
-  }) {
+  private snapshot({ selected, observedAt }: { selected: PolarSubscription; observedAt: Date }) {
     const planId = this.plans.get(selected.product_id);
     if (!planId || !selected.current_period_end) {
       throw new BadGatewayError();
@@ -161,6 +155,6 @@ export class SubscriptionSyncService extends Service {
       ends_at: selected.ends_at ? new Date(selected.ends_at) : null,
       observed_at: observedAt,
     };
-    await this.deps.subscriptions.save({ ownerId, snapshot });
+    return snapshot;
   }
 }

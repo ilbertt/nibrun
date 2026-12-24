@@ -2,12 +2,18 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { withTypes } from '@ilbertt/bun-sqlgen';
 import type { SQL } from 'bun';
 import type { Queries } from '#db/queries.gen.ts';
+import type { OwnerId } from '#lib/api/identifiers.ts';
 import { ConflictError } from '#lib/errors.ts';
 import { OperationClient } from '#lib/operation-client.ts';
+import { type Benefits, benefitTotals } from '#lib/polar/benefits.ts';
 import { ActivationRepository } from '#repositories/activation.repository.ts';
 import { AgentRepository } from '#repositories/agent.repository.ts';
 import { AppsRepository } from '#repositories/apps.repository.ts';
-import { SubscriptionsRepository } from '#repositories/subscriptions.repository.ts';
+import {
+  type SubscriptionSnapshot,
+  SubscriptionsRepository,
+} from '#repositories/subscriptions.repository.ts';
+import { grant } from '#tests/support/benefits.ts';
 import { startTestDatabase, stopTestDatabase } from '#tests/support/database.ts';
 import { createDeployedApp } from '#tests/support/deployed-app.ts';
 import { TEST_HOST_ID } from '#tests/support/hosts.ts';
@@ -47,8 +53,27 @@ async function siblings(name: string) {
   return { ownerId, first: first.appId, second: second.appId, snapshot };
 }
 
+function observe({
+  ownerId,
+  snapshot,
+  benefits,
+}: {
+  ownerId: OwnerId;
+  snapshot: SubscriptionSnapshot;
+  benefits?: Partial<Benefits>;
+}) {
+  return subscriptions.observe({
+    ownerId,
+    customerId: snapshot.polar_customer_id,
+    observedAt: snapshot.observed_at,
+    snapshot,
+    benefits: { ...benefitTotals([]), ...benefits },
+  });
+}
+
 test('clock expiry suspends newer apps, keeps their volumes, and refuses a premature resume', async () => {
   const { ownerId, first, second } = await siblings('elapsed');
+  await grant({ sql, ownerId, benefits: { extra_always_on: 1 } });
   await sql`UPDATE nibrun.apps SET activation = 'always' WHERE id = ${first}`;
   await sql`UPDATE nibrun.subscriptions SET ends_at = now() - interval '1 minute' WHERE owner_id = ${ownerId}`;
   const sweep = { limit: 8 };
@@ -79,10 +104,9 @@ test('clock expiry suspends newer apps, keeps their volumes, and refuses a prema
   expect(await resume()).toMatchObject({ state: 'active' });
 });
 
-test('downgrades keep the oldest slot, respect grandfathered capacity and ignore stale events', async () => {
+test('downgrades keep the oldest app always on, respect Polar capacity and ignore stale events', async () => {
   const { ownerId, first, second, snapshot } = await siblings('transition');
-  const grandfathered = 3;
-  await sql`UPDATE nibrun.profiles SET apps_limit_override = ${grandfathered} WHERE owner_id = ${ownerId}`;
+  const benefits = { extra_apps: 2 };
   for (const appId of [second, first]) {
     expect(
       await activation.change({
@@ -95,22 +119,22 @@ test('downgrades keep the oldest slot, respect grandfathered capacity and ignore
   }
   const later = new Date(snapshot.observed_at.getTime() + 1);
   expect(
-    await subscriptions.save({
+    await observe({
       ownerId,
+      benefits,
       snapshot: { ...snapshot, plan_id: 'hobby', observed_at: later },
     }),
   ).toBe(true);
-  expect(await apps.findById({ ownerId, appId: second })).toMatchObject({ activation: 'always' });
-  expect(await apps.findById({ ownerId, appId: first })).toMatchObject({
+  expect(await apps.findById({ ownerId, appId: first })).toMatchObject({ activation: 'always' });
+  expect(await apps.findById({ ownerId, appId: second })).toMatchObject({
     activation: 'on-request',
   });
-  expect(await subscriptions.save({ ownerId, snapshot: { ...snapshot, status: 'canceled' } })).toBe(
-    false,
-  );
-  expect(await apps.findById({ ownerId, appId: second })).toMatchObject({ activation: 'always' });
+  expect(await observe({ ownerId, snapshot: { ...snapshot, status: 'canceled' } })).toBe(false);
+  expect(await apps.findById({ ownerId, appId: first })).toMatchObject({ activation: 'always' });
   expect(
-    await subscriptions.save({
+    await observe({
       ownerId,
+      benefits,
       snapshot: { ...snapshot, status: 'canceled', observed_at: new Date(later.getTime() + 1) },
     }),
   ).toBe(true);
@@ -118,21 +142,37 @@ test('downgrades keep the oldest slot, respect grandfathered capacity and ignore
     activation: 'on-request',
     state: 'active',
   });
-  expect(await apps.appsAllowed({ ownerId })).toBe(grandfathered);
+  expect(await apps.appsAllowed({ ownerId })).toBe(1 + benefits.extra_apps);
 });
 
-test('a zero Free override suspends even the oldest app on expiry and blocks resume', async () => {
-  const { ownerId, first } = await siblings('blocked');
-  await sql`UPDATE nibrun.profiles SET apps_limit_override = 0 WHERE owner_id = ${ownerId}`;
-  expect(await apps.appsAllowed({ ownerId })).toBeNull();
-  await sql`UPDATE nibrun.subscriptions SET ends_at = now() - interval '1 minute' WHERE owner_id = ${ownerId}`;
-  await apps.expirePlans({ limit: 8 });
-  expect(await apps.appsAllowed({ ownerId })).toBe(0);
-  expect(await apps.findById({ ownerId, appId: first })).toMatchObject({ state: 'suspended' });
+test('revoking Free capacity without a subscription suspends excess apps and releases slots', async () => {
+  const { ownerId, first, second, snapshot } = await siblings('free-revoke');
+  await sql`DELETE FROM nibrun.subscriptions WHERE owner_id = ${ownerId}`;
+  const target = { ownerId, customerId: snapshot.polar_customer_id, snapshot: null };
+  await subscriptions.observe({
+    ...target,
+    observedAt: new Date(1),
+    benefits: { ...benefitTotals([]), extra_apps: 1, extra_always_on: 1 },
+  });
+  expect(
+    await activation.change({
+      ownerId,
+      appId: first,
+      client: OperationClient.Cli,
+      activation: 'always',
+    }),
+  ).toBe('accepted');
+  await subscriptions.observe({ ...target, observedAt: new Date(2), benefits: benefitTotals([]) });
+  expect(await apps.appsAllowed({ ownerId })).toBe(1);
+  expect(await apps.findById({ ownerId, appId: first })).toMatchObject({
+    state: 'active',
+    activation: 'on-request',
+  });
+  expect(await apps.findById({ ownerId, appId: second })).toMatchObject({ state: 'suspended' });
   await expect(
     apps.updateState({
       ownerId,
-      appId: first,
+      appId: second,
       state: 'active',
       from: ['suspended'],
       client: OperationClient.Cli,
@@ -146,14 +186,14 @@ test('one cancellation audits every released slot and renewal permits an explici
     await activation.change({ appId, ownerId, client: OperationClient.Cli, activation: 'always' });
   }
   const observed = snapshot.observed_at.getTime() + 1;
-  await subscriptions.save({
+  await observe({
     ownerId,
     snapshot: { ...snapshot, status: 'canceled', observed_at: new Date(observed) },
   });
   const releases = await sql`SELECT app_id FROM nibrun.operations
     WHERE client = 'system' AND action = 'app.updated' AND app_id IN (${first}, ${second}) ORDER BY app_id`;
   expect(releases).toEqual([{ app_id: first }, { app_id: second }]);
-  await subscriptions.save({
+  await observe({
     ownerId,
     snapshot: { ...snapshot, observed_at: new Date(observed + 1) },
   });

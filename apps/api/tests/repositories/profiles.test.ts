@@ -20,7 +20,6 @@ const MS_PER_SECOND = 1000;
 
 type ProfileRow = {
   owner_id: string;
-  apps_limit_override: number | null;
   app_lifetime_seconds: number | null;
 };
 
@@ -37,7 +36,7 @@ describe('a person nibrun has signed up has a profile from the moment they exist
 
   async function profileFor(ownerId: string): Promise<ProfileRow | undefined> {
     const [row] = (await sql.unsafe(
-      'SELECT owner_id, apps_limit_override, app_lifetime_seconds FROM nibrun.profiles WHERE owner_id = $1',
+      'SELECT owner_id, app_lifetime_seconds FROM nibrun.profiles WHERE owner_id = $1',
       [ownerId],
     )) as ProfileRow[];
     return row;
@@ -120,7 +119,7 @@ describe('a person nibrun has signed up has a profile from the moment they exist
 
   test('the profile is there without anything having asked for one', async () => {
     expect(await profileFor(SIGNED_UP)).toMatchObject({
-      apps_limit_override: null,
+      owner_id: SIGNED_UP,
       app_lifetime_seconds: null,
     });
   });
@@ -147,7 +146,7 @@ describe('a person nibrun has signed up has a profile from the moment they exist
         ONE_APP,
       );
       expect(await profileFor(STRANGER)).toMatchObject({
-        apps_limit_override: null,
+        owner_id: STRANGER,
         app_lifetime_seconds: FIFTEEN_MINUTES_SECONDS,
       });
     });
