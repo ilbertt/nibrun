@@ -17,7 +17,8 @@ await rm(DIST_DIR, { recursive: true, force: true });
 const checksums: string[] = [];
 
 for (const platform of RELEASE_PLATFORMS) {
-  const binaryName = `${PROGRAM_NAME}-${platform}`;
+  const extension = platform.startsWith('windows-') ? '.exe' : '';
+  const binaryName = `${PROGRAM_NAME}-${platform}${extension}`;
   const outfile = join(DIST_DIR, binaryName);
 
   console.log(`🔨 Compiling ${binaryName}...`);

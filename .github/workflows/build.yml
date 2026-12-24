@@ -20,3 +20,53 @@ jobs:
 
       - name: Build
         run: bun run build
+
+      - name: Upload Windows CLI binaries
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-cli
+          path: |
+            packages/cli/dist/nib-windows-*.exe
+            packages/cli/dist/checksums.txt
+          if-no-files-found: error
+          retention-days: 1
+
+  windows-cli:
+    name: Windows CLI (${{ matrix.arch }})
+    needs: build
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: windows-2025
+          - arch: arm64
+            runner: windows-11-arm
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-cli
+
+      - name: Verify the checksum and run nib
+        shell: pwsh
+        env:
+          NIB_ASSET: nib-windows-${{ matrix.arch }}.exe
+        run: |
+          $hash = (Get-FileHash $env:NIB_ASSET -Algorithm SHA256).Hash
+          if ((Get-Content checksums.txt) -notcontains "$hash  $env:NIB_ASSET") {
+            throw "Release checksum does not match $env:NIB_ASSET"
+          }
+          Move-Item $env:NIB_ASSET nib.exe
+          $version = .\nib.exe --version
+          if ($LASTEXITCODE -ne 0 -or $version -notmatch '^\d{4}\.\d+\.\d+$') {
+            throw "nib --version failed: $version"
+          }
+          .\nib.exe --help
+          if ($LASTEXITCODE -ne 0) { throw 'nib --help failed' }
+
+          $upgrade = .\nib.exe upgrade 2>&1
+          if ($LASTEXITCODE -eq 0 -or "$upgrade" -notlike '*download the latest nib executable*') {
+            throw "nib upgrade did not tell the user how to update: $upgrade"
+          }

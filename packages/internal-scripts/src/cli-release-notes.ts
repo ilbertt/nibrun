@@ -38,18 +38,26 @@ function assertTagMatchesVersion() {
   }
 }
 
-/**
- * The script picks the asset, so the assets below are what it fetches rather than what an owner is
- * meant to wire up by hand. It also sidesteps Gatekeeper: these binaries carry no signature macOS
- * accepts, and a browser download would be quarantined where a curl is not.
- */
+// A macOS browser download would be quarantined because the binary has no signature Gatekeeper accepts.
 function installSection() {
   return `
 ## Install or update
 
+On macOS and Linux:
+
 \`\`\`sh
 ${CLI_INSTALL_COMMAND}
 \`\`\`
+
+On Windows, download the \`nib-windows-*.exe\` for your architecture (x64 or ARM64).
+To verify it, compare \`Get-FileHash <downloaded-file> -Algorithm SHA256\` in PowerShell
+with the matching line in \`checksums.txt\`. Save it as \`nib.exe\` in a folder on your
+PATH and run \`nib --version\`. No Bun installation is needed.
+
+\`nib upgrade\` is not available on Windows. To update, close any running \`nib\` commands
+and replace \`nib.exe\` with the new download. For local app binaries passed to \`nib run\`,
+use forward slashes in paths (for example, \`C:/build/my-server\`). The app binary itself
+must still target Linux x86_64.
 `;
 }
 
