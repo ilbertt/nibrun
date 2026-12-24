@@ -90,7 +90,7 @@ function RouteComponent() {
     <>
       <PageBackdrop />
       <main className="mx-auto flex w-full max-w-5xl flex-col px-6">
-        <SiteHeader />
+        <SiteHeader spacing="roomy" />
         <div className="flex flex-col gap-3 pb-10">
           <h1 className="font-semibold text-4xl tracking-tight">{CATALOG.heading}</h1>
           <p className="max-w-2xl text-balance text-lg text-muted-foreground">

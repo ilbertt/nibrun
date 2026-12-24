@@ -19,6 +19,7 @@ import { GitHubDeploymentGrantsRepository } from '#repositories/github-deploymen
 import { ImageArtifactsRepository } from '#repositories/image-artifacts.repository.ts';
 import { TrustedWorkflowsRepository } from '#repositories/trusted-workflows.repository.ts';
 import { GitHubDeploymentGrantsService } from '#services/github-deployment-grants.service.ts';
+import { grant as grantCapacity } from '#tests/support/benefits.ts';
 import { CLOUDFLARE_ACCESS } from '#tests/support/cloudflare-access.ts';
 import { startTestDatabase, stopTestDatabase } from '#tests/support/database.ts';
 import {
@@ -48,10 +49,7 @@ beforeAll(async function initializeDatabase() {
        VALUES ($1, $1, $2, true, now(), now())`,
       [ownerId, `${ownerId}@example.test`],
     );
-    await sql.unsafe('UPDATE nibrun.profiles SET quota_apps_max_count = $1 WHERE owner_id = $2', [
-      APP_QUOTA,
-      ownerId,
-    ]);
+    await grantCapacity({ sql, ownerId, benefits: { extra_apps: APP_QUOTA } });
   }
 }, DATABASE_START_TIMEOUT_MS);
 

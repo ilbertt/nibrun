@@ -37,6 +37,7 @@ import {
 import { ArtifactsRepository } from '#repositories/artifacts.repository.ts';
 import { DeploymentsRepository } from '#repositories/deployments.repository.ts';
 import { ImageArtifactsRepository } from '#repositories/image-artifacts.repository.ts';
+import { grant } from '#tests/support/benefits.ts';
 import { CLOUDFLARE_ACCESS } from '#tests/support/cloudflare-access.ts';
 import { startTestDatabase, stopTestDatabase } from '#tests/support/database.ts';
 import { registerHost } from '#tests/support/hosts.ts';
@@ -73,11 +74,7 @@ beforeAll(async () => {
        VALUES ($1, $1, $2, true, now(), now())`,
       [id, `${id}@example.com`],
     );
-    // The trigger on `auth."user"` has already made the profile, so this only sets the column.
-    await sql.unsafe('UPDATE nibrun.profiles SET quota_apps_max_count = $2 WHERE owner_id = $1', [
-      id,
-      AMPLE,
-    ]);
+    await grant({ sql, ownerId: id, benefits: { extra_apps: AMPLE } });
   }
   repo = new AppsRepository(withTypes<Queries>(sql));
 }, DATABASE_START_TIMEOUT_MS);
@@ -927,10 +924,6 @@ describe('what a host measured of a guest is kept beside how full its filesystem
 });
 
 /**
- * The count and the insert are one transaction against a real database, and the quota comes from
- * a view over a profile a trigger made — neither is a thing a fake would answer the same way, so
- * this is exercised against Postgres.
- *
  * Owners of their own, because the ones the rest of the file shares are granted `AMPLE` so that
  * their apps can accumulate without the quota having an opinion.
  */
@@ -982,7 +975,7 @@ describe('an owner may have the apps they were given and no more', () => {
       throw new Error('Missing paid app');
     }
     expect(paid.quota_custom_domains_max_count).toBe(2);
-    await sql`UPDATE nibrun.subscriptions SET ends_at = now() WHERE owner_id = ${ownerId}`;
+    await sql`UPDATE nibrun.subscriptions SET ends_at = ${new Date()} WHERE owner_id = ${ownerId}`;
     expect(await makeApp({ ownerId, slug: 'paid-expired' })).toBe('over-quota');
     expect(await repo.appsAllowed({ ownerId })).toBe(BY_DEFAULT);
     expect((await repo.findById({ ownerId, appId: paid.id }))?.quota_custom_domains_max_count).toBe(
@@ -991,7 +984,6 @@ describe('an owner may have the apps they were given and no more', () => {
     expect(await repo.listByOwner({ ownerId })).toHaveLength(2);
   });
 
-  /** The column's default, reaching a create through the view rather than being read off the row. */
   test('an owner nobody has said anything about is on the free tier', async () => {
     expect(await repo.appsAllowed({ ownerId: HOARDER_ID })).toBe(BY_DEFAULT);
   });
@@ -1050,12 +1042,8 @@ describe('an owner may have the apps they were given and no more', () => {
     expect(await repo.listByOwner({ ownerId: RACER_ID })).toHaveLength(BY_DEFAULT);
   });
 
-  /** The whole point of the column: one owner is given more without moving anybody else. */
   test('a grant raises the number for the owner it names and nobody else', async () => {
-    await sql.unsafe('UPDATE nibrun.profiles SET quota_apps_max_count = $2 WHERE owner_id = $1', [
-      FRIEND_ID,
-      GRANTED,
-    ]);
+    await grant({ sql, ownerId: FRIEND_ID, benefits: { extra_apps: GRANTED - BY_DEFAULT } });
 
     for (let made = 0; made < GRANTED; made++) {
       expect(await makeApp({ ownerId: FRIEND_ID, slug: `friend-${made}` })).toBe('created');
@@ -1311,10 +1299,7 @@ describe("a stranger's app takes one artifact and one deployment", () => {
        VALUES ($1, $1, $2, true, now(), now())`,
       [STRANGER_ID, `${STRANGER_ID}@example.com`],
     );
-    await sql.unsafe('UPDATE nibrun.profiles SET quota_apps_max_count = $2 WHERE owner_id = $1', [
-      STRANGER_ID,
-      AMPLE,
-    ]);
+    await grant({ sql, ownerId: STRANGER_ID, benefits: { extra_apps: AMPLE } });
     artifacts = new ArtifactsRepository(withTypes<Queries>(sql));
     deployments = new DeploymentsRepository(withTypes<Queries>(sql));
     images = new ImageArtifactsRepository(withTypes<Queries>(sql));
@@ -1497,10 +1482,8 @@ describe('strangers hold so many apps between them and no more', () => {
          VALUES ($1, $1, $2, true, now(), now())`,
         [id, `${id}@example.com`],
       );
-      await sql.unsafe(
-        'UPDATE nibrun.profiles SET quota_apps_max_count = $2, app_lifetime_seconds = $3 WHERE owner_id = $1',
-        [id, AMPLE, AN_HOUR_SECONDS],
-      );
+      await grant({ sql, ownerId: id, benefits: { extra_apps: AMPLE } });
+      await sql`UPDATE nibrun.profiles SET app_lifetime_seconds = ${AN_HOUR_SECONDS} WHERE owner_id = ${id}`;
     }
   });
 

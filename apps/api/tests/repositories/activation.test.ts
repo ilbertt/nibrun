@@ -5,8 +5,9 @@ import { Value } from '@sinclair/typebox/value';
 import type { SQL } from 'bun';
 import type { Queries } from '#db/queries.gen.ts';
 import { OperationClient } from '#lib/operation-client.ts';
+import { AccountRepository } from '#repositories/account.repository.ts';
 import { ActivationRepository } from '#repositories/activation.repository.ts';
-import { PlanGrantsRepository } from '#repositories/plan-grants.repository.ts';
+import { grant } from '#tests/support/benefits.ts';
 import { startTestDatabase, stopTestDatabase } from '#tests/support/database.ts';
 import { createDeployedApp } from '#tests/support/deployed-app.ts';
 import { TEST_HOST_ID } from '#tests/support/hosts.ts';
@@ -15,14 +16,14 @@ import { subscribe } from '#tests/support/subscription.ts';
 const DATABASE_START_TIMEOUT_MS = 180_000;
 let sql: SQL;
 let activation: ActivationRepository;
-let grants: PlanGrantsRepository;
+let account: AccountRepository;
 const client = OperationClient.Dashboard;
 
 beforeAll(async () => {
   sql = await startTestDatabase();
   const typed = withTypes<Queries>(sql);
   activation = new ActivationRepository(typed);
-  grants = new PlanGrantsRepository(typed);
+  account = new AccountRepository(typed);
 }, DATABASE_START_TIMEOUT_MS);
 
 afterAll(async () => {
@@ -39,7 +40,7 @@ test('one slot survives concurrent requests, repeated writes and suspension, and
     activation.change({ ownerId, appId: id, client, activation: 'always' }),
   );
   expect((await Promise.all(requests)).sort()).toEqual(['accepted', 'full']);
-  const [reserved] = await grants.allocations({ ownerId });
+  const [reserved] = await account.allocations({ ownerId });
   if (!reserved) {
     throw new Error('Missing allocation');
   }
@@ -50,7 +51,7 @@ test('one slot survives concurrent requests, repeated writes and suspension, and
   expect(await activation.change({ ...other, activation: 'always' })).toBe('full');
   expect(await activation.change({ ...held, activation: 'on-request' })).toBe('accepted');
   expect(await activation.change({ ...other, activation: 'always' })).toBe('accepted');
-  expect(await grants.allocations({ ownerId })).toEqual([{ id: other.appId }]);
+  expect((await account.allocations({ ownerId })).map(({ id }) => id)).toEqual([other.appId]);
   const [app] = await sql`SELECT state, activation FROM nibrun.apps WHERE id = ${held.appId}`;
   expect(app).toEqual({ state: 'suspended', activation: 'on-request' });
   const edits =
@@ -58,17 +59,16 @@ test('one slot survives concurrent requests, repeated writes and suspension, and
   expect(edits).toEqual([{ client }, { client }]);
 });
 
-test('free owners cannot spend slots, modify foreign or deleting apps, or revoke operator grants', async () => {
+test('Free owners can use and release a Polar slot but cannot modify foreign or deleting apps', async () => {
   const { ownerId, appId } = await createDeployedApp({ sql, hostId: TEST_HOST_ID, name: 'free' });
   const other = await createDeployedApp({ sql, hostId: TEST_HOST_ID, name: 'other' });
   const request = { ownerId, appId, client, activation: 'always' } as const;
   expect(await activation.change(request)).toBe('full');
   expect(await activation.change({ ...request, ownerId: other.ownerId })).toBe('missing');
-  await sql`UPDATE nibrun.apps SET activation = 'always' WHERE id = ${appId}`;
-  expect(await activation.change({ ...request, activation: 'on-request' })).toBe('manual');
-  await subscribe({ sql, ownerId, plan: 'hobby' });
+  await grant({ sql, ownerId, benefits: { extra_always_on: 1 } });
   expect(await activation.change(request)).toBe('accepted');
-  expect(await grants.allocations({ ownerId })).toEqual([]);
+  expect(await activation.change({ ...request, activation: 'on-request' })).toBe('accepted');
+  expect(await account.allocations({ ownerId })).toEqual([]);
   await sql`UPDATE nibrun.apps SET state = 'deleting' WHERE id = ${appId}`;
   expect(await activation.change(request)).toBe('deleting');
 });

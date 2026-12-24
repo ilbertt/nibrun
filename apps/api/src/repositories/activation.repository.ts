@@ -6,8 +6,7 @@ import type { AppActivation } from '#lib/api/app.ts';
 import type { OwnerId } from '#lib/api/identifiers.ts';
 import type { OperationAttribution } from '#lib/operation-client.ts';
 import { lockAppForMutation } from '#repositories/apps.repository.ts';
-import { PlanGrantsRepository } from '#repositories/plan-grants.repository.ts';
-import { lockProfile } from '#repositories/plan-limits.ts';
+import { alwaysOnApps, lockExistingProfile } from '#repositories/plan-limits.ts';
 import { Repository } from '#repositories/repository.ts';
 import { SubscriptionsRepository } from '#repositories/subscriptions.repository.ts';
 
@@ -17,7 +16,7 @@ export type ActivationChange = OperationAttribution & {
   activation: AppActivation;
 };
 
-type Result = 'accepted' | 'missing' | 'deleting' | 'manual' | 'full';
+type Result = 'accepted' | 'missing' | 'deleting' | 'full';
 
 export abstract class ActivationRepositoryContract {
   abstract change(input: ActivationChange): Promise<Result>;
@@ -26,7 +25,9 @@ export abstract class ActivationRepositoryContract {
 export class ActivationRepository extends Repository implements ActivationRepositoryContract {
   change({ ownerId, appId, client, activation }: ActivationChange) {
     return this.sql.begin(async (tx): Promise<Result> => {
-      await lockProfile({ tx, ownerId });
+      if (!(await lockExistingProfile({ tx, ownerId }))) {
+        return 'missing';
+      }
       const app = await lockAppForMutation({ tx, ownerId, appId });
       if (!app) {
         return 'missing';
@@ -34,26 +35,15 @@ export class ActivationRepository extends Repository implements ActivationReposi
       if (app.state === 'deleting') {
         return 'deleting';
       }
-      const [current] = await tx.SelectActivationGrant`
-        SELECT activation, plan_always_on_since FROM nibrun.apps
-        WHERE id = ${appId} AND owner_id = ${ownerId}
-      `;
-      if (!current) {
-        return 'missing';
-      }
-      if (current.activation === activation) {
+      if (app.activation === activation) {
         return 'accepted';
-      }
-      if (current.activation === 'always' && current.plan_always_on_since === null) {
-        return 'manual';
       }
       if (activation === 'always' && !(await hasSlot({ tx, ownerId }))) {
         return 'full';
       }
       await setOperationContext({ tx, client, configAction: 'app.updated' });
       await tx.SetPlanActivation`
-        UPDATE nibrun.apps SET activation = ${activation},
-          plan_always_on_since = CASE WHEN ${activation}::text = 'always' THEN clock_timestamp() END
+        UPDATE nibrun.apps SET activation = ${activation}
         WHERE id = ${appId} AND owner_id = ${ownerId}
       `;
       return 'accepted';
@@ -63,6 +53,6 @@ export class ActivationRepository extends Repository implements ActivationReposi
 
 async function hasSlot({ tx, ownerId }: { tx: TypedSQL<Queries>; ownerId: OwnerId }) {
   const plan = await new SubscriptionsRepository(tx).plan(ownerId);
-  const slots = await new PlanGrantsRepository(tx).allocations({ ownerId });
+  const slots = await alwaysOnApps({ tx, ownerId });
   return slots.length < plan.alwaysOn;
 }
