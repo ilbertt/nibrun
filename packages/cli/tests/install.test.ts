@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import { chmod, mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { RELEASE_PLATFORMS } from '../scripts/release-platforms.ts';
+import { SHELL_INSTALL_PLATFORMS } from '../scripts/release-platforms.ts';
 
 const INSTALL_SH = join(import.meta.dir, '..', 'install.sh');
 
@@ -63,7 +63,7 @@ const UNSUPPORTED = [
   { uname: { os: 'Darwin', arch: 'x86_64' }, because: 'no darwin-x64 asset is published' },
   { uname: { os: 'Linux', arch: 'riscv64' }, because: 'the architecture is not one we build' },
   { uname: { os: 'FreeBSD', arch: 'x86_64' }, because: 'the operating system is not one we build' },
-  { uname: { os: 'MINGW64_NT-10.0', arch: 'x86_64' }, because: 'Windows is not one we build' },
+  { uname: { os: 'MINGW64_NT-10.0', arch: 'x86_64' }, because: 'Windows uses a manual install' },
 ];
 
 const stubDirs: string[] = [];
@@ -81,9 +81,10 @@ describe('a machine is resolved to the asset built for it', () => {
     });
   }
 
-  // The two lists are the same fact, so this is what fails when only one of them is added to.
-  test('every platform a release carries is reachable from some machine', () => {
-    expect(new Set(MACHINES.map(({ platform }) => platform))).toEqual(new Set(RELEASE_PLATFORMS));
+  test('every shell-installable platform is reachable from some machine', () => {
+    expect(new Set(MACHINES.map(({ platform }) => platform))).toEqual(
+      new Set(SHELL_INSTALL_PLATFORMS),
+    );
   });
 });
 
