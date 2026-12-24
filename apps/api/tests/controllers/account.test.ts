@@ -33,7 +33,6 @@ test('the session selects the owner and unlimited apps serialize as null', async
     limits: { apps: null, awake: 5, alwaysOn: 1 },
     features: { customDomains: true, customBuckets: false },
     appGrants: [],
-    alwaysOnAppIds: [],
   });
   const response = await send({
     url: `${url}?ownerId=another-owner`,

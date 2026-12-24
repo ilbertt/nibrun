@@ -8,7 +8,6 @@ import { AccountService } from '#services/account.service.ts';
 import { startTestDatabase, stopTestDatabase } from '#tests/support/database.ts';
 import { createDeployedApp } from '#tests/support/deployed-app.ts';
 import { TEST_HOST_ID } from '#tests/support/hosts.ts';
-import { subscribe } from '#tests/support/subscription.ts';
 
 const DATABASE_START_TIMEOUT_MS = 180_000;
 let sql: SQL;
@@ -41,7 +40,6 @@ test('operator grants stay scoped to the live app, not the whole account or othe
     billing: { planId: 'free', subscription: null },
     limits: { apps: 8, awake: 1, alwaysOn: 0 },
     features: { customDomains: false, customBuckets: true },
-    alwaysOnAppIds: [],
     appGrants: [{ appId, alwaysOn: true, customDomainLimit: 2, memoryMib: 256 }],
   });
   expect((await service.get({ ownerId: other.ownerId })).appGrants).toEqual([]);
@@ -82,7 +80,6 @@ test('a scheduled cancellation keeps paid access until the earlier of the period
     },
     limits: { apps: null, awake: 15, alwaysOn: 5 },
     features: { customDomains: true, customBuckets: false },
-    alwaysOnAppIds: [],
     appGrants: [],
   });
   const free = { planId: 'free', subscription: null } as const;
@@ -93,27 +90,4 @@ test('a scheduled cancellation keeps paid access until the earlier of the period
   await sql`UPDATE nibrun.subscriptions SET current_period_end = now() + interval '1 month',
     status = 'canceled' WHERE owner_id = ${ownerId}`;
   expect((await service.get({ ownerId })).billing).toEqual(free);
-});
-
-test('a suspended allocation consumes a slot without converting its separate memory grant', async () => {
-  const { ownerId, appId } = await createDeployedApp({
-    sql,
-    name: 'reserved',
-    hostId: TEST_HOST_ID,
-    memoryMib: 512,
-  });
-  await subscribe({ sql, ownerId, plan: 'hobby' });
-  await expect(
-    sql`UPDATE nibrun.apps SET plan_always_on_since = now() WHERE id = ${appId}`.execute(),
-  ).rejects.toMatchObject({ errno: '23514' });
-  await sql`UPDATE nibrun.apps SET activation = 'always', plan_always_on_since = now(), state = 'suspended'
-    WHERE id = ${appId}`;
-  expect(await service.get({ ownerId })).toMatchObject({
-    alwaysOnAppIds: [appId],
-    appGrants: [{ appId, alwaysOn: false, memoryMib: 512, customDomainLimit: 0 }],
-  });
-  const other = await createDeployedApp({ sql, name: 'unrelated', hostId: TEST_HOST_ID });
-  expect((await service.get({ ownerId: other.ownerId })).alwaysOnAppIds).toEqual([]);
-  await sql`UPDATE nibrun.apps SET state = 'deleting' WHERE id = ${appId}`;
-  expect((await service.get({ ownerId })).alwaysOnAppIds).toEqual([]);
 });

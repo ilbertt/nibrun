@@ -641,11 +641,6 @@ export interface ISelectAppForUpdateResult {
     volume_storage_migration_host_id: IAppsColumns["volume_storage_migration_host_id"];
 }
 
-/** Result of query `SelectProfileForAppCreate`. */
-export interface ISelectProfileForAppCreateResult {
-    owner_id: IProfilesColumns["owner_id"];
-}
-
 /** Result of query `SelectAppsLeft`. */
 export interface ISelectAppsLeftResult {
     apps_left: number;
@@ -1361,11 +1356,6 @@ export interface IUpsertPaidRequestResult {
     requested_ports_amount: IPaidRequestsColumns["requested_ports_amount"];
 }
 
-/** Result of query `SelectPlanAllocations`. */
-export interface ISelectPlanAllocationsResult {
-    id: IAppsColumns["id"];
-}
-
 /** Result of query `SelectPlanProfile`. */
 export interface ISelectPlanProfileResult {
     quota_apps_max_count: IProfilesColumns["quota_apps_max_count"];
@@ -1376,10 +1366,13 @@ export interface ISelectPlanProfileResult {
 export interface ISelectAppGrantsResult {
     id: IAppsColumns["id"];
     activation: IAppsColumns["activation"];
-    /** An always-on app without a reservation is an operator grant, not a plan slot. */
-    plan_always_on_since: IAppsColumns["plan_always_on_since"];
     quota_custom_domains_max_count: IAppsColumns["quota_custom_domains_max_count"];
     memory_mib: number;
+}
+
+/** Result of query `LockProfileForAdmission`. */
+export interface ILockProfileForAdmissionResult {
+    owner_id: IProfilesColumns["owner_id"];
 }
 
 /** Result of query `PendingPolarCustomers`. */
@@ -1436,6 +1429,25 @@ export interface ISelectSqliteConnectionByIdResult {
 /** Result of query `DeleteSqliteConnection`. */
 export interface IDeleteSqliteConnectionResult {
     id: ISqliteConnectionsColumns["id"];
+}
+
+/** Result of query `SelectGrantedCustomers`. */
+export interface ISelectGrantedCustomersResult {
+    owner_id: IPolarBenefitsColumns["owner_id"];
+    polar_customer_id: IPolarBenefitsColumns["polar_customer_id"];
+}
+
+/** Result of query `SelectPolarBenefits`. */
+export interface ISelectPolarBenefitsResult {
+    extra_apps: IPolarBenefitsColumns["extra_apps"];
+    extra_always_on: IPolarBenefitsColumns["extra_always_on"];
+    extra_custom_domains: IPolarBenefitsColumns["extra_custom_domains"];
+    extra_memory_mib: IPolarBenefitsColumns["extra_memory_mib"];
+}
+
+/** Result of query `SavePolarBenefits`. */
+export interface ISavePolarBenefitsResult {
+    id: IPolarBenefitsColumns["id"];
 }
 
 /** Result of query `SelectOwnerSubscription`. */
@@ -1611,7 +1623,6 @@ export interface Queries {
     TouchApp: ITouchAppResult;
     SelectCurrentAppConfig: ISelectCurrentAppConfigResult;
     SelectAppForUpdate: ISelectAppForUpdateResult;
-    SelectProfileForAppCreate: ISelectProfileForAppCreateResult;
     SelectAppsLeft: ISelectAppsLeftResult;
     SelectAnonymousAppsHeld: ISelectAnonymousAppsHeldResult;
     SelectAppAsChanged: ISelectAppAsChangedResult;
@@ -1674,9 +1685,9 @@ export interface Queries {
     SelectSpentImports: ISelectSpentImportsResult;
     ForgetImportObject: IForgetImportObjectResult;
     UpsertPaidRequest: IUpsertPaidRequestResult;
-    SelectPlanAllocations: ISelectPlanAllocationsResult;
     SelectPlanProfile: ISelectPlanProfileResult;
     SelectAppGrants: ISelectAppGrantsResult;
+    LockProfileForAdmission: ILockProfileForAdmissionResult;
     PendingPolarCustomers: IPendingPolarCustomersResult;
     PolarEventCutoff: IPolarEventCutoffResult;
     CompleteReconciledPolarEvents: ICompleteReconciledPolarEventsResult;
@@ -1686,6 +1697,9 @@ export interface Queries {
     SelectSqliteConnectionsByApp: ISelectSqliteConnectionsByAppResult;
     SelectSqliteConnectionById: ISelectSqliteConnectionByIdResult;
     DeleteSqliteConnection: IDeleteSqliteConnectionResult;
+    SelectGrantedCustomers: ISelectGrantedCustomersResult;
+    SelectPolarBenefits: ISelectPolarBenefitsResult;
+    SavePolarBenefits: ISavePolarBenefitsResult;
     SelectOwnerSubscription: ISelectOwnerSubscriptionResult;
     SaveOwnerSubscription: ISaveOwnerSubscriptionResult;
     SelectTrustedWorkflow: ISelectTrustedWorkflowResult;
@@ -1944,8 +1958,6 @@ export interface IAppsColumns {
     /** The host that owns this started attempt; recovery must not accept another host's cleanup. */
     volume_storage_migration_host_id: import("@repo/protocol").HostId | null;
     quota_custom_domains_max_count: number;
-    /** An always-on app without a reservation is an operator grant, not a plan slot. */
-    plan_always_on_since: Date | null;
 }
 
 /** Schema of `apps`. */
@@ -2467,6 +2479,29 @@ export interface IPaidRequestsTable {
     constraints: keyof (typeof schema)["paid_requests"]["_constraints"];
 }
 
+/** Columns of `polar_benefits`. */
+export interface IPolarBenefitsColumns {
+    id: string;
+    owner_id: import("#lib/api/identifiers.ts").OwnerId;
+    polar_customer_id: string;
+    extra_apps: number;
+    extra_always_on: number;
+    extra_memory_mib: number;
+    extra_custom_domains: number;
+    observed_at: Date;
+    /** Derived from the uuidv7 id; the moment the row was created. */
+    created_at: Date;
+    updated_at: Date;
+}
+
+/** Schema of `polar_benefits`. */
+export interface IPolarBenefitsTable {
+    columns: IPolarBenefitsColumns;
+    relationType: (typeof schema)["polar_benefits"]["_relationType"];
+    indexes: keyof (typeof schema)["polar_benefits"]["_indexes"];
+    constraints: keyof (typeof schema)["polar_benefits"]["_constraints"];
+}
+
 /** Columns of `polar_events`. */
 export interface IPolarEventsColumns {
     id: string;
@@ -2838,16 +2873,14 @@ export const schema = {
             volume_storage_migration_message: { _columnName: "volume_storage_migration_message", _foreignKeys: {} },
             volume_storage_migration_started_at: { _columnName: "volume_storage_migration_started_at", _foreignKeys: {} },
             volume_storage_migration_host_id: { _columnName: "volume_storage_migration_host_id", _foreignKeys: {} },
-            quota_custom_domains_max_count: { _columnName: "quota_custom_domains_max_count", _foreignKeys: {} },
-            plan_always_on_since: { _columnName: "plan_always_on_since", _foreignKeys: {} }
+            quota_custom_domains_max_count: { _columnName: "quota_custom_domains_max_count", _foreignKeys: {} }
         },
         _indexes: {
             apps_deleted_idx: { _indexName: "apps_deleted_idx" },
             apps_owner_id_idx: { _indexName: "apps_owner_id_idx" },
             apps_pkey: { _indexName: "apps_pkey" },
             apps_slug_key: { _indexName: "apps_slug_key" },
-            apps_unstarted_volume_storage_migrations_idx: { _indexName: "apps_unstarted_volume_storage_migrations_idx" },
-            plan_always_on_by_owner: { _indexName: "plan_always_on_by_owner" }
+            apps_unstarted_volume_storage_migrations_idx: { _indexName: "apps_unstarted_volume_storage_migrations_idx" }
         },
         _constraints: {
             apps_activation_check: { _constraintName: "apps_activation_check" },
@@ -2858,8 +2891,7 @@ export const schema = {
             apps_slug_key: { _constraintName: "apps_slug_key" },
             apps_state_check: { _constraintName: "apps_state_check" },
             apps_volume_storage_migration_host_check: { _constraintName: "apps_volume_storage_migration_host_check" },
-            apps_volume_storage_migration_state_check: { _constraintName: "apps_volume_storage_migration_state_check" },
-            plan_always_on_activation: { _constraintName: "plan_always_on_activation" }
+            apps_volume_storage_migration_state_check: { _constraintName: "apps_volume_storage_migration_state_check" }
         }
     },
     artifacts: {
@@ -3331,6 +3363,38 @@ export const schema = {
             paid_requests_type_check: { _constraintName: "paid_requests_type_check" }
         }
     },
+    polar_benefits: {
+        _relationName: "polar_benefits",
+        _relationType: "table",
+        _columns: {
+            id: { _columnName: "id", _foreignKeys: {} },
+            owner_id: { _columnName: "owner_id", _foreignKeys: { polar_benefits_owner_id_fkey: { _constraintName: "polar_benefits_owner_id_fkey", _references: { _relationName: "profiles", _columnName: "owner_id" } } } },
+            polar_customer_id: { _columnName: "polar_customer_id", _foreignKeys: {} },
+            extra_apps: { _columnName: "extra_apps", _foreignKeys: {} },
+            extra_always_on: { _columnName: "extra_always_on", _foreignKeys: {} },
+            extra_memory_mib: { _columnName: "extra_memory_mib", _foreignKeys: {} },
+            extra_custom_domains: { _columnName: "extra_custom_domains", _foreignKeys: {} },
+            observed_at: { _columnName: "observed_at", _foreignKeys: {} },
+            created_at: { _columnName: "created_at", _foreignKeys: {} },
+            updated_at: { _columnName: "updated_at", _foreignKeys: {} }
+        },
+        _indexes: {
+            polar_benefits_owner_id_key: { _indexName: "polar_benefits_owner_id_key" },
+            polar_benefits_pkey: { _indexName: "polar_benefits_pkey" },
+            polar_benefits_polar_customer_id_key: { _indexName: "polar_benefits_polar_customer_id_key" }
+        },
+        _constraints: {
+            polar_benefits_extra_always_on_check: { _constraintName: "polar_benefits_extra_always_on_check" },
+            polar_benefits_extra_apps_check: { _constraintName: "polar_benefits_extra_apps_check" },
+            polar_benefits_extra_custom_domains_check: { _constraintName: "polar_benefits_extra_custom_domains_check" },
+            polar_benefits_extra_memory_mib_check: { _constraintName: "polar_benefits_extra_memory_mib_check" },
+            polar_benefits_observed_at_check: { _constraintName: "polar_benefits_observed_at_check" },
+            polar_benefits_owner_id_fkey: { _constraintName: "polar_benefits_owner_id_fkey" },
+            polar_benefits_owner_id_key: { _constraintName: "polar_benefits_owner_id_key" },
+            polar_benefits_pkey: { _constraintName: "polar_benefits_pkey" },
+            polar_benefits_polar_customer_id_key: { _constraintName: "polar_benefits_polar_customer_id_key" }
+        }
+    },
     polar_events: {
         _relationName: "polar_events",
         _relationType: "table",
@@ -3504,6 +3568,7 @@ export interface Tables {
     live_apps: ILiveAppsTable;
     operations: IOperationsTable;
     paid_requests: IPaidRequestsTable;
+    polar_benefits: IPolarBenefitsTable;
     polar_events: IPolarEventsTable;
     profiles: IProfilesTable;
     purgeable_apps: IPurgeableAppsTable;
