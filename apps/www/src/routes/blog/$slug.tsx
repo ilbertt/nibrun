@@ -47,7 +47,7 @@ function RouteComponent() {
     <>
       <PageBackdrop />
       <main className="mx-auto flex w-full max-w-3xl flex-col px-6">
-        <SiteHeader />
+        <SiteHeader spacing="roomy" />
         <article className="flex flex-col pb-12 sm:pb-16">
           <Button variant="ghost" size="sm" className="self-start" render={<Link to="/blog" />}>
             <ArrowLeftIcon data-icon="inline-start" />

@@ -19,8 +19,6 @@ export class ActivationService extends Service {
         throw new NotFoundError('App not found.');
       case 'deleting':
         throw new ConflictError('Cannot change activation while the app is being deleted.');
-      case 'manual':
-        throw new ConflictError('This app has an operator-managed always-on grant.');
       case 'full':
         throw new ConflictError('No always-on slots available on this plan.');
       default:

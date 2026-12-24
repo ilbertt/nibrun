@@ -1038,15 +1038,15 @@ export const DEPLOY_PRESETS = {
   yarr: {
     isRecommended: false,
     projectUrl: 'https://github.com/nkanaev/yarr',
-    version: 'v2.9',
+    version: 'v3.0',
     markdownContent: yarrPage,
     title: 'yarr',
     subtitle: 'A small feed reader, driven from the keyboard, that keeps everything in one file.',
     category: DeployCategory.Feeds,
     deployLink: {
       name: 'yarr',
-      binary: 'https://github.com/nkanaev/yarr/releases/download/v2.9/yarr_linux_amd64.zip',
-      sha256: 'fe0b176d53d77706760d00fe5232561437a3efd7b61d945eef09eedc7a7947f4',
+      binary: 'https://github.com/nkanaev/yarr/releases/download/v3.0/yarr_linux_amd64.zip',
+      sha256: 'd8bda8b1f6eb7b632fa2bdd208c65d3abf2e858b3ee7c3488c342262e97094b9',
       port: 7070,
       env: [
         'YARR_ADDR=0.0.0.0:7070',

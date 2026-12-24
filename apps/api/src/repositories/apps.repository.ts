@@ -30,6 +30,7 @@ import {
   type VolumeStorageDestination,
 } from '#lib/volume-storage.ts';
 import type { AppHostnameRow } from '#repositories/app-hostnames.repository.ts';
+import { lockProfile } from '#repositories/plan-limits.ts';
 import { Repository, TEXT_ARRAY } from '#repositories/repository.ts';
 import { SubscriptionsRepository } from '#repositories/subscriptions.repository.ts';
 
@@ -166,7 +167,7 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
       FROM nibrun.app_quotas q
       WHERE q.owner_id = ${ownerId}
     `;
-    return row?.apps_allowed ?? null;
+    return row ? Math.max(row.apps_allowed, plan.apps) : null;
   }
 
   /**
@@ -944,7 +945,7 @@ export async function lockApp({
   ownerId: OwnerId;
 }) {
   const [app] = await tx.SelectAppForUpdate`
-    SELECT a.id, a.state, a.volume_storage_migration_state, a.volume_storage_migration_started_at,
+    SELECT a.id, a.state, a.activation, a.volume_storage_migration_state, a.volume_storage_migration_started_at,
            a.volume_storage_migration_host_id
     FROM nibrun.apps a
     WHERE a.id = ${appId} AND a.owner_id = ${ownerId} AND a.state <> 'deleted'
@@ -978,8 +979,8 @@ async function ownerHasRoom({
 }): Promise<boolean> {
   await lockProfile({ tx, ownerId });
   const [room] = await tx.SelectAppsLeft`
-    /* @notNull apps_left */
-    SELECT q.apps_left
+    /* @notNull apps_left apps_held */
+    SELECT q.apps_left, q.apps_held
     FROM nibrun.app_quotas q
     WHERE q.owner_id = ${ownerId}
   `;
@@ -990,16 +991,7 @@ async function ownerHasRoom({
     return true;
   }
   const plan = await new SubscriptionsRepository(tx).plan(ownerId);
-  return plan.apps === null;
-}
-
-export async function lockProfile({ tx, ownerId }: { tx: TypedSQL<Queries>; ownerId: OwnerId }) {
-  const [locked] = await tx.LockProfileForAdmission`
-    SELECT p.owner_id FROM nibrun.profiles p WHERE p.owner_id = ${ownerId} FOR UPDATE
-  `;
-  if (!locked) {
-    throw new Error('The owner has no profile.');
-  }
+  return plan.apps === null || room.apps_held < plan.apps;
 }
 
 /**

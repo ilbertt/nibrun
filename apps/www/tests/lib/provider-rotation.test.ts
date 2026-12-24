@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import {
+  nextProvider,
   openingProviderPair,
   reshuffledProviderPairs,
   rollingProviderPairs,
@@ -27,6 +28,18 @@ test('the first rolling pair is Claude then ChatGPT, and no pair repeats a provi
   for (const pair of pairs) {
     expect(pair.start.name).not.toBe(pair.next.name);
   }
+});
+
+test('a manual roll advances only that provider and skips the one already showing', () => {
+  expect(nextProvider({ providers, current: providers[1]!, avoid: providers[0]! }).name).toBe(
+    'Cursor',
+  );
+  expect(nextProvider({ providers, current: providers[0]!, avoid: providers[1]! }).name).toBe(
+    'Cursor',
+  );
+  expect(nextProvider({ providers, current: providers[4]!, avoid: providers[0]! }).name).toBe(
+    'Claude',
+  );
 });
 
 test('a later shuffle still never pairs a provider with itself or repeats the pair just shown', () => {
