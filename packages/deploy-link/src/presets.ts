@@ -28,6 +28,7 @@ import orbitPage from '../content/orbit.md?raw';
 import owleePage from '../content/owlee.md?raw';
 import pdfSignerPage from '../content/pdf-signer.md?raw';
 import picosharePage from '../content/picoshare.md?raw';
+import plaintextPage from '../content/plaintext.md?raw';
 import pocketbasePage from '../content/pocketbase.md?raw';
 import pocketonePage from '../content/pocketone.md?raw';
 import purjamPage from '../content/purjam.md?raw';
@@ -923,6 +924,29 @@ export const DEPLOY_PRESETS = {
       env: [
         `DATA=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}`,
         `PUBLIC_URL=https://${interpolableRuntimeValue(RUNTIME_VALUES.HOSTNAME.name)}`,
+      ],
+      minimal: true,
+    },
+  },
+  plaintext: {
+    isRecommended: false,
+    projectUrl: 'https://getplaintext.org/',
+    version: 'v0.1.16',
+    markdownContent: plaintextPage,
+    title: 'Plaintext',
+    subtitle: 'A self-hosted password manager with end-to-end encrypted vaults.',
+    category: DeployCategory.Productivity,
+    deployLink: {
+      name: 'plaintext',
+      binary:
+        'https://github.com/backmeupplz/plaintext/releases/download/v0.1.16/plaintext-server-x86_64-unknown-linux-musl.tar.gz',
+      sha256: 'a6d18ebb65c84d707314ed2183e75022d381d9f441e56f9104dbf046f988f3d4',
+      port: 8080,
+      env: [
+        `PLAINTEXT_ADDR=0.0.0.0:${interpolableRuntimeValue(RUNTIME_VALUES.HTTP_PORT.name)}`,
+        `PLAINTEXT_DB=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}/plaintext.db`,
+        `PLAINTEXT_URL=https://${interpolableRuntimeValue(RUNTIME_VALUES.HOSTNAME.name)}`,
+        'PLAINTEXT_SETUP_CODE',
       ],
       minimal: true,
     },
