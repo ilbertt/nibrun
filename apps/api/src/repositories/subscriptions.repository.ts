@@ -1,6 +1,5 @@
-import { PRICING_PLANS } from '@repo/global-constants';
 import type { ISubscriptionsColumns, Queries } from '#db/queries.gen.ts';
-import { currentBilling } from '#lib/account-plan.ts';
+import { accountCapacity } from '#lib/account-plan.ts';
 import type { OwnerId } from '#lib/api/identifiers.ts';
 import type { Benefits } from '#lib/polar/benefits.ts';
 import { lockProfile } from '#repositories/plan-limits.ts';
@@ -20,6 +19,7 @@ type Observation = {
 };
 
 export abstract class SubscriptionsRepositoryContract {
+  abstract capacity(ownerId: OwnerId): Promise<ReturnType<typeof accountCapacity>>;
   abstract findByOwner(input: { ownerId: OwnerId }): Promise<SubscriptionRow | null>;
   abstract observe(input: Observation): Promise<boolean>;
   abstract grantedCustomers(): Promise<Queries['SelectGrantedCustomers'][]>;
@@ -80,9 +80,16 @@ export class SubscriptionsRepository extends Repository implements Subscriptions
     });
   }
 
+  async capacity(ownerId: OwnerId) {
+    const [subscription, benefits] = await Promise.all([
+      this.findByOwner({ ownerId }),
+      this.benefits(ownerId),
+    ]);
+    return accountCapacity({ subscription, benefits });
+  }
+
   async plan(ownerId: OwnerId) {
-    const subscription = await this.findByOwner({ ownerId });
-    return PRICING_PLANS[currentBilling(subscription).planId];
+    return (await this.capacity(ownerId)).limits;
   }
 
   async findByOwner({ ownerId }: { ownerId: OwnerId }): Promise<SubscriptionRow | null> {
