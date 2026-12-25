@@ -982,7 +982,7 @@ describe('an owner may have the apps they were given and no more', () => {
       throw new Error('Missing paid app');
     }
     expect(paid.quota_custom_domains_max_count).toBe(2);
-    await sql`UPDATE nibrun.subscriptions SET ends_at = now() WHERE owner_id = ${ownerId}`;
+    await sql`UPDATE nibrun.subscriptions SET ends_at = ${new Date()} WHERE owner_id = ${ownerId}`;
     expect(await makeApp({ ownerId, slug: 'paid-expired' })).toBe('over-quota');
     expect(await repo.appsAllowed({ ownerId })).toBe(BY_DEFAULT);
     expect((await repo.findById({ ownerId, appId: paid.id }))?.quota_custom_domains_max_count).toBe(
@@ -994,6 +994,15 @@ describe('an owner may have the apps they were given and no more', () => {
   /** The column's default, reaching a create through the view rather than being read off the row. */
   test('an owner nobody has said anything about is on the free tier', async () => {
     expect(await repo.appsAllowed({ ownerId: HOARDER_ID })).toBe(BY_DEFAULT);
+  });
+
+  test('a legacy zero remains blocked until cutover', async () => {
+    const ownerId = Value.Parse(OwnerIdSchema, 'blocked');
+    await sql`INSERT INTO auth."user" (id,name,email,"emailVerified","createdAt","updatedAt")
+      VALUES (${ownerId}, 'Blocked', 'blocked@example.test', true, now(), now())`;
+    await sql`UPDATE nibrun.profiles SET quota_apps_max_count = 0 WHERE owner_id = ${ownerId}`;
+    expect(await repo.appsAllowed({ ownerId })).toBe(0);
+    expect(await makeApp({ ownerId, slug: 'blocked-app' })).toBe('over-quota');
   });
 
   test('the app past the quota is declined rather than written', async () => {

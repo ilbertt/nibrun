@@ -961,6 +961,25 @@ describe('an app the caller does not own is one that does not exist', () => {
   });
 });
 
+test('activation survives sealing alongside a runtime and environment edit', async () => {
+  const appsRepo = new StubAppsRepository({ failures: 0 });
+  appsRepo.owns = true;
+  await serviceWith({ appsRepo }).update({
+    client: OperationClient.Cli,
+    appId: APP_ID,
+    ownerId: OWNER_ID,
+    patch: { activation: 'always', config: { args: ['serve'], environment: { OLD: null } } },
+  });
+  expect(appsRepo.offeredPatches).toEqual([
+    {
+      activation: 'always',
+      name: undefined,
+      args: ['serve'],
+      environment: { set: {}, removed: ['OLD'] },
+    },
+  ]);
+});
+
 /** The slug is in somebody's bookmarks by now, so a rename is the one column and nothing else. */
 describe('an app is renamed by patching its name, and stays where it is served', () => {
   const owned = { appId: APP_ID, ownerId: OWNER_ID };

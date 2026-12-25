@@ -2,13 +2,11 @@ import { afterEach, expect, mock, spyOn, test } from 'bun:test';
 import { AppIdSchema } from '@repo/protocol';
 import { Value } from '@sinclair/typebox/value';
 import { StatusMap } from 'elysia';
-import type { OwnerId } from '#lib/api/identifiers.ts';
 import { VOLUME_STORAGE_MIGRATION_STATES } from '#lib/api/volume-storage-migration.ts';
-import { configWithDefaults } from '#lib/app-config.ts';
 import { ConflictError, NotFoundError } from '#lib/errors.ts';
-import { AppResponseSchema } from '#routes/api/apps/model.ts';
 import { registeredAccount } from '#tests/controllers/support/accounts.ts';
 import { ORIGIN, routesUnder, sendJson } from '#tests/controllers/support/api.ts';
+import { appResource } from '#tests/controllers/support/app-resource.ts';
 
 const { auth, AppsServicePlugin, VolumeStorageMigrationsServicePlugin } = await import(
   '#services/plugins.ts'
@@ -19,43 +17,6 @@ const migrationsService =
 const APP_ID = Value.Parse(AppIdSchema, 'app-1');
 const URL = `${ORIGIN}/api/apps/${APP_ID}/state`;
 const CANCELLATION = { volumeStorageMigration: { configId: 'destination', state: 'cancelled' } };
-
-function appResource(ownerId: OwnerId) {
-  const timestamp = '2026-10-27T08:00:00Z';
-  return Value.Parse(AppResponseSchema, {
-    id: APP_ID,
-    ownerId,
-    name: 'test-app',
-    slug: 'test-app',
-    state: 'active',
-    activation: 'on-request',
-    customDomainLimit: 0,
-    idleTimeoutMs: 60_000,
-    createdAt: timestamp,
-    updatedAt: timestamp,
-    config: { ...configWithDefaults(), access: { kind: 'public' }, environment: {} },
-    hostnames: [
-      {
-        hostname: 'test-app.apps.test',
-        kind: 'platform',
-        state: 'active',
-        dcvTarget: null,
-        edgeErrors: [],
-        createdAt: timestamp,
-      },
-    ],
-    volumeStorage: null,
-    volumeUsage: null,
-    computeUsage: null,
-    expiresAt: null,
-    volumeStorageMigration: {
-      configId: 'restored',
-      state: 'cancelled',
-      message: null,
-      canCancel: false,
-    },
-  });
-}
 
 afterEach(function restoreMocks() {
   mock.restore();

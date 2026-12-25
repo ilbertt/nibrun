@@ -7,6 +7,19 @@ export interface ISetOperationContextResult {
     config_action: string | null;
 }
 
+/** Result of query `SelectPlanProfile`. */
+export interface ISelectPlanProfileResult {
+    quota_apps_max_count: IProfilesColumns["quota_apps_max_count"];
+    feature_custom_buckets_allowed: IProfilesColumns["feature_custom_buckets_allowed"];
+}
+
+/** Result of query `SelectAppAllocations`. */
+export interface ISelectAppAllocationsResult {
+    id: IAppsColumns["id"];
+    activation: IAppsColumns["activation"];
+    memory_mib: number;
+}
+
 /** Result of query `RegisterHost`. */
 export interface IRegisterHostResult {
     /** The canonical identity assigned by the control plane. */
@@ -633,6 +646,7 @@ export interface ISelectCurrentAppConfigResult {
 export interface ISelectAppForUpdateResult {
     id: IAppsColumns["id"];
     state: IAppsColumns["state"];
+    activation: IAppsColumns["activation"];
     /** While pending, the latest app_config holds the destination and deployments and config edits wait. */
     volume_storage_migration_state: IAppsColumns["volume_storage_migration_state"];
     /** Recorded before any host-side migration work. Once set, timeout recovery must wait for host cleanup confirmation. */
@@ -644,6 +658,8 @@ export interface ISelectAppForUpdateResult {
 /** Result of query `SelectAppsLeft`. */
 export interface ISelectAppsLeftResult {
     apps_left: number;
+    apps_held: number;
+    apps_allowed: IProfilesColumns["quota_apps_max_count"];
 }
 
 /** Result of query `SelectAnonymousAppsHeld`. */
@@ -1356,18 +1372,9 @@ export interface IUpsertPaidRequestResult {
     requested_ports_amount: IPaidRequestsColumns["requested_ports_amount"];
 }
 
-/** Result of query `SelectPlanProfile`. */
-export interface ISelectPlanProfileResult {
-    quota_apps_max_count: IProfilesColumns["quota_apps_max_count"];
-    feature_custom_buckets_allowed: IProfilesColumns["feature_custom_buckets_allowed"];
-}
-
-/** Result of query `SelectAppGrants`. */
-export interface ISelectAppGrantsResult {
+/** Result of query `SelectAlwaysOnApps`. */
+export interface ISelectAlwaysOnAppsResult {
     id: IAppsColumns["id"];
-    activation: IAppsColumns["activation"];
-    quota_custom_domains_max_count: IAppsColumns["quota_custom_domains_max_count"];
-    memory_mib: number;
 }
 
 /** Result of query `LockProfileForAdmission`. */
@@ -1572,6 +1579,8 @@ export interface ISelectVolumeStorageMigrationResult {
 
 export interface Queries {
     SetOperationContext: ISetOperationContextResult;
+    SelectPlanProfile: ISelectPlanProfileResult;
+    SelectAppAllocations: ISelectAppAllocationsResult;
     RegisterHost: IRegisterHostResult;
     SelectHostForIdentity: ISelectHostForIdentityResult;
     ObserveHostReport: IObserveHostReportResult;
@@ -1685,8 +1694,7 @@ export interface Queries {
     SelectSpentImports: ISelectSpentImportsResult;
     ForgetImportObject: IForgetImportObjectResult;
     UpsertPaidRequest: IUpsertPaidRequestResult;
-    SelectPlanProfile: ISelectPlanProfileResult;
-    SelectAppGrants: ISelectAppGrantsResult;
+    SelectAlwaysOnApps: ISelectAlwaysOnAppsResult;
     LockProfileForAdmission: ILockProfileForAdmissionResult;
     PendingPolarCustomers: IPendingPolarCustomersResult;
     PolarEventCutoff: IPolarEventCutoffResult;
@@ -2876,6 +2884,7 @@ export const schema = {
             quota_custom_domains_max_count: { _columnName: "quota_custom_domains_max_count", _foreignKeys: {} }
         },
         _indexes: {
+            always_on_by_owner: { _indexName: "always_on_by_owner" },
             apps_deleted_idx: { _indexName: "apps_deleted_idx" },
             apps_owner_id_idx: { _indexName: "apps_owner_id_idx" },
             apps_pkey: { _indexName: "apps_pkey" },

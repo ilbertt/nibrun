@@ -2,9 +2,10 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { withTypes } from '@ilbertt/bun-sqlgen';
 import type { SQL } from 'bun';
 import type { Queries } from '#db/queries.gen.ts';
-import { PlanGrantsRepository } from '#repositories/plan-grants.repository.ts';
+import { AccountRepository } from '#repositories/account.repository.ts';
 import { SubscriptionsRepository } from '#repositories/subscriptions.repository.ts';
 import { AccountService } from '#services/account.service.ts';
+import { grant } from '#tests/support/benefits.ts';
 import { startTestDatabase, stopTestDatabase } from '#tests/support/database.ts';
 import { createDeployedApp } from '#tests/support/deployed-app.ts';
 import { TEST_HOST_ID } from '#tests/support/hosts.ts';
@@ -17,7 +18,7 @@ beforeAll(async () => {
   sql = await startTestDatabase();
   const typed = withTypes<Queries>(sql);
   service = new AccountService({
-    grants: new PlanGrantsRepository(typed),
+    account: new AccountRepository(typed),
     subscriptions: new SubscriptionsRepository(typed),
   });
 }, DATABASE_START_TIMEOUT_MS);
@@ -26,42 +27,49 @@ afterAll(async () => {
   await stopTestDatabase(sql);
 }, DATABASE_START_TIMEOUT_MS);
 
-test('operator grants stay scoped to the live app, not the whole account or other owners', async () => {
+test('Free benefits belong to the account while usage follows the selected app', async () => {
   const { ownerId, appId } = await createDeployedApp({
     sql,
     name: 'granted',
     hostId: TEST_HOST_ID,
   });
   const other = await createDeployedApp({ sql, name: 'other', hostId: TEST_HOST_ID });
-  await sql`UPDATE nibrun.profiles SET quota_apps_max_count = 8, feature_custom_buckets_allowed = true
+  await grant({
+    sql,
+    ownerId,
+    benefits: { extra_apps: 7, extra_custom_domains: 2, extra_always_on: 1, extra_memory_mib: 256 },
+  });
+  await sql`UPDATE nibrun.profiles SET feature_custom_buckets_allowed = true
     WHERE owner_id = ${ownerId}`;
-  await sql`UPDATE nibrun.apps SET activation = 'always', quota_custom_domains_max_count = 2 WHERE id = ${appId}`;
+  await sql`UPDATE nibrun.apps SET activation = 'always' WHERE id = ${appId}`;
   expect(await service.get({ ownerId })).toEqual({
     billing: { planId: 'free', subscription: null },
-    limits: { apps: 8, awake: 1, alwaysOn: 0 },
-    features: { customDomains: false, customBuckets: true },
-    appGrants: [{ appId, alwaysOn: true, customDomainLimit: 2, memoryMib: 256 }],
+    limits: { apps: 8, awake: 1, alwaysOn: 1, customDomains: 2, extraMemoryMib: 256 },
+    features: { customDomains: true, customBuckets: true },
+    allocations: [{ appId, alwaysOn: true, memoryMib: 256 }],
   });
-  expect((await service.get({ ownerId: other.ownerId })).appGrants).toEqual([]);
+  expect(await service.get({ ownerId: other.ownerId })).toMatchObject({
+    allocations: [],
+    limits: { apps: 1, extraMemoryMib: 0 },
+  });
   await sql`UPDATE nibrun.apps SET state = 'deleted' WHERE id = ${appId}`;
-  expect((await service.get({ ownerId })).appGrants).toEqual([]);
+  expect((await service.get({ ownerId })).allocations).toEqual([]);
 });
 
-test('extra memory alone is an app grant and does not create an always-on slot', async () => {
+test('extra memory use does not create an always-on slot', async () => {
   const { ownerId, appId } = await createDeployedApp({
     sql,
     name: 'memory',
     hostId: TEST_HOST_ID,
     memoryMib: 512,
   });
-  expect((await service.get({ ownerId })).appGrants).toEqual([
-    { appId, alwaysOn: false, customDomainLimit: 0, memoryMib: 512 },
+  expect((await service.get({ ownerId })).allocations).toEqual([
+    { appId, alwaysOn: false, memoryMib: 512 },
   ]);
 });
 
 test('a scheduled cancellation keeps paid access until the earlier of the period or access end', async () => {
   const { ownerId } = await createDeployedApp({ sql, name: 'paid', hostId: TEST_HOST_ID });
-  await sql`UPDATE nibrun.profiles SET quota_apps_max_count = 3 WHERE owner_id = ${ownerId}`;
   const periodEnd = new Date();
   periodEnd.setUTCDate(periodEnd.getUTCDate() + 1);
   await sql`INSERT INTO nibrun.subscriptions
@@ -69,6 +77,7 @@ test('a scheduled cancellation keeps paid access until the earlier of the period
      current_period_end, cancel_at_period_end, ends_at, observed_at)
     VALUES (${ownerId}, gen_random_uuid(), gen_random_uuid(), 'pro', 'active',
             ${periodEnd}, true, now() + interval '1 hour', now())`;
+  await grant({ sql, ownerId, benefits: { extra_apps: 2, extra_always_on: 1 } });
   expect(await service.get({ ownerId })).toEqual({
     billing: {
       planId: 'pro',
@@ -78,14 +87,14 @@ test('a scheduled cancellation keeps paid access until the earlier of the period
         cancelAtPeriodEnd: true,
       },
     },
-    limits: { apps: null, awake: 15, alwaysOn: 5 },
+    limits: { apps: null, awake: 15, alwaysOn: 6, customDomains: 2, extraMemoryMib: 0 },
     features: { customDomains: true, customBuckets: false },
-    appGrants: [],
+    allocations: [],
   });
   const free = { planId: 'free', subscription: null } as const;
-  await sql`UPDATE nibrun.subscriptions SET ends_at = now() WHERE owner_id = ${ownerId}`;
+  await sql`UPDATE nibrun.subscriptions SET ends_at = ${new Date()} WHERE owner_id = ${ownerId}`;
   expect(await service.get({ ownerId })).toMatchObject({ billing: free, limits: { apps: 3 } });
-  await sql`UPDATE nibrun.subscriptions SET ends_at = NULL, current_period_end = now() WHERE owner_id = ${ownerId}`;
+  await sql`UPDATE nibrun.subscriptions SET ends_at = NULL, current_period_end = ${new Date()} WHERE owner_id = ${ownerId}`;
   expect((await service.get({ ownerId })).billing).toEqual(free);
   await sql`UPDATE nibrun.subscriptions SET current_period_end = now() + interval '1 month',
     status = 'canceled' WHERE owner_id = ${ownerId}`;
