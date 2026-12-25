@@ -1,5 +1,17 @@
 import { LLMS_TXT_PATH, PRODUCT_NAME, WWW_SITE } from '@repo/global-constants';
 
+type StructuredData = Readonly<{ '@type': string } & Record<string, unknown>>;
+
+function jsonLdScript(data: StructuredData) {
+  return {
+    type: 'application/ld+json',
+    children: JSON.stringify({ '@context': 'https://schema.org', ...data }).replace(
+      /</g,
+      '\\u003c',
+    ),
+  };
+}
+
 /**
  * The tags that differ per page, kept in one place because some of them cannot be repeated:
  * the router dedupes `meta` by name, so a route overriding the root's is free, but it renders
@@ -14,6 +26,7 @@ export function pageHead({
   publishedAt,
   image,
   markdown = { path: LLMS_TXT_PATH, title: `${PRODUCT_NAME} for agents` },
+  structuredData = [],
 }: {
   path: string;
   title: string;
@@ -25,6 +38,7 @@ export function pageHead({
   image?: string;
   /** The Markdown this page reads as, for agents; the site-wide entry point unless a page has one. */
   markdown?: { path: string; title: string };
+  structuredData?: readonly StructuredData[];
 }) {
   const url = `${WWW_SITE.url}${path}`;
   const card =
@@ -37,29 +51,27 @@ export function pageHead({
           { name: 'twitter:image:alt', content: title },
         ];
 
+  const scripts = structuredData.map(jsonLdScript);
+  if (publishedAt !== undefined) {
+    scripts.push(
+      jsonLdScript({
+        '@type': 'BlogPosting',
+        headline: title,
+        description,
+        datePublished: publishedAt,
+        mainEntityOfPage: url,
+        image: image === undefined ? WWW_SITE.ogImage.url : `${WWW_SITE.url}${image}`,
+        publisher: {
+          '@type': 'Organization',
+          name: PRODUCT_NAME,
+          url: WWW_SITE.url,
+        },
+      }),
+    );
+  }
+
   return {
-    scripts:
-      publishedAt === undefined
-        ? []
-        : [
-            {
-              type: 'application/ld+json',
-              children: JSON.stringify({
-                '@context': 'https://schema.org',
-                '@type': 'BlogPosting',
-                headline: title,
-                description,
-                datePublished: publishedAt,
-                mainEntityOfPage: url,
-                image: image === undefined ? WWW_SITE.ogImage.url : `${WWW_SITE.url}${image}`,
-                publisher: {
-                  '@type': 'Organization',
-                  name: PRODUCT_NAME,
-                  url: WWW_SITE.url,
-                },
-              }).replace(/</g, '\\u003c'),
-            },
-          ],
+    scripts,
     meta: [
       { title },
       { name: 'description', content: description },
