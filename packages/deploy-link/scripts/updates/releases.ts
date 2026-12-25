@@ -2,9 +2,7 @@ import { createHash } from 'node:crypto';
 import type { DeployPreset } from '#presets.ts';
 
 const REQUEST_TIMEOUT_MS = 120_000;
-const HTTP_NOT_FOUND = 404;
 const RELEASE_DOWNLOAD_PATH = /^\/([^/]+\/[^/]+)\/releases\/download\/([^/]+)\/([^/]+)$/;
-const GITHUB_LATEST_RELEASE_PATH = /^\/repos\/[^/]+\/[^/]+\/releases\/latest$/;
 const SQUARESPHERE_FORGEJO_ORIGIN = 'https://git.assilvestrar.club';
 const SHA256_DIGEST = /^sha256:([0-9a-f]{64})$/;
 
@@ -113,40 +111,27 @@ async function findHostedReleaseUpdate(
 ) {
   const { previous, request, slug, artifact, apiBase } = options;
   const { url } = artifact;
-  const match = RELEASE_DOWNLOAD_PATH.exec(url.pathname);
-  if (!match) {
+  const [, repository, tag, encodedName] = RELEASE_DOWNLOAD_PATH.exec(url.pathname) ?? [];
+  if (repository === undefined || tag === undefined || encodedName === undefined) {
     throw new Error(`Unsupported release URL: ${url}`);
   }
-  const repository = match[1]!;
-  const tag = match[2]!;
-  const encodedName = match[3]!;
   if (decodeURIComponent(tag) !== previous.version) {
     throw new Error(`Version and release tag disagree for ${slug}`);
   }
   const endpoint = `${apiBase}/repos/${repository}/releases`;
-  const latestUrl = `${endpoint}/latest`;
-  const latestResponse = await request(latestUrl);
+  const name = decodeURIComponent(encodedName);
+  const releaseOptions = { endpoint, tag, request };
   const latest =
-    latestResponse.status === HTTP_NOT_FOUND
-      ? undefined
-      : ((await latestResponse.json()) as Release);
-  if (latest && (latest.tag_name === previous.version || latest.draft || latest.prerelease)) {
-    return undefined;
-  }
-  const current = (await (await request(`${endpoint}/tags/${tag}`)).json()) as Release;
+    url.hostname === 'github.com'
+      ? await findNewerGitHubRelease(releaseOptions)
+      : await findNewerForgejoRelease(releaseOptions);
   if (!latest) {
-    if (current.prerelease) {
-      return undefined;
-    }
-    throw new Error(`${latestUrl}: HTTP ${latestResponse.status}`);
-  }
-  if (Date.parse(latest.published_at) <= Date.parse(current.published_at)) {
     return undefined;
   }
-  const name = updatedAssetName({ name: decodeURIComponent(encodedName), previous, latest });
-  const asset = latest.assets.find((candidate) => candidate.name === name);
+  const expectedName = updatedAssetName({ name, previous, latest });
+  const asset = latest.assets.find((candidate) => candidate.name === expectedName);
   if (!asset) {
-    throw new Error(`${latest.tag_name} has no asset named ${name}`);
+    throw new Error(`${latest.tag_name} has no asset named ${expectedName}`);
   }
   return {
     slug,
@@ -154,6 +139,62 @@ async function findHostedReleaseUpdate(
     next: await nextReleasePin({ previous, latest, asset, request, field: artifact.field }),
     releaseUrl: latest.html_url,
   };
+}
+
+type HostedReleaseOptions = {
+  endpoint: string;
+  tag: string;
+  request: UpdateOptions['request'];
+};
+
+async function findNewerForgejoRelease(
+  options: HostedReleaseOptions,
+): Promise<Release | undefined> {
+  const { endpoint, request, tag } = options;
+  const latest = (await (await request(`${endpoint}/latest`)).json()) as Release;
+  if (latest.tag_name === decodeURIComponent(tag) || latest.draft || latest.prerelease) {
+    return undefined;
+  }
+  const current = (await (await request(`${endpoint}/tags/${tag}`)).json()) as Release;
+  return Date.parse(latest.published_at) > Date.parse(current.published_at) ? latest : undefined;
+}
+
+async function findNewerGitHubRelease(options: HostedReleaseOptions): Promise<Release | undefined> {
+  const { endpoint, request, tag } = options;
+  const releases = (await (await request(`${endpoint}?per_page=100`)).json()) as Release[];
+  const currentTag = decodeURIComponent(tag);
+  const current =
+    releases.find((release) => release.tag_name === currentTag) ??
+    ((await (await request(`${endpoint}/tags/${tag}`)).json()) as Release);
+  const currentPublishedAt = Date.parse(current.published_at);
+  let newest: Release | undefined;
+  for (const release of releases) {
+    if (release.draft || (release.prerelease && !current.prerelease)) {
+      continue;
+    }
+    const publishedAt = Date.parse(release.published_at);
+    if (
+      publishedAt > currentPublishedAt &&
+      isNewerVersion({ candidate: release.tag_name, current: currentTag }) &&
+      (!newest || publishedAt > Date.parse(newest.published_at))
+    ) {
+      newest = release;
+    }
+  }
+  return newest;
+}
+
+function isNewerVersion(options: { candidate: string; current: string }): boolean {
+  const { candidate, current } = options;
+  const nextVersion = candidate.replace(/^(v?\d+\.\d+)$/, '$1.0');
+  const currentVersion = current.replace(/^(v?\d+\.\d+)$/, '$1.0');
+  if (
+    !Bun.semver.satisfies(nextVersion, nextVersion) ||
+    !Bun.semver.satisfies(currentVersion, currentVersion)
+  ) {
+    return candidate !== current;
+  }
+  return Bun.semver.order(nextVersion, currentVersion) > 0;
 }
 
 async function nextReleasePin(options: {
@@ -348,14 +389,7 @@ export async function requestRelease(input: Parameters<typeof fetch>[0]): Promis
     }
   }
   const response = await fetch(input, { headers, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
-  if (
-    !response.ok &&
-    !(
-      response.status === HTTP_NOT_FOUND &&
-      url.hostname === 'api.github.com' &&
-      GITHUB_LATEST_RELEASE_PATH.test(url.pathname)
-    )
-  ) {
+  if (!response.ok) {
     throw new Error(`${url}: HTTP ${response.status}`);
   }
   return response;
