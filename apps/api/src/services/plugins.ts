@@ -16,7 +16,6 @@ import { openRemoteSqliteSession } from '#lib/sqlite/remote-session.ts';
 import { readSecretsKey } from '#lib/tenant-secrets.ts';
 import { VictoriaLogsClient } from '#lib/victorialogs/client.ts';
 import { AccountRepository } from '#repositories/account.repository.ts';
-import { ActivationRepository } from '#repositories/activation.repository.ts';
 import { AgentRepository } from '#repositories/agent.repository.ts';
 import { AppHostnamesRepository } from '#repositories/app-hostnames.repository.ts';
 import { AppsRepository } from '#repositories/apps.repository.ts';
@@ -47,7 +46,6 @@ import { SubscriptionsRepository } from '#repositories/subscriptions.repository.
 import { TrustedWorkflowsRepository } from '#repositories/trusted-workflows.repository.ts';
 import { VolumeStorageMigrationsRepository } from '#repositories/volume-storage-migrations.repository.ts';
 import { AccountService } from '#services/account.service.ts';
-import { ActivationService } from '#services/activation.service.ts';
 import { AgentService } from '#services/agent.service.ts';
 import { AppsService } from '#services/apps.service.ts';
 import { ArtifactsService } from '#services/artifacts.service.ts';
@@ -280,10 +278,6 @@ const authenticationService = new AuthenticationService({
   grantsService: githubDeploymentGrantsService,
 });
 export const AuthPlugin = createAuthPlugin(authenticationService);
-export const ActivationServicePlugin = new Elysia({ name: 'service.activation' }).decorate(
-  'activationService',
-  new ActivationService(new ActivationRepository(sql)),
-);
 export const BillingServicePlugin = new Elysia({ name: 'service.billing' })
   .decorate('billingService', billingService)
   .decorate('billingOrigin', env.BASE_URL.origin);

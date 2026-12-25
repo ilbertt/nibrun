@@ -121,6 +121,7 @@ export type AppConfigPatch = typeof AppConfigPatchSchema.static;
 export const AppPatchSchema = Type.Object(
   {
     name: Type.Optional(AppNameSchema),
+    activation: Type.Optional(AppActivationSchema),
     config: Type.Optional(AppConfigPatchSchema),
   },
   { additionalProperties: false },

@@ -6,7 +6,6 @@ import type { OwnerId } from '#lib/api/identifiers.ts';
 import { ConflictError } from '#lib/errors.ts';
 import { OperationClient } from '#lib/operation-client.ts';
 import { type Benefits, benefitTotals } from '#lib/polar/benefits.ts';
-import { ActivationRepository } from '#repositories/activation.repository.ts';
 import { AgentRepository } from '#repositories/agent.repository.ts';
 import { AppsRepository } from '#repositories/apps.repository.ts';
 import {
@@ -24,7 +23,6 @@ const DATABASE_START_TIMEOUT_MS = 180_000;
 let sql: SQL;
 let apps: AppsRepository;
 let subscriptions: SubscriptionsRepository;
-let activation: ActivationRepository;
 let agent: AgentRepository;
 
 beforeAll(async () => {
@@ -32,7 +30,6 @@ beforeAll(async () => {
   const typed = withTypes<Queries>(sql);
   apps = new AppsRepository(typed);
   subscriptions = new SubscriptionsRepository(typed);
-  activation = new ActivationRepository(typed);
   agent = new AgentRepository({ sql: typed, secretsKey: TEST_SECRETS_KEY });
 }, DATABASE_START_TIMEOUT_MS);
 
@@ -109,13 +106,13 @@ test('downgrades keep the oldest app always on, respect Polar capacity and ignor
   const benefits = { extra_apps: 2 };
   for (const appId of [second, first]) {
     expect(
-      await activation.change({
+      await apps.update({
         ownerId,
         appId,
         client: OperationClient.Cli,
-        activation: 'always',
+        patch: { name: undefined, activation: 'always' },
       }),
-    ).toBe('accepted');
+    ).toMatchObject({ activation: 'always' });
   }
   const later = new Date(snapshot.observed_at.getTime() + 1);
   expect(
@@ -155,13 +152,13 @@ test('revoking Free capacity without a subscription suspends excess apps and rel
     benefits: { ...benefitTotals([]), extra_apps: 1, extra_always_on: 1 },
   });
   expect(
-    await activation.change({
+    await apps.update({
       ownerId,
       appId: first,
       client: OperationClient.Cli,
-      activation: 'always',
+      patch: { name: undefined, activation: 'always' },
     }),
-  ).toBe('accepted');
+  ).toMatchObject({ activation: 'always' });
   await subscriptions.observe({ ...target, observedAt: new Date(2), benefits: benefitTotals([]) });
   expect(await apps.appsAllowed({ ownerId })).toBe(1);
   expect(await apps.findById({ ownerId, appId: first })).toMatchObject({
@@ -183,7 +180,12 @@ test('revoking Free capacity without a subscription suspends excess apps and rel
 test('one cancellation audits every released slot and renewal permits an explicit resume', async () => {
   const { ownerId, first, second, snapshot } = await siblings('multiple');
   for (const appId of [first, second]) {
-    await activation.change({ appId, ownerId, client: OperationClient.Cli, activation: 'always' });
+    await apps.update({
+      appId,
+      ownerId,
+      client: OperationClient.Cli,
+      patch: { name: undefined, activation: 'always' },
+    });
   }
   const observed = snapshot.observed_at.getTime() + 1;
   await observe({

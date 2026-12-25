@@ -7,7 +7,7 @@ import { OwnerIdSchema } from '#lib/api/identifiers.ts';
 import { AuthCaller } from '#lib/auth/caller.ts';
 import {
   AppForbiddenResponseSchema,
-  AppRequestErrorSchema,
+  AppPatchConflictSchema,
   AppResponseSchema,
 } from '#routes/api/apps/model.ts';
 import { AppsServicePlugin, AuthPlugin, loggerPlugin } from '#services/plugins.ts';
@@ -48,7 +48,7 @@ export const AppsAppIdController = new Elysia()
       response: {
         [StatusMap.OK]: publicSchema(AppResponseSchema),
         [StatusMap.Forbidden]: publicSchema(AppForbiddenResponseSchema),
-        [StatusMap.Conflict]: publicSchema(AppRequestErrorSchema),
+        [StatusMap.Conflict]: publicSchema(AppPatchConflictSchema),
       },
     },
   )

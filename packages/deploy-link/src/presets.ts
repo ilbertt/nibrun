@@ -28,6 +28,7 @@ import orbitPage from '../content/orbit.md?raw';
 import owleePage from '../content/owlee.md?raw';
 import pdfSignerPage from '../content/pdf-signer.md?raw';
 import picosharePage from '../content/picoshare.md?raw';
+import plaintextPage from '../content/plaintext.md?raw';
 import pocketbasePage from '../content/pocketbase.md?raw';
 import pocketonePage from '../content/pocketone.md?raw';
 import purjamPage from '../content/purjam.md?raw';
@@ -134,7 +135,7 @@ export const DEPLOY_PRESETS = {
   pocketone: {
     isRecommended: false,
     projectUrl: 'https://github.com/pocketonehq/pocketone',
-    version: 'v0.0.1-alpha.15',
+    version: 'v0.0.1-alpha.17',
     markdownContent: pocketonePage,
     category: DeployCategory.Backends,
     title: 'PocketOne',
@@ -142,8 +143,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'pocketone',
       binary:
-        'https://github.com/pocketonehq/pocketone/releases/download/v0.0.1-alpha.15/pocketone_0.0.1-alpha.15_linux_amd64.zip',
-      sha256: '151ad0f71e1065f057cd2427388e00a4c825ba2a97e8f0fb53db45df781803ac',
+        'https://github.com/pocketonehq/pocketone/releases/download/v0.0.1-alpha.17/pocketone_0.0.1-alpha.17_linux_amd64.zip',
+      sha256: 'e4a119e0533aaf7c39dbc5d111a86436f31a5d25482bead5d2bf586990f0198f',
       port: 8090,
       arg: [
         'serve',
@@ -923,6 +924,29 @@ export const DEPLOY_PRESETS = {
       env: [
         `DATA=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}`,
         `PUBLIC_URL=https://${interpolableRuntimeValue(RUNTIME_VALUES.HOSTNAME.name)}`,
+      ],
+      minimal: true,
+    },
+  },
+  plaintext: {
+    isRecommended: false,
+    projectUrl: 'https://getplaintext.org/',
+    version: 'v0.1.17',
+    markdownContent: plaintextPage,
+    title: 'Plaintext',
+    subtitle: 'A self-hosted password manager with end-to-end encrypted vaults.',
+    category: DeployCategory.Productivity,
+    deployLink: {
+      name: 'plaintext',
+      binary:
+        'https://github.com/backmeupplz/plaintext/releases/download/v0.1.17/plaintext-server-x86_64-unknown-linux-musl.tar.gz',
+      sha256: '66967c4dd03655ecbd66cf3565c570b2415905d9e3fa58a4df8dcc656fbc07b9',
+      port: 8080,
+      env: [
+        `PLAINTEXT_ADDR=0.0.0.0:${interpolableRuntimeValue(RUNTIME_VALUES.HTTP_PORT.name)}`,
+        `PLAINTEXT_DB=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}/plaintext.db`,
+        `PLAINTEXT_URL=https://${interpolableRuntimeValue(RUNTIME_VALUES.HOSTNAME.name)}`,
+        'PLAINTEXT_SETUP_CODE',
       ],
       minimal: true,
     },

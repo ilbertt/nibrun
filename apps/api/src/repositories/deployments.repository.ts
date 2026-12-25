@@ -188,6 +188,7 @@ export class DeploymentsRepository extends Repository implements DeploymentsRepo
           appId,
           ownerId,
           client: OperationClient.Mcp,
+          activation: undefined,
           patch: { ...config, name: undefined },
         });
         return this.publishArtifact({

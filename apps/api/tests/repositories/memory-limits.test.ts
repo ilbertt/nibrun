@@ -28,6 +28,28 @@ afterAll(async () => {
   await stopTestDatabase(sql);
 }, DATABASE_START_TIMEOUT_MS);
 
+test('a combined edit spends neither a slot nor memory unless both are available', async () => {
+  const { appId, ownerId } = await createDeployedApp({
+    sql,
+    name: 'combined',
+    hostId: TEST_HOST_ID,
+  });
+  const apps = new AppsRepository(withTypes<Queries>(sql));
+  const target = { appId, ownerId, client };
+  const patch = { name: undefined, activation: 'always', memoryMib: upgraded } as const;
+  const before = await apps.findById(target);
+  for (const benefits of [{ extra_always_on: 1 }, { extra_memory_mib: base }]) {
+    await grant({ sql, ownerId, benefits });
+    await expect(apps.update({ ...target, patch })).rejects.toBeInstanceOf(ConflictError);
+    expect(await apps.findById(target)).toEqual(before);
+  }
+  await grant({ sql, ownerId, benefits: { extra_always_on: 1, extra_memory_mib: base } });
+  expect(await apps.update({ ...target, patch })).toMatchObject({
+    activation: 'always',
+    memory_mib: upgraded,
+  });
+});
+
 test('concurrent app selections cannot spend the same Free memory benefit twice', async () => {
   const first = await createDeployedApp({ sql, name: 'first', hostId: TEST_HOST_ID });
   const second = await createDeployedApp({ sql, name: 'second', hostId: TEST_HOST_ID });
