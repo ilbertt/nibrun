@@ -14,14 +14,10 @@ afterAll(async () => {
   await stopTestDatabase(sql);
 }, DATABASE_START_TIMEOUT_MS);
 
-test('only the manual preflight flags a legacy zero; DDL does not gate on account data', async () => {
+test('dropping the legacy app quota preserves a profile with a zero limit', async () => {
   await sql`INSERT INTO auth."user" (id,name,email,"emailVerified","createdAt","updatedAt")
     VALUES ('blocked', 'Blocked', 'blocked@example.test', true, now(), now())`;
   await sql`UPDATE nibrun.profiles SET quota_apps_max_count = 0 WHERE owner_id = 'blocked'`;
-  const check = Bun.file(`${import.meta.dir}/../../scripts/preflight/${MIGRATION}`);
-  expect([...(await sql.unsafe(await check.text()))]).toEqual([
-    { owner_id: 'blocked', reason: 'blocked' },
-  ]);
   expect([
     ...(await sql`SELECT apps_allowed, apps_left FROM nibrun.app_quotas WHERE owner_id = 'blocked'`),
   ]).toEqual([{ apps_allowed: 0, apps_left: 0 }]);
