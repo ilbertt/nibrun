@@ -169,10 +169,7 @@ test('JWT access survives creation and partial app updates', async () => {
 test('Cloudflare Access needs a registered domain to enable or change the policy', async () => {
   const appId = await createHostedUsageApp('access-domain');
   const other = await createApp('other-domain');
-  await sql.unsafe(
-    'UPDATE nibrun.apps SET quota_custom_domains_max_count = 2 WHERE id IN ($1, $2) AND owner_id = $3',
-    [appId, other, OWNER_ID],
-  );
+  await grant({ sql, ownerId: OWNER_ID, benefits: { extra_apps: AMPLE, extra_custom_domains: 2 } });
   const domains = new AppHostnamesRepository(withTypes<Queries>(sql));
   const own = {
     appId,
@@ -243,10 +240,7 @@ test('Cloudflare Access needs a registered domain to enable or change the policy
 
 test('switching to another JWT header allows domain removal without making the app public', async () => {
   const appId = await createApp('jwt-header');
-  await sql.unsafe(
-    'UPDATE nibrun.apps SET quota_custom_domains_max_count = 1 WHERE id = $1 AND owner_id = $2',
-    [appId, OWNER_ID],
-  );
+  await grant({ sql, ownerId: OWNER_ID, benefits: { extra_apps: AMPLE, extra_custom_domains: 1 } });
   const owner = { appId, ownerId: OWNER_ID };
   const domains = new AppHostnamesRepository(withTypes<Queries>(sql));
   const domain = { ...owner, hostname: Value.Parse(HostnameSchema, 'jwt.example.com') };
@@ -974,13 +968,11 @@ describe('an owner may have the apps they were given and no more', () => {
     if (!paid) {
       throw new Error('Missing paid app');
     }
-    expect(paid.quota_custom_domains_max_count).toBe(2);
+    expect(paid.customDomainLimit).toBe(2);
     await sql`UPDATE nibrun.subscriptions SET ends_at = ${new Date()} WHERE owner_id = ${ownerId}`;
     expect(await makeApp({ ownerId, slug: 'paid-expired' })).toBe('over-quota');
     expect(await repo.appsAllowed({ ownerId })).toBe(BY_DEFAULT);
-    expect((await repo.findById({ ownerId, appId: paid.id }))?.quota_custom_domains_max_count).toBe(
-      0,
-    );
+    expect((await repo.findById({ ownerId, appId: paid.id }))?.customDomainLimit).toBe(0);
     expect(await repo.listByOwner({ ownerId })).toHaveLength(2);
   });
 

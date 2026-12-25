@@ -43,7 +43,8 @@ import { alwaysOnApps, lockExistingProfile, lockProfile } from '#repositories/pl
 import { Repository, TEXT_ARRAY } from '#repositories/repository.ts';
 import { SubscriptionsRepository } from '#repositories/subscriptions.repository.ts';
 
-export type AppRow = Queries['SelectAppById'];
+type StoredApp = Queries['SelectAppById'];
+export type AppRow = StoredApp & { customDomainLimit: number };
 
 export type ExpirableAppRow = Queries['SelectExpirableApps'];
 
@@ -243,7 +244,7 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
 
       const [app] = await tx.SelectCreatedApp`
         /* @notNull environment_names */
-        SELECT a.id, a.owner_id, a.name, a.slug, a.state, a.activation, a.idle_timeout_ms, a.quota_custom_domains_max_count,
+        SELECT a.id, a.owner_id, a.name, a.slug, a.state, a.activation, a.idle_timeout_ms,
                c.access_kind, c.access_header, c.access_format, c.access_issuer, c.access_audiences,
                c.access_jwks_url,
                a.created_at, a.updated_at, a.volume_storage_migration_state,
@@ -279,7 +280,7 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
   async listByOwner({ ownerId }: { ownerId: OwnerId }): Promise<AppRow[]> {
     const apps = await this.sql.SelectAppsByOwner`
       /* @notNull environment_names */
-      SELECT a.id, a.owner_id, a.name, a.slug, a.state, a.activation, a.idle_timeout_ms, a.quota_custom_domains_max_count,
+      SELECT a.id, a.owner_id, a.name, a.slug, a.state, a.activation, a.idle_timeout_ms,
              c.access_kind, c.access_header, c.access_format, c.access_issuer, c.access_audiences,
              c.access_jwks_url,
              a.created_at, a.updated_at, a.volume_storage_migration_state,
@@ -306,7 +307,7 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
       ORDER BY a.created_at DESC
     `;
     const plan = await new SubscriptionsRepository(this.sql).plan(ownerId);
-    return apps.map((app) => withDomainLimit({ app, included: plan.customDomains }));
+    return apps.map((app) => ({ ...app, customDomainLimit: plan.customDomains }));
   }
 
   /**
@@ -459,7 +460,7 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
   async findById({ appId, ownerId }: OwnedApp): Promise<AppRow | null> {
     const [app] = await this.sql.SelectAppById`
       /* @notNull environment_names */
-      SELECT a.id, a.owner_id, a.name, a.slug, a.state, a.activation, a.idle_timeout_ms, a.quota_custom_domains_max_count,
+      SELECT a.id, a.owner_id, a.name, a.slug, a.state, a.activation, a.idle_timeout_ms,
              c.access_kind, c.access_header, c.access_format, c.access_issuer, c.access_audiences,
              c.access_jwks_url,
              a.created_at, a.updated_at, a.volume_storage_migration_state,
@@ -1122,7 +1123,7 @@ async function appAsChanged({
 }): Promise<AppRow> {
   const [app] = await tx.SelectAppAsChanged`
     /* @notNull environment_names */
-    SELECT a.id, a.owner_id, a.name, a.slug, a.state, a.activation, a.idle_timeout_ms, a.quota_custom_domains_max_count,
+    SELECT a.id, a.owner_id, a.name, a.slug, a.state, a.activation, a.idle_timeout_ms,
            c.access_kind, c.access_header, c.access_format, c.access_issuer, c.access_audiences,
            c.access_jwks_url,
            a.created_at, a.updated_at, a.volume_storage_migration_state,
@@ -1153,16 +1154,9 @@ async function appAsChanged({
   return effectiveApp({ tx, app });
 }
 
-function withDomainLimit({ app, included }: { app: AppRow; included: number }): AppRow {
-  return {
-    ...app,
-    quota_custom_domains_max_count: Math.max(app.quota_custom_domains_max_count, included),
-  };
-}
-
-async function effectiveApp({ tx, app }: { tx: TypedSQL<Queries>; app: AppRow }) {
+async function effectiveApp({ tx, app }: { tx: TypedSQL<Queries>; app: StoredApp }) {
   const plan = await new SubscriptionsRepository(tx).plan(app.owner_id);
-  return withDomainLimit({ app, included: plan.customDomains });
+  return { ...app, customDomainLimit: plan.customDomains };
 }
 
 /**
