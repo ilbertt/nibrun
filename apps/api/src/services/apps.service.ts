@@ -300,9 +300,10 @@ export class AppsService extends Service {
     });
   }
 
-  private sealed({ name, config }: AppPatch): SealedAppPatch {
+  private sealed({ name, activation, config }: AppPatch): SealedAppPatch {
+    const app = { name, ...(activation !== undefined && { activation }) };
     if (!config) {
-      return { name };
+      return app;
     }
     const { environment, access, volumeStorage, ...runtime } = config;
     const rest = {
@@ -313,7 +314,7 @@ export class AppsService extends Service {
       }),
     };
     if (environment === undefined) {
-      return { ...rest, name };
+      return { ...rest, ...app };
     }
 
     const { set, removed } = splitEnvironmentPatch(environment);
@@ -321,7 +322,7 @@ export class AppsService extends Service {
 
     return {
       ...rest,
-      name,
+      ...app,
       environment: { set: sealEnvironment({ key: this.secretsKey, environment: set }), removed },
     };
   }
@@ -345,10 +346,6 @@ export class AppsService extends Service {
     return toPublicApp({ app: requireApp(app), hostnames });
   }
 
-  /**
-   * The name moves and nothing else does: the slug was minted from the first name and is in
-   * somebody's bookmarks by now, so the hostname stays.
-   */
   async update({
     appId,
     ownerId,

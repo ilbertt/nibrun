@@ -19,10 +19,6 @@ export interface ISelectAppAllocationsResult {
     memory_mib: number;
 }
 
-/** Result of query `SetPlanActivation`. */
-export interface ISetPlanActivationResult {
-}
-
 /** Result of query `RegisterHost`. */
 export interface IRegisterHostResult {
     /** The canonical identity assigned by the control plane. */
@@ -1595,7 +1591,6 @@ export interface Queries {
     SetOperationContext: ISetOperationContextResult;
     SelectPlanProfile: ISelectPlanProfileResult;
     SelectAppAllocations: ISelectAppAllocationsResult;
-    SetPlanActivation: ISetPlanActivationResult;
     RegisterHost: IRegisterHostResult;
     SelectHostForIdentity: ISelectHostForIdentityResult;
     ObserveHostReport: IObserveHostReportResult;

@@ -42,12 +42,16 @@ export async function enforcePlan({
   }
 }
 
-export async function lockProfile({ tx, ownerId }: OwnerTransaction) {
+export async function lockExistingProfile({ tx, ownerId }: OwnerTransaction) {
   const [locked] = await tx.LockProfileForAdmission`
     SELECT p.owner_id FROM nibrun.profiles p
     WHERE p.owner_id = ${ownerId} FOR UPDATE
   `;
-  if (!locked) {
+  return locked !== undefined;
+}
+
+export async function lockProfile(input: OwnerTransaction) {
+  if (!(await lockExistingProfile(input))) {
     throw new Error('The owner has no profile.');
   }
 }
