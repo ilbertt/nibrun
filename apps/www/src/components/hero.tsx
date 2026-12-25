@@ -39,30 +39,22 @@ function ProviderName({
       type="button"
       onClick={onRoll}
       aria-label={`Roll ${provider.name}`}
-      className="relative inline-flex cursor-pointer appearance-none items-center border-0 bg-transparent p-0 align-bottom font-[inherit] font-semibold text-[length:inherit] text-foreground"
+      className="inline-flex cursor-pointer appearance-none items-center overflow-hidden border-0 bg-transparent p-0 align-bottom font-[inherit] font-semibold text-[length:inherit] text-foreground"
     >
-      <span
-        aria-hidden="true"
-        className="invisible inline-flex items-center gap-[0.3em] before:size-[1.1em]"
-      >
+      <span key={provider.name} className="provider-name inline-flex items-center gap-[0.3em]">
+        <picture className="scheme-light-dark size-[1.1em] shrink-0">
+          {provider.darkIcon && (
+            <source media="(prefers-color-scheme: dark)" srcSet={provider.darkIcon} />
+          )}
+          <img
+            className="size-full object-contain"
+            src={provider.icon}
+            alt=""
+            width={24}
+            height={24}
+          />
+        </picture>
         {provider.name}
-      </span>
-      <span className="absolute inset-0 inline-flex w-max items-center justify-center overflow-hidden">
-        <span key={provider.name} className="provider-name inline-flex items-center gap-[0.3em]">
-          <picture className="scheme-light-dark size-[1.1em] shrink-0">
-            {provider.darkIcon && (
-              <source media="(prefers-color-scheme: dark)" srcSet={provider.darkIcon} />
-            )}
-            <img
-              className="size-full object-contain"
-              src={provider.icon}
-              alt=""
-              width={24}
-              height={24}
-            />
-          </picture>
-          {provider.name}
-        </span>
       </span>
     </button>
   );
