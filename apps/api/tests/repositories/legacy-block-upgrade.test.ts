@@ -14,20 +14,25 @@ afterAll(async () => {
   await stopTestDatabase(sql);
 }, DATABASE_START_TIMEOUT_MS);
 
-test('a legacy zero remains blocked until cutover', async () => {
+test('only the manual preflight flags a legacy zero; DDL does not gate on account data', async () => {
   await sql`INSERT INTO auth."user" (id,name,email,"emailVerified","createdAt","updatedAt")
     VALUES ('blocked', 'Blocked', 'blocked@example.test', true, now(), now())`;
   await sql`UPDATE nibrun.profiles SET quota_apps_max_count = 0 WHERE owner_id = 'blocked'`;
+  const check = Bun.file(`${import.meta.dir}/../../scripts/preflight/${MIGRATION}`);
+  expect([...(await sql.unsafe(await check.text()))]).toEqual([
+    { owner_id: 'blocked', reason: 'blocked' },
+  ]);
+  expect([
+    ...(await sql`SELECT apps_allowed, apps_left FROM nibrun.app_quotas WHERE owner_id = 'blocked'`),
+  ]).toEqual([{ apps_allowed: 0, apps_left: 0 }]);
   const migration = getMigrations().get(MIGRATION);
   if (!migration) {
     throw new Error(`Missing ${MIGRATION}`);
   }
-  await expect(
-    sql.begin(async (tx) => {
-      await tx.unsafe(await migration.text());
-    }),
-  ).rejects.toThrow('Resolve legacy app blocks');
-  expect([
-    ...(await sql`SELECT apps_allowed, apps_left FROM nibrun.app_quotas WHERE owner_id = 'blocked'`),
-  ]).toEqual([{ apps_allowed: 0, apps_left: 0 }]);
+  await sql.begin(async (tx) => {
+    await tx.unsafe(await migration.text());
+  });
+  expect([...(await sql`SELECT owner_id FROM nibrun.profiles WHERE owner_id='blocked'`)]).toEqual([
+    { owner_id: 'blocked' },
+  ]);
 });
