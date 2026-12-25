@@ -132,6 +132,10 @@ export function Hero() {
           <ProviderName provider={pair.next} onRoll={() => roll({ side: 'next' })} />
         </div>
       </div>
+      <p className="max-w-md text-pretty text-muted-foreground">
+        Build a live web app with a real database from Claude, ChatGPT, or Cursor — or drop a single
+        binary. Every app gets an HTTPS link, persistent storage, and full export. Open source.
+      </p>
       <div className="flex flex-col items-center gap-3">
         <Button
           size="lg"
@@ -144,10 +148,6 @@ export function Hero() {
           Drag & drop
         </Button>
       </div>
-      <p className="max-w-md text-pretty text-muted-foreground">
-        Build a live web app with a real database from Claude, ChatGPT, or Cursor — or drop a single
-        binary. Every app gets an HTTPS link, persistent storage, and full export. Open source.
-      </p>
     </div>
   );
 }
