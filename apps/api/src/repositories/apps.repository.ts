@@ -38,6 +38,7 @@ import {
 } from '#lib/volume-storage.ts';
 import { AccountRepository } from '#repositories/account.repository.ts';
 import type { AppHostnameRow } from '#repositories/app-hostnames.repository.ts';
+import { excessMemoryApps, requireMemory } from '#repositories/memory-limits.ts';
 import { alwaysOnApps, lockExistingProfile, lockProfile } from '#repositories/plan-limits.ts';
 import { Repository, TEXT_ARRAY } from '#repositories/repository.ts';
 import { SubscriptionsRepository } from '#repositories/subscriptions.repository.ts';
@@ -505,7 +506,7 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
   }: OwnedApp & OperationAttribution & { patch: SealedAppPatch }) {
     return this.sql.begin(async (tx) => {
       if (
-        (patch.activation !== undefined || patch.storage) &&
+        (patch.activation !== undefined || patch.memoryMib !== undefined || patch.storage) &&
         !(await lockExistingProfile({ tx, ownerId }))
       ) {
         return null;
@@ -516,13 +517,16 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
       }
 
       const { activation, ...edit } = patch;
-      if (activation !== undefined && locked.state === 'deleting') {
-        throw new ConflictError('Cannot change activation while the app is being deleted.');
+      if (
+        (activation !== undefined || edit.memoryMib !== undefined) &&
+        locked.state === 'deleting'
+      ) {
+        throw new ConflictError(
+          'Cannot change activation or memory while the app is being deleted.',
+        );
       }
       const change = activation === locked.activation ? undefined : activation;
-      if (change === 'always') {
-        await requireAlwaysOnSlot({ tx, ownerId });
-      }
+      await requireCapacity({ tx, ownerId, appId, activation: change, memoryMib: edit.memoryMib });
       await patchLockedApp({ tx, appId, ownerId, client, patch: edit, activation: change });
       return await appAsChanged({ tx, appId, ownerId });
     });
@@ -711,8 +715,8 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
 
   updateState({ appId, ownerId, state, from, client }: StateChange) {
     return this.sql.begin(async (tx) => {
-      if (state === 'active') {
-        await lockProfile({ tx, ownerId });
+      if (state === 'active' && !(await lockExistingProfile({ tx, ownerId }))) {
+        return null;
       }
       const locked = await lockAppForMutation({ tx, appId, ownerId });
       if (!locked || !from.includes(locked.state)) {
@@ -735,7 +739,12 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
 }
 
 async function assertCanResume({ tx, ownerId, appId }: OwnedApp & { tx: TypedSQL<Queries> }) {
-  const { apps } = await new SubscriptionsRepository(tx).plan(ownerId);
+  const { apps, extraMemoryMib } = await new SubscriptionsRepository(tx).plan(ownerId);
+  if (
+    (await excessMemoryApps({ tx, ownerId, extraMemoryMib })).some((row) => row.app_id === appId)
+  ) {
+    throw new ConflictError('Reduce memory and redeploy or add capacity before resuming this app.');
+  }
   if (apps === null) {
     return;
   }
@@ -855,11 +864,26 @@ async function requireAssignableVolume({
   }
 }
 
-async function requireAlwaysOnSlot({ tx, ownerId }: { tx: TypedSQL<Queries>; ownerId: OwnerId }) {
+async function requireCapacity({
+  tx,
+  ownerId,
+  appId,
+  activation,
+  memoryMib,
+}: OwnedApp & {
+  tx: TypedSQL<Queries>;
+  activation: AppActivation | undefined;
+  memoryMib: number | undefined;
+}) {
+  if (activation !== 'always' && memoryMib === undefined) {
+    return;
+  }
   const plan = await new SubscriptionsRepository(tx).plan(ownerId);
-  const slots = await alwaysOnApps({ tx, ownerId });
-  if (slots.length >= plan.alwaysOn) {
+  if (activation === 'always' && (await alwaysOnApps({ tx, ownerId })).length >= plan.alwaysOn) {
     throw new AlwaysOnLimitReachedError();
+  }
+  if (memoryMib !== undefined) {
+    await requireMemory({ tx, ownerId, appId, extraMemoryMib: plan.extraMemoryMib, memoryMib });
   }
 }
 
@@ -963,8 +987,12 @@ export async function appendConfigVersion({
   ) {
     throw new BadRequestError(CLOUDFLARE_ACCESS_DOMAIN_HINT);
   }
-  const { environment: environmentPatch, ...runtimePatch } = patch;
-  const config = { ...previous, ...runtimePatch };
+  const { environment: environmentPatch, memoryMib, ...runtimePatch } = patch;
+  const config = {
+    ...previous,
+    ...runtimePatch,
+    resources: { ...previous.resources, memoryMib: memoryMib ?? previous.resources.memoryMib },
+  };
   const inserted = await insertConfig({ tx, appId, config, volumeStorage: storage ?? current });
 
   // Everything the patch said nothing about, which is every variable there is when it said

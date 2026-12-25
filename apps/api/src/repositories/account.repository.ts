@@ -20,14 +20,11 @@ export class AccountRepository extends Repository implements AccountRepositoryCo
   allocations({ ownerId }: { ownerId: OwnerId }) {
     return this.sql.SelectAppAllocations`
       /* @notNull memory_mib */
-      SELECT a.id, a.activation, COALESCE(c.memory_mib, ${DEFAULT_INSTANCE_RESOURCES.memoryMib}::integer) AS memory_mib
+      SELECT a.id, a.activation, COALESCE(m.reserved_mib, ${DEFAULT_INSTANCE_RESOURCES.memoryMib}::integer) AS memory_mib
       FROM nibrun.apps a
-      LEFT JOIN LATERAL (
-        SELECT memory_mib FROM nibrun.app_configs
-        WHERE app_id = a.id ORDER BY id DESC LIMIT 1
-      ) c ON true
+      LEFT JOIN nibrun.app_memory m ON m.app_id = a.id
       WHERE a.owner_id = ${ownerId} AND a.state IN ('active', 'suspended')
-        AND (a.activation = 'always' OR c.memory_mib > ${DEFAULT_INSTANCE_RESOURCES.memoryMib})
+        AND (a.activation = 'always' OR m.reserved_mib > ${DEFAULT_INSTANCE_RESOURCES.memoryMib})
       ORDER BY a.created_at, a.id
     `;
   }

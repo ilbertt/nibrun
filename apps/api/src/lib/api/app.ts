@@ -1,8 +1,10 @@
+import { DEFAULT_INSTANCE_RESOURCES } from '@repo/api-constants';
 import {
   AppConfigSchema,
   AppHostnameSchema,
   AppIdSchema,
   IdleTimeoutMsSchema,
+  InstanceResourcesSchema,
   TimestampSchema,
 } from '@repo/protocol';
 import { type Brand, type BrandedSchema, stringEnum } from '@repo/typebox-extensions';
@@ -12,6 +14,7 @@ import { DnsLabelSchema } from '#lib/api/dns-label.ts';
 import { TenantEnvironmentPatchSchema } from '#lib/api/environment.ts';
 import { OwnerIdSchema } from '#lib/api/identifiers.ts';
 import { VolumeStorageMigrationSchema } from '#lib/api/volume-storage-migration.ts';
+import { MEMORY_UNIT_MIB } from '#lib/polar/benefits.ts';
 
 // An app is always reachable at the hostname nibrun issued it, so every list of them has one.
 // Exported because the api narrows this array for its own response and would otherwise restate
@@ -100,7 +103,16 @@ export const NewAppConfigSchema = Type.Object(
 export type NewAppConfig = typeof NewAppConfigSchema.static;
 
 const AppConfigPatchSchema = Type.Partial(
-  Type.Object({ ...NewAppConfigSchema.properties, environment: TenantEnvironmentPatchSchema }),
+  Type.Object({
+    ...NewAppConfigSchema.properties,
+    environment: TenantEnvironmentPatchSchema,
+    memoryMib: Type.Integer({
+      minimum: DEFAULT_INSTANCE_RESOURCES.memoryMib,
+      maximum: InstanceResourcesSchema.properties.memoryMib.maximum,
+      multipleOf: MEMORY_UNIT_MIB,
+      description: 'Total memory for this app in MiB. Takes effect on the next deployment.',
+    }),
+  }),
   { additionalProperties: false, minProperties: 1 },
 );
 

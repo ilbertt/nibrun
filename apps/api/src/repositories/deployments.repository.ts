@@ -380,7 +380,7 @@ export class DeploymentsRepository extends Repository implements DeploymentsRepo
 
   /**
    * Replays the earlier artifact and run configuration while preserving the current volume's
-   * storage. A config from before a migration must not redirect the volume back to shared storage.
+   * storage and saved memory. A rollback must not restore a released memory allocation.
    *
    * The deployment being replayed is matched through the app the caller owns, so one belonging
    * to another app is not a deployment this request can name.
@@ -419,13 +419,16 @@ export class DeploymentsRepository extends Repository implements DeploymentsRepo
       const [inserted] = await tx.InsertReplayedDeployment`
         WITH replay_source AS (
           SELECT src.id, src.app_id, src.artifact_id, src.config_id,
-                 latest.config_id AS storage_config_id, latest.host_id
+                 latest.config_id AS storage_config_id, latest.host_id, saved.memory_mib
           FROM nibrun.deployments src
           JOIN nibrun.live_apps a ON a.id = src.app_id
           JOIN LATERAL (
             SELECT d.config_id, d.host_id FROM nibrun.deployments d
             WHERE d.app_id = a.id ORDER BY d.id DESC LIMIT 1
           ) latest ON true
+          JOIN LATERAL (
+            SELECT memory_mib FROM nibrun.app_configs WHERE app_id = a.id ORDER BY id DESC LIMIT 1
+          ) saved ON true
           WHERE src.id = ${rollbackOf} AND src.app_id = ${appId} AND a.owner_id = ${ownerId}
         ), rollback_config AS (
           INSERT INTO nibrun.app_configs (
@@ -444,7 +447,7 @@ export class DeploymentsRepository extends Repository implements DeploymentsRepo
           SELECT previous.access_kind, previous.access_header, previous.access_format, previous.access_issuer,
                  previous.access_audiences, previous.access_jwks_url,
                  previous.app_id, previous.http_port, previous.has_extra_public_port,
-                 previous.args, previous.vcpu_count, previous.memory_mib,
+                 previous.args, previous.vcpu_count, source.memory_mib,
                  previous.health_check_path, previous.health_check_interval_ms,
                  previous.health_check_timeout_ms, previous.health_check_grace_period_ms,
                  previous.health_check_healthy_threshold, previous.health_check_unhealthy_threshold,
@@ -459,7 +462,8 @@ export class DeploymentsRepository extends Repository implements DeploymentsRepo
           FROM replay_source source
           JOIN nibrun.app_configs previous ON previous.id = source.config_id
           JOIN nibrun.app_configs storage ON storage.id = source.storage_config_id
-          WHERE ROW(previous.volume_storage_endpoint, previous.volume_storage_bucket,
+          WHERE previous.memory_mib <> source.memory_mib
+             OR ROW(previous.volume_storage_endpoint, previous.volume_storage_bucket,
                     rtrim(previous.volume_storage_prefix, '/'), previous.volume_storage_region,
                     previous.volume_storage_auth_kind, previous.volume_storage_access_key_id,
                     previous.volume_storage_secret_access_key, previous.volume_storage_session_token,
