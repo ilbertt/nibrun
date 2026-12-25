@@ -17,6 +17,7 @@ type PatchConfig = NonNullable<AppPatch['config']>;
 type StorageInput = NonNullable<CreateConfig['volumeStorage']>;
 
 export type PublicModelAssertions = [
+  Assert<Equal<NonNullable<AppPatch['activation']>, App['activation']>>,
   Assert<Equal<TenantEnvironmentPatch, Record<string, string | null>>>,
   Assert<Equal<NonNullable<CreateConfig['environment']>, Record<string, string>>>,
   Assert<Equal<NonNullable<CronListing['jobs'][number]['environment']>, Record<string, string>>>,

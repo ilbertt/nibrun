@@ -14,12 +14,19 @@ import type {
 import { type AppConfigAction, setOperationContext } from '#db/operation-context.ts';
 import type { Queries } from '#db/queries.gen.ts';
 import { transitionLimit } from '#lib/account-plan.ts';
-import { APP_STATES, type AppHostnameState, type AppName, type AppState } from '#lib/api/app.ts';
+import {
+  APP_STATES,
+  type AppActivation,
+  type AppHostnameState,
+  type AppName,
+  type AppState,
+} from '#lib/api/app.ts';
 import type { DnsLabel } from '#lib/api/dns-label.ts';
 import type { OwnerId } from '#lib/api/identifiers.ts';
 import { accessColumns } from '#lib/app-access.ts';
 import { type SealedConfigPatch, type StoredAppConfig, toAppConfig } from '#lib/app-config.ts';
 import { CUSTOM_KIND } from '#lib/app-hostname.ts';
+import { AlwaysOnLimitReachedError } from '#lib/app-quota.ts';
 import { CustomBucketsDisabledError } from '#lib/custom-bucket-access.ts';
 import { BadRequestError, ConflictError } from '#lib/errors.ts';
 import type { OperationAttribution } from '#lib/operation-client.ts';
@@ -31,7 +38,7 @@ import {
   type VolumeStorageDestination,
 } from '#lib/volume-storage.ts';
 import type { AppHostnameRow } from '#repositories/app-hostnames.repository.ts';
-import { lockProfile } from '#repositories/plan-limits.ts';
+import { alwaysOnApps, lockExistingProfile, lockProfile } from '#repositories/plan-limits.ts';
 import { Repository, TEXT_ARRAY } from '#repositories/repository.ts';
 import { SubscriptionsRepository } from '#repositories/subscriptions.repository.ts';
 
@@ -87,14 +94,10 @@ export type StateChange = OwnedApp &
     from: readonly AppState[];
   };
 
-/**
- * What an owner may change about an app in one request: what they call it, and how it starts.
- * The name is on the app row and the rest is a config version, so the two are written apart
- * and read back together.
- */
 export type SealedAppPatch = SealedConfigPatch & {
   storage?: VolumeStorageDestination;
   name: AppName | undefined;
+  activation?: AppActivation;
 };
 
 /** Everything but `deleted`, which is a host's word for a filesystem that is gone. */
@@ -511,12 +514,26 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
     patch,
   }: OwnedApp & OperationAttribution & { patch: SealedAppPatch }) {
     return this.sql.begin(async (tx) => {
+      if (
+        (patch.activation !== undefined || patch.storage) &&
+        !(await lockExistingProfile({ tx, ownerId }))
+      ) {
+        return null;
+      }
       const locked = await lockAppForMutation({ tx, appId, ownerId });
       if (!locked) {
         return null;
       }
 
-      await patchLockedApp({ tx, appId, ownerId, client, patch });
+      const { activation, ...edit } = patch;
+      if (activation !== undefined && locked.state === 'deleting') {
+        throw new ConflictError('Cannot change activation while the app is being deleted.');
+      }
+      const change = activation === locked.activation ? undefined : activation;
+      if (change === 'always') {
+        await requireAlwaysOnSlot({ tx, ownerId });
+      }
+      await patchLockedApp({ tx, appId, ownerId, client, patch: edit, activation: change });
       return await appAsChanged({ tx, appId, ownerId });
     });
   }
@@ -827,13 +844,35 @@ async function requireAssignableVolume({
   }
 }
 
+async function requireAlwaysOnSlot({ tx, ownerId }: { tx: TypedSQL<Queries>; ownerId: OwnerId }) {
+  const plan = await new SubscriptionsRepository(tx).plan(ownerId);
+  const slots = await alwaysOnApps({ tx, ownerId });
+  if (slots.length >= plan.alwaysOn) {
+    throw new AlwaysOnLimitReachedError();
+  }
+}
+
 export async function patchLockedApp({
   tx,
   appId,
   ownerId,
   client,
+  activation,
   patch: { name, storage, ...config },
-}: OwnedApp & OperationAttribution & { tx: TypedSQL<Queries>; patch: SealedAppPatch }) {
+}: OwnedApp &
+  OperationAttribution & {
+    tx: TypedSQL<Queries>;
+    patch: Omit<SealedAppPatch, 'activation'>;
+    activation: AppActivation | undefined;
+  }) {
+  if (
+    name === undefined &&
+    activation === undefined &&
+    !storage &&
+    Object.keys(config).length === 0
+  ) {
+    return;
+  }
   if (storage) {
     await requireAssignableVolume({ tx, appId, ownerId });
   }
@@ -846,11 +885,16 @@ export async function patchLockedApp({
           storage: storage && assignedStorage({ storage, appId }),
         })
       : undefined;
-  await setOperationContext({ tx, client, configAction });
+  await setOperationContext({
+    tx,
+    client,
+    configAction: activation === undefined ? configAction : 'app.updated',
+  });
 
   await tx.TouchApp`
     UPDATE nibrun.live_apps a
-    SET name = COALESCE(${name ?? null}, a.name)
+    SET name = COALESCE(${name ?? null}, a.name),
+        activation = COALESCE(${activation ?? null}, a.activation)
     WHERE a.id = ${appId} AND a.owner_id = ${ownerId}
   `;
 }

@@ -20,15 +20,6 @@ export interface ISelectAppAllocationsResult {
     memory_mib: number;
 }
 
-/** Result of query `SetPlanActivation`. */
-export interface ISetPlanActivationResult {
-}
-
-/** Result of query `SelectAlwaysOnApps`. */
-export interface ISelectAlwaysOnAppsResult {
-    id: IAppsColumns["id"];
-}
-
 /** Result of query `RegisterHost`. */
 export interface IRegisterHostResult {
     /** The canonical identity assigned by the control plane. */
@@ -1381,6 +1372,11 @@ export interface IUpsertPaidRequestResult {
     requested_ports_amount: IPaidRequestsColumns["requested_ports_amount"];
 }
 
+/** Result of query `SelectAlwaysOnApps`. */
+export interface ISelectAlwaysOnAppsResult {
+    id: IAppsColumns["id"];
+}
+
 /** Result of query `LockProfileForAdmission`. */
 export interface ILockProfileForAdmissionResult {
     owner_id: IProfilesColumns["owner_id"];
@@ -1585,8 +1581,6 @@ export interface Queries {
     SetOperationContext: ISetOperationContextResult;
     SelectPlanProfile: ISelectPlanProfileResult;
     SelectAppAllocations: ISelectAppAllocationsResult;
-    SetPlanActivation: ISetPlanActivationResult;
-    SelectAlwaysOnApps: ISelectAlwaysOnAppsResult;
     RegisterHost: IRegisterHostResult;
     SelectHostForIdentity: ISelectHostForIdentityResult;
     ObserveHostReport: IObserveHostReportResult;
@@ -1700,6 +1694,7 @@ export interface Queries {
     SelectSpentImports: ISelectSpentImportsResult;
     ForgetImportObject: IForgetImportObjectResult;
     UpsertPaidRequest: IUpsertPaidRequestResult;
+    SelectAlwaysOnApps: ISelectAlwaysOnAppsResult;
     LockProfileForAdmission: ILockProfileForAdmissionResult;
     PendingPolarCustomers: IPendingPolarCustomersResult;
     PolarEventCutoff: IPolarEventCutoffResult;
