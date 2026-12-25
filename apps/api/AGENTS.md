@@ -179,13 +179,8 @@ Keep Better Auth's tables, columns, constraints, and indexes aligned with its ge
 The nibrun-owned `add_profile` trigger on `auth.user` is intentionally outside that schema.
 
 **Migrations are schema-only. Never query or manipulate application data during
-migration, even for read-only checks in `DO` blocks.** Keep manual preflight SQL
-in `scripts/preflight/`, outside the migration bundle. Never run it at startup.
-
-Before deploying 0105, reconcile Polar and manually run `scripts/preflight/0105_polar_app_limits.sql`
-against the pre-cutover database. Stop on any rows. Resolve zero-app blocks explicitly:
-the Free plan is not a block. Review uncovered app and always-on allowances, reconcile
-and recheck before dropping the legacy quota. The migration itself will not stop you.
+migration, even for read-only checks in `DO` blocks.** Put one-off operator SQL
+in the PR description, not in the repository. Never run it at startup.
 
 Every table carries a `created_at timestamptz GENERATED ALWAYS AS
 (uuid_extract_timestamp(id)) VIRTUAL` and an `updated_at timestamptz NOT NULL
