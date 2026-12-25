@@ -1,16 +1,3 @@
-DO $$
-BEGIN
-  IF EXISTS (
-    SELECT 1 FROM nibrun.apps a
-    LEFT JOIN nibrun.polar_benefits b USING (owner_id)
-    WHERE a.state IN ('active', 'suspended')
-      AND a.quota_custom_domains_max_count > COALESCE(b.extra_custom_domains, 0)
-  ) THEN
-    RAISE EXCEPTION 'Review legacy domain allowances and migrate them to Polar first';
-  END IF;
-END;
-$$;
-
 -- Rebind the three dependent views before dropping the legacy column.
 ALTER VIEW nibrun.live_apps RENAME TO live_apps_before_polar;
 

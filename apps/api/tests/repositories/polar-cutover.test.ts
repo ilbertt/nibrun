@@ -29,7 +29,12 @@ async function apply(name: string) {
   });
 }
 
-test('cutover stops on uncovered grants or blocks and retains the deployment and hostname after review', async () => {
+async function preflight(name: string) {
+  const file = Bun.file(`${import.meta.dir}/../../scripts/preflight/${name}`);
+  return [...(await sql.unsafe(await file.text()))];
+}
+
+test('manual preflights identify uncovered allowances before DDL and clear after reconciliation', async () => {
   const { ownerId, appId, deploymentId } = await createDeployedApp({
     sql,
     name: 'legacy',
@@ -39,20 +44,27 @@ test('cutover stops on uncovered grants or blocks and retains the deployment and
   await sql`UPDATE nibrun.apps SET activation='always', quota_custom_domains_max_count=1 WHERE id=${appId}`;
   await sql`INSERT INTO nibrun.app_hostnames (app_id,hostname,kind,state) VALUES (${appId},'kept.example.test','custom','active')`;
   await sql`UPDATE nibrun.profiles SET quota_apps_max_count=0 WHERE owner_id=${ownerId}`;
-  await expect(apply(APP_LIMITS)).rejects.toThrow('Resolve legacy app blocks');
+  const alwaysOn = { owner_id: ownerId, reason: 'always-on' };
+  expect(await preflight(APP_LIMITS)).toEqual([alwaysOn, { owner_id: ownerId, reason: 'blocked' }]);
   await sql`UPDATE nibrun.profiles SET quota_apps_max_count=3 WHERE owner_id=${ownerId}`;
-  await expect(apply(APP_LIMITS)).rejects.toThrow('Resolve legacy app blocks');
+  expect(await preflight(APP_LIMITS)).toEqual([alwaysOn, { owner_id: ownerId, reason: 'apps' }]);
   await grant({ sql, ownerId, benefits: { extra_apps: 2 } });
-  await expect(apply(APP_LIMITS)).rejects.toThrow('Review always-on capacity');
+  expect(await preflight(APP_LIMITS)).toEqual([alwaysOn]);
   const benefits = { extra_apps: 2, extra_always_on: 1 };
   await grant({ sql, ownerId, benefits });
-  await apply(APP_LIMITS);
-  await expect(apply(MEMORY)).rejects.toThrow('Migrate existing extra memory');
+  expect(await preflight(APP_LIMITS)).toEqual([]);
+  expect(await preflight(MEMORY)).toEqual([{ owner_id: ownerId, missing_mib: '256' }]);
   const withMemory = { ...benefits, extra_memory_mib: 256 };
   await grant({ sql, ownerId, benefits: withMemory });
-  await apply(MEMORY);
-  await expect(apply(DOMAINS)).rejects.toThrow('Review legacy domain allowances');
+  expect(await preflight(MEMORY)).toEqual([]);
+  expect(await preflight(DOMAINS)).toEqual([{ owner_id: ownerId, app_id: appId, legacy_limit: 1 }]);
   await grant({ sql, ownerId, benefits: { ...withMemory, extra_custom_domains: 1 } });
+  expect(await preflight(DOMAINS)).toEqual([]);
+
+  // The DDL must also succeed independently of the operator's review or the Polar snapshot.
+  await grant({ sql, ownerId, benefits: {} });
+  await apply(APP_LIMITS);
+  await apply(MEMORY);
   await apply(DOMAINS);
   expect([
     ...(await sql`SELECT d.id,d.memory_mib,d.activation,h.hostname FROM nibrun.desired_deployments d
