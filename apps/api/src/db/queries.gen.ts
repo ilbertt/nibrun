@@ -14,6 +14,7 @@ export interface ISelectPlanProfileResult {
 
 /** Result of query `SelectAppAllocations`. */
 export interface ISelectAppAllocationsResult {
+    /** Every reservation belongs to an app. */
     id: IAppsColumns["id"];
     activation: IAppsColumns["activation"];
     memory_mib: number;
@@ -1358,6 +1359,17 @@ export interface ISelectSpentImportsResult {
 export interface IForgetImportObjectResult {
 }
 
+/** Result of query `SelectMemoryReservations`. */
+export interface ISelectMemoryReservationsResult {
+    /** Every reservation belongs to an app. */
+    app_id: IAppsColumns["id"];
+    /** Only apps with a saved configuration. */
+    saved_mib: IAppConfigsColumns["memory_mib"];
+    /** At least the saved configuration is present. */
+    reserved_mib: number;
+    state: IAppsColumns["state"];
+}
+
 /** Result of query `UpsertPaidRequest`. */
 export interface IUpsertPaidRequestResult {
     request_type: IPaidRequestsColumns["request_type"];
@@ -1380,6 +1392,10 @@ export interface IReleaseExcessSlotResult {
 
 /** Result of query `SuspendExcessApps`. */
 export interface ISuspendExcessAppsResult {
+}
+
+/** Result of query `SuspendExcessMemory`. */
+export interface ISuspendExcessMemoryResult {
 }
 
 /** Result of query `LockProfileForAdmission`. */
@@ -1703,10 +1719,12 @@ export interface Queries {
     DeleteAbandonedImport: IDeleteAbandonedImportResult;
     SelectSpentImports: ISelectSpentImportsResult;
     ForgetImportObject: IForgetImportObjectResult;
+    SelectMemoryReservations: ISelectMemoryReservationsResult;
     UpsertPaidRequest: IUpsertPaidRequestResult;
     SelectAlwaysOnApps: ISelectAlwaysOnAppsResult;
     ReleaseExcessSlot: IReleaseExcessSlotResult;
     SuspendExcessApps: ISuspendExcessAppsResult;
+    SuspendExcessMemory: ISuspendExcessMemoryResult;
     LockProfileForAdmission: ILockProfileForAdmissionResult;
     PendingPolarCustomers: IPendingPolarCustomersResult;
     PolarEventCutoff: IPolarEventCutoffResult;
@@ -1907,6 +1925,27 @@ export interface IAppHostsTable {
     relationType: (typeof schema)["app_hosts"]["_relationType"];
     indexes: keyof (typeof schema)["app_hosts"]["_indexes"];
     constraints: keyof (typeof schema)["app_hosts"]["_constraints"];
+}
+
+/** Columns of `app_memory`. */
+export interface IAppMemoryColumns {
+    /** Every reservation belongs to an app. */
+    app_id: import("@repo/protocol").AppId;
+    owner_id: import("#lib/api/identifiers.ts").OwnerId | null;
+    state: import("#lib/api/app.ts").AppState | null;
+    /** Only apps with a saved configuration. */
+    saved_mib: number;
+    deployed_mib: number | null;
+    /** At least the saved configuration is present. */
+    reserved_mib: number;
+}
+
+/** Schema of `app_memory`. */
+export interface IAppMemoryTable {
+    columns: IAppMemoryColumns;
+    relationType: (typeof schema)["app_memory"]["_relationType"];
+    indexes: keyof (typeof schema)["app_memory"]["_indexes"];
+    constraints: keyof (typeof schema)["app_memory"]["_constraints"];
 }
 
 /** Columns of `app_usage`. */
@@ -2816,6 +2855,20 @@ export const schema = {
         _indexes: {},
         _constraints: {}
     },
+    app_memory: {
+        _relationName: "app_memory",
+        _relationType: "view",
+        _columns: {
+            app_id: { _columnName: "app_id", _foreignKeys: {} },
+            owner_id: { _columnName: "owner_id", _foreignKeys: {} },
+            state: { _columnName: "state", _foreignKeys: {} },
+            saved_mib: { _columnName: "saved_mib", _foreignKeys: {} },
+            deployed_mib: { _columnName: "deployed_mib", _foreignKeys: {} },
+            reserved_mib: { _columnName: "reserved_mib", _foreignKeys: {} }
+        },
+        _indexes: {},
+        _constraints: {}
+    },
     app_usage: {
         _relationName: "app_usage",
         _relationType: "table",
@@ -3536,6 +3589,7 @@ export interface Tables {
     app_deadlines: IAppDeadlinesTable;
     app_hostnames: IAppHostnamesTable;
     app_hosts: IAppHostsTable;
+    app_memory: IAppMemoryTable;
     app_usage: IAppUsageTable;
     apps: IAppsTable;
     artifacts: IArtifactsTable;

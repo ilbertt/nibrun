@@ -1,6 +1,7 @@
 import { describe, expect, spyOn, test } from 'bun:test';
 import { StatusMap } from 'elysia';
 import { CustomBucketsDisabledError } from '#lib/custom-bucket-access.ts';
+import { ConflictError } from '#lib/errors.ts';
 import { registeredAccount } from '#tests/controllers/support/accounts.ts';
 import { ORIGIN, type Route, routesUnder, sendJson } from '#tests/controllers/support/api.ts';
 
@@ -8,6 +9,36 @@ const { AppsServicePlugin } = await import('#services/plugins.ts');
 
 const APPS_URL = `${ORIGIN}/api/apps`;
 const APP_URL = `${APPS_URL}/app-1`;
+
+test('only whole in-range memory units reach the account capacity check', async () => {
+  const { cookie, ownerId } = await registeredAccount();
+  const call = spyOn(AppsServicePlugin.decorator.appsService, 'update').mockRejectedValue(
+    new ConflictError('No capacity'),
+  );
+  try {
+    function resize(memoryMib: number) {
+      return sendJson({
+        method: 'PATCH',
+        url: APP_URL,
+        headers: { cookie },
+        body: { config: { memoryMib } },
+      });
+    }
+    const partialUnit = 257;
+    const exceedsMaximum = 32768;
+    for (const invalid of [0, partialUnit, exceedsMaximum]) {
+      expect((await resize(invalid)).status).toBe(StatusMap['Bad Request']);
+    }
+    expect(call).not.toHaveBeenCalled();
+    const memoryMib = 512;
+    expect((await resize(memoryMib)).status).toBe(StatusMap.Conflict);
+    expect(call).toHaveBeenCalledWith(
+      expect.objectContaining({ ownerId, patch: { config: { memoryMib } } }),
+    );
+  } finally {
+    call.mockRestore();
+  }
+});
 
 // The routes this file answers for: the app collection, one app, and its state. Everything
 // deeper has a suite of its own.

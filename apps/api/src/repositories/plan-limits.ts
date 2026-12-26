@@ -4,6 +4,7 @@ import type { Queries } from '#db/queries.gen.ts';
 import type { accountCapacity } from '#lib/account-plan.ts';
 import type { OwnerId } from '#lib/api/identifiers.ts';
 import { OperationClient } from '#lib/operation-client.ts';
+import { excessMemoryApps } from '#repositories/memory-limits.ts';
 
 type OwnerTransaction = { tx: TypedSQL<Queries>; ownerId: OwnerId };
 
@@ -39,6 +40,19 @@ export async function enforcePlan({
       WHERE owner_id = ${ownerId} AND state = 'active'
         AND id IN (SELECT app_id FROM nibrun.excess_apps(${ownerId}, ${limits.apps}))
     `;
+  }
+  for (const row of await excessMemoryApps({
+    tx,
+    ownerId,
+    extraMemoryMib: limits.extraMemoryMib,
+  })) {
+    if (row.state === 'active') {
+      await setOperationContext({ tx, client: OperationClient.System });
+      await tx.SuspendExcessMemory`
+        UPDATE nibrun.apps SET state = 'suspended'
+        WHERE owner_id = ${ownerId} AND id = ${row.app_id} AND state = 'active'
+      `;
+    }
   }
 }
 
