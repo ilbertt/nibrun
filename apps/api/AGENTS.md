@@ -178,11 +178,9 @@ and anonymous account linking. Memory-adapter auth tests do not establish schema
 Keep Better Auth's tables, columns, constraints, and indexes aligned with its generated schema.
 The nibrun-owned `add_profile` trigger on `auth.user` is intentionally outside that schema.
 
-**Migrations carry schema and nothing else — never `INSERT`, `UPDATE` or
-`DELETE` on app tables.** Rows to repair are found by the state they are in and
-fixed by code that runs continuously, so the repair is retried, tested and
-reviewable as behaviour rather than fired once on the next boot with nothing
-watching it.
+**Migrations are schema-only. Never query or manipulate application data during
+migration, even for read-only checks in `DO` blocks.** Put one-off operator SQL
+in the PR description, not in the repository. Never run it at startup.
 
 Every table carries a `created_at timestamptz GENERATED ALWAYS AS
 (uuid_extract_timestamp(id)) VIRTUAL` and an `updated_at timestamptz NOT NULL

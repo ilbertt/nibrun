@@ -1,8 +1,9 @@
 import type { ISubscriptionsColumns, Queries } from '#db/queries.gen.ts';
 import { accountCapacity } from '#lib/account-plan.ts';
+import { CURRENT_SUBSCRIPTION_STATUSES } from '#lib/api/account.ts';
 import type { OwnerId } from '#lib/api/identifiers.ts';
 import type { Benefits } from '#lib/polar/benefits.ts';
-import { lockProfile } from '#repositories/plan-limits.ts';
+import { enforcePlan, lockProfile } from '#repositories/plan-limits.ts';
 import { Repository } from '#repositories/repository.ts';
 
 export type SubscriptionSnapshot = Omit<
@@ -76,6 +77,8 @@ export class SubscriptionsRepository extends Repository implements Subscriptions
           throw new Error('Subscription and benefit observations disagree.');
         }
       }
+      const { limits } = accountCapacity({ subscription: snapshot ?? previous, benefits });
+      await enforcePlan({ tx, ownerId, limits });
       return true;
     });
   }
@@ -90,6 +93,33 @@ export class SubscriptionsRepository extends Repository implements Subscriptions
 
   async plan(ownerId: OwnerId) {
     return (await this.capacity(ownerId)).limits;
+  }
+
+  async expire({ limit }: { limit: number }) {
+    const [active, trialing] = CURRENT_SUBSCRIPTION_STATUSES;
+    const free = accountCapacity({ subscription: null, benefits: null }).limits;
+    const due = await this.sql.SelectOverdueAccounts`
+      SELECT s.owner_id FROM nibrun.subscriptions s
+      LEFT JOIN nibrun.polar_benefits b ON b.owner_id = s.owner_id
+      WHERE (s.status NOT IN (${active}, ${trialing})
+        OR s.current_period_end <= now() OR s.ends_at <= now())
+      AND (EXISTS (
+        SELECT 1 FROM nibrun.apps a WHERE a.owner_id = s.owner_id
+          AND a.activation = 'always' AND a.state IN ('active','suspended')
+        OFFSET ${free.alwaysOn}::integer + COALESCE(b.extra_always_on,0)
+      ) OR EXISTS (
+        SELECT 1 FROM nibrun.excess_apps(s.owner_id, ${free.apps}::integer + COALESCE(b.extra_apps,0)) e
+        WHERE e.state = 'active'
+      ))
+      ORDER BY s.id LIMIT ${limit}
+    `;
+    for (const { owner_id: ownerId } of due) {
+      await this.sql.begin(async (tx) => {
+        await lockProfile({ tx, ownerId });
+        const limits = await new SubscriptionsRepository(tx).plan(ownerId);
+        await enforcePlan({ tx, ownerId, limits });
+      });
+    }
   }
 
   async findByOwner({ ownerId }: { ownerId: OwnerId }): Promise<SubscriptionRow | null> {

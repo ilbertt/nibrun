@@ -9,7 +9,6 @@ export interface ISetOperationContextResult {
 
 /** Result of query `SelectPlanProfile`. */
 export interface ISelectPlanProfileResult {
-    quota_apps_max_count: IProfilesColumns["quota_apps_max_count"];
     feature_custom_buckets_allowed: IProfilesColumns["feature_custom_buckets_allowed"];
 }
 
@@ -283,11 +282,6 @@ export interface IDeleteDisposableAppHostnameResult {
 /** Result of query `SelectAppOwnership`. */
 export interface ISelectAppOwnershipResult {
     id: IAppsColumns["id"];
-}
-
-/** Result of query `SelectAppsAllowed`. */
-export interface ISelectAppsAllowedResult {
-    apps_allowed: IProfilesColumns["quota_apps_max_count"];
 }
 
 /** Result of query `InsertApp`. */
@@ -578,6 +572,11 @@ export interface IDeleteAppUsageByAppResult {
 export interface IUpdateAppStateResult {
 }
 
+/** Result of query `SelectExcessApp`. */
+export interface ISelectExcessAppResult {
+    app_id: string | null;
+}
+
 /** Result of query `InsertAppConfig`. */
 export interface IInsertAppConfigResult {
     id: string;
@@ -655,11 +654,9 @@ export interface ISelectAppForUpdateResult {
     volume_storage_migration_host_id: IAppsColumns["volume_storage_migration_host_id"];
 }
 
-/** Result of query `SelectAppsLeft`. */
-export interface ISelectAppsLeftResult {
-    apps_left: number;
+/** Result of query `SelectAppsHeld`. */
+export interface ISelectAppsHeldResult {
     apps_held: number;
-    apps_allowed: IProfilesColumns["quota_apps_max_count"];
 }
 
 /** Result of query `SelectAnonymousAppsHeld`. */
@@ -1377,6 +1374,14 @@ export interface ISelectAlwaysOnAppsResult {
     id: IAppsColumns["id"];
 }
 
+/** Result of query `ReleaseExcessSlot`. */
+export interface IReleaseExcessSlotResult {
+}
+
+/** Result of query `SuspendExcessApps`. */
+export interface ISuspendExcessAppsResult {
+}
+
 /** Result of query `LockProfileForAdmission`. */
 export interface ILockProfileForAdmissionResult {
     owner_id: IProfilesColumns["owner_id"];
@@ -1455,6 +1460,11 @@ export interface ISelectPolarBenefitsResult {
 /** Result of query `SavePolarBenefits`. */
 export interface ISavePolarBenefitsResult {
     id: IPolarBenefitsColumns["id"];
+}
+
+/** Result of query `SelectOverdueAccounts`. */
+export interface ISelectOverdueAccountsResult {
+    owner_id: ISubscriptionsColumns["owner_id"];
 }
 
 /** Result of query `SelectOwnerSubscription`. */
@@ -1604,7 +1614,6 @@ export interface Queries {
     SelectDisposableAppHostnames: ISelectDisposableAppHostnamesResult;
     DeleteDisposableAppHostname: IDeleteDisposableAppHostnameResult;
     SelectAppOwnership: ISelectAppOwnershipResult;
-    SelectAppsAllowed: ISelectAppsAllowedResult;
     InsertApp: IInsertAppResult;
     InsertAppHostname: IInsertAppHostnameResult;
     SelectCreatedApp: ISelectCreatedAppResult;
@@ -1626,13 +1635,14 @@ export interface Queries {
     DeleteArtifactsByApp: IDeleteArtifactsByAppResult;
     DeleteAppUsageByApp: IDeleteAppUsageByAppResult;
     UpdateAppState: IUpdateAppStateResult;
+    SelectExcessApp: ISelectExcessAppResult;
     InsertAppConfig: IInsertAppConfigResult;
     SelectCustomBucketPermission: ISelectCustomBucketPermissionResult;
     SelectBucketAssignmentState: ISelectBucketAssignmentStateResult;
     TouchApp: ITouchAppResult;
     SelectCurrentAppConfig: ISelectCurrentAppConfigResult;
     SelectAppForUpdate: ISelectAppForUpdateResult;
-    SelectAppsLeft: ISelectAppsLeftResult;
+    SelectAppsHeld: ISelectAppsHeldResult;
     SelectAnonymousAppsHeld: ISelectAnonymousAppsHeldResult;
     SelectAppAsChanged: ISelectAppAsChangedResult;
     SelectAppForOnlyArtifact: ISelectAppForOnlyArtifactResult;
@@ -1695,6 +1705,8 @@ export interface Queries {
     ForgetImportObject: IForgetImportObjectResult;
     UpsertPaidRequest: IUpsertPaidRequestResult;
     SelectAlwaysOnApps: ISelectAlwaysOnAppsResult;
+    ReleaseExcessSlot: IReleaseExcessSlotResult;
+    SuspendExcessApps: ISuspendExcessAppsResult;
     LockProfileForAdmission: ILockProfileForAdmissionResult;
     PendingPolarCustomers: IPendingPolarCustomersResult;
     PolarEventCutoff: IPolarEventCutoffResult;
@@ -1708,6 +1720,7 @@ export interface Queries {
     SelectGrantedCustomers: ISelectGrantedCustomersResult;
     SelectPolarBenefits: ISelectPolarBenefitsResult;
     SavePolarBenefits: ISavePolarBenefitsResult;
+    SelectOverdueAccounts: ISelectOverdueAccountsResult;
     SelectOwnerSubscription: ISelectOwnerSubscriptionResult;
     SaveOwnerSubscription: ISaveOwnerSubscriptionResult;
     SelectTrustedWorkflow: ISelectTrustedWorkflowResult;
@@ -1894,22 +1907,6 @@ export interface IAppHostsTable {
     relationType: (typeof schema)["app_hosts"]["_relationType"];
     indexes: keyof (typeof schema)["app_hosts"]["_indexes"];
     constraints: keyof (typeof schema)["app_hosts"]["_constraints"];
-}
-
-/** Columns of `app_quotas`. */
-export interface IAppQuotasColumns {
-    owner_id: import("#lib/api/identifiers.ts").OwnerId | null;
-    apps_held: number | null;
-    apps_allowed: number | null;
-    apps_left: number | null;
-}
-
-/** Schema of `app_quotas`. */
-export interface IAppQuotasTable {
-    columns: IAppQuotasColumns;
-    relationType: (typeof schema)["app_quotas"]["_relationType"];
-    indexes: keyof (typeof schema)["app_quotas"]["_indexes"];
-    constraints: keyof (typeof schema)["app_quotas"]["_constraints"];
 }
 
 /** Columns of `app_usage`. */
@@ -2538,7 +2535,6 @@ export interface IProfilesColumns {
     /** Derived from the uuidv7 id; the moment the row was created. */
     created_at: Date;
     updated_at: Date;
-    quota_apps_max_count: number;
     /** How long an app of this owner's is kept before it is deleted; null keeps it until the owner does. */
     app_lifetime_seconds: number | null;
     feature_custom_buckets_allowed: boolean;
@@ -2816,18 +2812,6 @@ export const schema = {
             app_id: { _columnName: "app_id", _foreignKeys: {} },
             deployment_id: { _columnName: "deployment_id", _foreignKeys: {} },
             host_id: { _columnName: "host_id", _foreignKeys: {} }
-        },
-        _indexes: {},
-        _constraints: {}
-    },
-    app_quotas: {
-        _relationName: "app_quotas",
-        _relationType: "view",
-        _columns: {
-            owner_id: { _columnName: "owner_id", _foreignKeys: {} },
-            apps_held: { _columnName: "apps_held", _foreignKeys: {} },
-            apps_allowed: { _columnName: "apps_allowed", _foreignKeys: {} },
-            apps_left: { _columnName: "apps_left", _foreignKeys: {} }
         },
         _indexes: {},
         _constraints: {}
@@ -3436,7 +3420,6 @@ export const schema = {
             owner_id: { _columnName: "owner_id", _foreignKeys: { profiles_owner_id_fkey: { _constraintName: "profiles_owner_id_fkey", _references: { _relationName: "user", _columnName: "id" } } } },
             created_at: { _columnName: "created_at", _foreignKeys: {} },
             updated_at: { _columnName: "updated_at", _foreignKeys: {} },
-            quota_apps_max_count: { _columnName: "quota_apps_max_count", _foreignKeys: {} },
             app_lifetime_seconds: { _columnName: "app_lifetime_seconds", _foreignKeys: {} },
             feature_custom_buckets_allowed: { _columnName: "feature_custom_buckets_allowed", _foreignKeys: {} }
         },
@@ -3448,8 +3431,7 @@ export const schema = {
             profiles_app_lifetime_seconds_check: { _constraintName: "profiles_app_lifetime_seconds_check" },
             profiles_owner_id_fkey: { _constraintName: "profiles_owner_id_fkey" },
             profiles_owner_id_key: { _constraintName: "profiles_owner_id_key" },
-            profiles_pkey: { _constraintName: "profiles_pkey" },
-            profiles_quota_apps_max_count_check: { _constraintName: "profiles_quota_apps_max_count_check" }
+            profiles_pkey: { _constraintName: "profiles_pkey" }
         }
     },
     purgeable_apps: {
@@ -3554,7 +3536,6 @@ export interface Tables {
     app_deadlines: IAppDeadlinesTable;
     app_hostnames: IAppHostnamesTable;
     app_hosts: IAppHostsTable;
-    app_quotas: IAppQuotasTable;
     app_usage: IAppUsageTable;
     apps: IAppsTable;
     artifacts: IArtifactsTable;

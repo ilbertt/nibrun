@@ -5,7 +5,8 @@ import { Type } from '@sinclair/typebox';
 
 const Count = Type.Integer({ minimum: 0 });
 
-export const CurrentSubscriptionStatusSchema = stringEnum(['active', 'trialing']);
+export const CURRENT_SUBSCRIPTION_STATUSES = ['active', 'trialing'] as const;
+export const CurrentSubscriptionStatusSchema = stringEnum(CURRENT_SUBSCRIPTION_STATUSES);
 
 export const AccountSchema = Type.Object({
   billing: Type.Object({

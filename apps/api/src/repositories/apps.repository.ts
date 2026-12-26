@@ -13,7 +13,6 @@ import type {
 } from '@repo/protocol';
 import { type AppConfigAction, setOperationContext } from '#db/operation-context.ts';
 import type { Queries } from '#db/queries.gen.ts';
-import { transitionLimit } from '#lib/account-plan.ts';
 import {
   APP_STATES,
   type AppActivation,
@@ -37,6 +36,7 @@ import {
   type StoredVolumeStorage,
   type VolumeStorageDestination,
 } from '#lib/volume-storage.ts';
+import { AccountRepository } from '#repositories/account.repository.ts';
 import type { AppHostnameRow } from '#repositories/app-hostnames.repository.ts';
 import { alwaysOnApps, lockExistingProfile, lockProfile } from '#repositories/plan-limits.ts';
 import { Repository, TEXT_ARRAY } from '#repositories/repository.ts';
@@ -134,6 +134,7 @@ export abstract class AppsRepositoryContract {
   abstract isOwnedBy(input: OwnedApp): Promise<boolean>;
   abstract listPurgeable(input: { limit: number }): Promise<AppId[]>;
   abstract listExpirable(input: { limit: number }): Promise<ExpirableAppRow[]>;
+  abstract expirePlans(input: { limit: number }): Promise<void>;
   abstract reassign(input: { from: OwnerId; to: OwnerId }): Promise<AppId[]>;
   abstract listLeftovers(input: { appId: AppId }): Promise<Leftovers>;
   abstract purge(input: { appId: AppId }): Promise<void>;
@@ -142,9 +143,6 @@ export abstract class AppsRepositoryContract {
 export const PLATFORM_KIND: AppHostnameKind = 'platform';
 
 const ACTIVE_STATE: AppHostnameState = 'active';
-
-/** `apps_left` is floored at zero by the view, so this is the whole of "no room". */
-const NONE_LEFT = 0;
 
 export class AppsRepository extends Repository implements AppsRepositoryContract {
   async isOwnedBy({ appId, ownerId }: OwnedApp): Promise<boolean> {
@@ -156,22 +154,15 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
     return row !== undefined;
   }
 
-  /**
-   * How many apps this owner may have, or `null` for an owner with no profile to read it off.
-   * Asked only where `create` has already declined, so the usual path is the one write it was and
-   * this is what turns that refusal into a sentence naming the number.
-   */
   async appsAllowed({ ownerId }: { ownerId: OwnerId }): Promise<number | null> {
-    const plan = await new SubscriptionsRepository(this.sql).plan(ownerId);
-    if (plan.apps === null) {
+    if (!(await new AccountRepository(this.sql).profile({ ownerId }))) {
       return null;
     }
-    const [row] = await this.sql.SelectAppsAllowed`
-      SELECT q.apps_allowed
-      FROM nibrun.app_quotas q
-      WHERE q.owner_id = ${ownerId}
-    `;
-    return row ? transitionLimit({ legacy: row.apps_allowed, apps: plan.apps }) : null;
+    return (await new SubscriptionsRepository(this.sql).plan(ownerId)).apps;
+  }
+
+  expirePlans({ limit }: { limit: number }) {
+    return new SubscriptionsRepository(this.sql).expire({ limit });
   }
 
   /**
@@ -187,8 +178,7 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
    * The profile rather than the apps, because the rows that must not appear underneath the count
    * are the ones that do not exist yet, and an owner at none has no app of their own to lock. The
    * profile rather than `auth."user"`, because that table is better-auth's and writes its own rows
-   * on every sign-in — this is nibrun's row about the same person, and it is the one carrying the
-   * number being decided against.
+   * on every sign-in — this is nibrun's row about the same person.
    *
    * The platform-wide count has no row to lock, so it takes an advisory lock for the transaction
    * instead — after the profile's, so every stranger takes the two in the same order.
@@ -721,12 +711,18 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
 
   updateState({ appId, ownerId, state, from, client }: StateChange) {
     return this.sql.begin(async (tx) => {
+      if (state === 'active') {
+        await lockProfile({ tx, ownerId });
+      }
       const locked = await lockAppForMutation({ tx, appId, ownerId });
       if (!locked || !from.includes(locked.state)) {
         return null;
       }
       if (locked.state === state) {
         return await appAsChanged({ tx, appId, ownerId });
+      }
+      if (state === 'active') {
+        await assertCanResume({ tx, ownerId, appId });
       }
       await setOperationContext({ tx, client });
       await tx.UpdateAppState`
@@ -735,6 +731,21 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
       `;
       return await appAsChanged({ tx, appId, ownerId });
     });
+  }
+}
+
+async function assertCanResume({ tx, ownerId, appId }: OwnedApp & { tx: TypedSQL<Queries> }) {
+  const { apps } = await new SubscriptionsRepository(tx).plan(ownerId);
+  if (apps === null) {
+    return;
+  }
+  const [excess] = await tx.SelectExcessApp`
+    SELECT app_id FROM nibrun.excess_apps(${ownerId}, ${apps}) WHERE app_id = ${appId}
+  `;
+  if (excess) {
+    throw new ConflictError(
+      'This app exceeds your plan limit. Upgrade or remove another app to resume it.',
+    );
   }
 }
 
@@ -1023,21 +1034,18 @@ async function ownerHasRoom({
   ownerId: OwnerId;
 }): Promise<boolean> {
   await lockProfile({ tx, ownerId });
-  const [room] = await tx.SelectAppsLeft`
-    /* @notNull apps_left apps_held */
-    SELECT q.apps_left, q.apps_held, q.apps_allowed
-    FROM nibrun.app_quotas q
-    WHERE q.owner_id = ${ownerId}
-  `;
-  if (!room) {
-    throw new Error('An owner with a profile has no quota.');
-  }
-  if (room.apps_left !== NONE_LEFT) {
+  const { apps } = await new SubscriptionsRepository(tx).plan(ownerId);
+  if (apps === null) {
     return true;
   }
-  const plan = await new SubscriptionsRepository(tx).plan(ownerId);
-  const limit = transitionLimit({ legacy: room.apps_allowed, apps: plan.apps });
-  return limit === null || room.apps_held < limit;
+  const [held] = await tx.SelectAppsHeld`
+    /* @notNull apps_held */
+    SELECT count(*)::int AS apps_held FROM nibrun.live_apps WHERE owner_id = ${ownerId}
+  `;
+  if (!held) {
+    throw new Error('Counting apps returned no row.');
+  }
+  return held.apps_held < apps;
 }
 
 /**
