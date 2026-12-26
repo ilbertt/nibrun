@@ -1,27 +1,37 @@
-const CEREMONY = [
-  'A container image',
-  'A managed Postgres',
-  'An object storage bucket',
-  'A load balancer, for one instance',
-  'A VM to ssh into',
-  'A firewall to open',
-  'TLS to renew',
-  'An OS to keep updated',
+const USUAL = [
+  'Locked to one AI',
+  'Locked to one editor',
+  'A database to provision',
+  'A URL to set up',
+  'Files that vanish on the next update',
+  'No way to take the app with you',
 ];
 
-const ESSENTIALS = ['A machine to run on', 'A disk to write to'];
+const OUTCOMES = [
+  'Any AI you already use',
+  'A live HTTPS link',
+  'A database and files that stay',
+  'The whole app, exported, anytime',
+];
 
 export function WhatItActuallyNeeds() {
   return (
     <section className="flex w-full flex-col gap-10 border-border/60 border-t py-16 sm:py-20">
-      <h2 className="max-w-2xl font-semibold text-2xl tracking-tight sm:text-3xl">
-        A small app doesn&apos;t need infrastructure.
-      </h2>
+      <div className="flex max-w-2xl flex-col gap-4">
+        <h2 className="font-semibold text-2xl tracking-tight sm:text-3xl">
+          A live app should not be stuck in one tool.
+        </h2>
+        <p className="text-pretty text-muted-foreground">
+          Build a live web app with a real database from Claude, ChatGPT, or Cursor — or drop a
+          single binary. Every app gets an HTTPS link, persistent storage, and full export. Open
+          source.
+        </p>
+      </div>
       <div className="grid gap-10 sm:grid-cols-2 sm:gap-0">
         <div className="flex flex-col gap-4 sm:pr-10">
-          <h3 className="text-muted-foreground text-sm">What it usually gets</h3>
+          <h3 className="text-muted-foreground text-sm">What usually happens</h3>
           <ul className="flex flex-col gap-3">
-            {CEREMONY.map((item) => (
+            {USUAL.map((item) => (
               <li
                 key={item}
                 className="text-muted-foreground/70 line-through decoration-2 decoration-destructive/70"
@@ -32,9 +42,9 @@ export function WhatItActuallyNeeds() {
           </ul>
         </div>
         <div className="flex flex-col gap-4 sm:border-border/60 sm:border-l sm:pl-10 lg:pl-16">
-          <h3 className="text-muted-foreground text-sm">What it actually needs</h3>
+          <h3 className="text-muted-foreground text-sm">What you get</h3>
           <ul className="flex flex-col gap-3">
-            {ESSENTIALS.map((item) => (
+            {OUTCOMES.map((item) => (
               <li key={item} className="font-medium text-lg text-primary">
                 {item}
               </li>

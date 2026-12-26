@@ -32,7 +32,17 @@ const outputSchema = fromTypeBox(DirectoryListingSchema);
 
 type ListFilesOutput = StandardSchemaWithJSON.InferOutput<typeof outputSchema>;
 
-export function registerListFilesTool({
+export const listFilesTool = {
+  name: MCP_TOOL_NAMES.listFiles,
+  config: {
+    title: 'List application files',
+    description:
+      'List one directory on an app’s persistent data volume using its newest deployment, including pending, stopped or failed releases. The result identifies the directory in path. Each item in entries gives a name, kind, sizeBytes and modifiedAt. When truncated is true, the listing is incomplete. Only immediate entries are listed. Requires a deployment and a response from the host holding the volume.',
+  },
+  register: registerListFilesTool,
+};
+
+function registerListFilesTool({
   server,
   appsService,
   deploymentsService,
@@ -47,11 +57,9 @@ export function registerListFilesTool({
 }) {
   registerTool({
     server,
-    name: MCP_TOOL_NAMES.listFiles,
+    name: listFilesTool.name,
     config: {
-      title: 'List application files',
-      description:
-        'List one directory on an app’s persistent data volume using its newest deployment, including pending, stopped or failed releases. The result identifies the directory in path. Each item in entries gives a name, kind, sizeBytes and modifiedAt. When truncated is true, the listing is incomplete. Only immediate entries are listed. Requires a deployment and a response from the host holding the volume.',
+      ...listFilesTool.config,
       inputSchema,
       outputSchema,
       annotations: {

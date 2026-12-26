@@ -30,7 +30,17 @@ const outputSchema = fromTypeBox(Type.Object({ result: HranaStmtResultSchema }))
 type QueryDatabaseInput = StandardSchemaWithJSON.InferOutput<typeof inputSchema>;
 type QueryDatabaseOutput = StandardSchemaWithJSON.InferOutput<typeof outputSchema>;
 
-export function registerQueryDatabaseTool({
+export const queryDatabaseTool = {
+  name: MCP_TOOL_NAMES.queryDatabase,
+  config: {
+    title: 'Query nibrun database',
+    description:
+      'Execute one read-only SQL statement against a SQLite file on an app owned by your connected nibrun account. The running deployment and database connection are selected automatically. A saved connection is created if needed. result.cols describes the columns in order, and each array in result.rows contains their typed values in that order. result.affected_row_count and result.last_insert_rowid carry the affected row count and last insert row ID.',
+  },
+  register: registerQueryDatabaseTool,
+};
+
+function registerQueryDatabaseTool({
   server,
   sqliteService,
   ownerId,
@@ -41,11 +51,9 @@ export function registerQueryDatabaseTool({
 }) {
   registerTool({
     server,
-    name: MCP_TOOL_NAMES.queryDatabase,
+    name: queryDatabaseTool.name,
     config: {
-      title: 'Query nibrun database',
-      description:
-        'Execute one read-only SQL statement against a SQLite file on an app owned by your connected nibrun account. The running deployment and database connection are selected automatically. A saved connection is created if needed. result.cols describes the columns in order, and each array in result.rows contains their typed values in that order. result.affected_row_count and result.last_insert_rowid carry the affected row count and last insert row ID.',
+      ...queryDatabaseTool.config,
       inputSchema,
       outputSchema,
       annotations: {

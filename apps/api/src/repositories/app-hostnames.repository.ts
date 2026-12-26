@@ -9,6 +9,7 @@ import { ConflictError } from '#lib/errors.ts';
 import { lockApp } from '#repositories/apps.repository.ts';
 import type { EdgeReport } from '#repositories/custom-hostnames.repository.ts';
 import { Repository, TEXT_ARRAY } from '#repositories/repository.ts';
+import { SubscriptionsRepository } from '#repositories/subscriptions.repository.ts';
 
 export type AppHostnameRow = Queries['SelectAppHostnamesByApp'];
 export type OwnedAppHostnameRow = Queries['SelectAppHostnamesByOwner'];
@@ -134,13 +135,14 @@ export class AppHostnamesRepository extends Repository implements AppHostnamesRe
       if (!(await lockApp({ tx, appId, ownerId }))) {
         return null;
       }
+      const plan = await new SubscriptionsRepository(tx).plan(ownerId);
       const [row] = await tx.ClaimCustomAppHostname`
       /* @type state import('#lib/api/app.ts').AppHostnameState | null */
       WITH app AS (
         SELECT a.id, (
           SELECT count(*) FROM nibrun.app_hostnames h
           WHERE h.app_id = a.id AND h.kind = ${CUSTOM_KIND}
-        ) < a.quota_custom_domains_max_count AS has_capacity
+        ) < GREATEST(a.quota_custom_domains_max_count, ${plan.customDomains}::integer) AS has_capacity
         FROM nibrun.live_apps a
         WHERE a.id = ${appId} AND a.owner_id = ${ownerId}
       ), created AS (

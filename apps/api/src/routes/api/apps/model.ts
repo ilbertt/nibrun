@@ -1,4 +1,4 @@
-import { CUSTOM_BUCKETS_DISABLED_CODE } from '@repo/api-constants';
+import { ALWAYS_ON_LIMIT_REACHED_CODE, CUSTOM_BUCKETS_DISABLED_CODE } from '@repo/api-constants';
 import {
   AppConfigSchema,
   AppHostnameSchema,
@@ -75,6 +75,11 @@ export const AppResponseSchema = t.Composite([
 ]);
 
 export const AppRequestErrorSchema = t.Object({ error: t.String() });
+
+export const AppPatchConflictSchema = t.Object({
+  ...AppRequestErrorSchema.properties,
+  code: t.Optional(t.Literal(ALWAYS_ON_LIMIT_REACHED_CODE)),
+});
 
 export const AppForbiddenResponseSchema = t.Object({
   ...AppRequestErrorSchema.properties,

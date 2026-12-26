@@ -36,7 +36,7 @@ test('only explicit production settings send credentials to the live API', async
   });
   for (const server of ['sandbox', 'production'] as const) {
     const client = createPolarClient({ ...sandbox, server });
-    await listSubscriptions(client)();
+    await listSubscriptions(client.billing)();
   }
   expect(origins.map((url) => new URL(url).origin)).toEqual([
     'https://sandbox-api.polar.sh',
@@ -47,7 +47,7 @@ test('only explicit production settings send credentials to the live API', async
 test('invalid upstream responses and errors never leak their contents', async () => {
   for (const status of [StatusMap.OK, StatusMap.Unauthorized]) {
     const client = mockPolar(() => Promise.resolve(new Response('private', { status })));
-    const request = polarRequest(() => listSubscriptions(client)());
+    const request = polarRequest(() => listSubscriptions(client.billing)());
     await expect(request).rejects.toBeInstanceOf(BadGatewayError);
     await expect(request).rejects.not.toThrow('private');
   }

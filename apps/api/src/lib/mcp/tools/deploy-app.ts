@@ -109,7 +109,16 @@ const outputSchema = fromTypeBox(
 
 type DeployAppOutput = StandardSchemaWithJSON.InferOutput<typeof outputSchema>;
 
-export function registerDeployAppTool({
+export const deployAppTool = {
+  name: MCP_TOOL_NAMES.deployApp,
+  config: {
+    title: 'Deploy an application',
+    description: `Create or redeploy an app from a Linux x86_64 binary or a public digest-pinned OCI image. Set the image program and working directory explicitly. Redeploying replaces its current release. Include chatId if your current chat ID is available; omit it rather than guessing. For local files without native file binding, call ${MCP_TOOL_NAMES.prepareDeploy} first. Read ${DEPLOY_TO_NIBRUN_SKILL_URI} via resources/read for the workflow.`,
+  },
+  register: registerDeployAppTool,
+};
+
+function registerDeployAppTool({
   server,
   appsService,
   artifactsService,
@@ -128,10 +137,9 @@ export function registerDeployAppTool({
 }) {
   registerTool({
     server,
-    name: MCP_TOOL_NAMES.deployApp,
+    name: deployAppTool.name,
     config: {
-      title: 'Deploy an application',
-      description: `Create or redeploy an app from a Linux x86_64 binary or a public digest-pinned OCI image. Set the image program and working directory explicitly. Redeploying replaces its current release. Include chatId if your current chat ID is available; omit it rather than guessing. For local files without native file binding, call ${MCP_TOOL_NAMES.prepareDeploy} first. Read ${DEPLOY_TO_NIBRUN_SKILL_URI} via resources/read for the workflow.`,
+      ...deployAppTool.config,
       inputSchema,
       outputSchema,
       annotations: {

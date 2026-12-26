@@ -2,6 +2,10 @@ import type { AppId, OciImage } from '@repo/protocol';
 import type { ImageArtifact } from '#lib/api/artifact.ts';
 import type { ArtifactId, OwnerId } from '#lib/api/identifiers.ts';
 import { BadRequestError } from '#lib/errors.ts';
+import {
+  publicImageRegistry,
+  supportedPublicImageRegistries,
+} from '#lib/public-image-registries.ts';
 import { toTimestamp } from '#lib/timestamp.ts';
 import type {
   ImageArtifactRow,
@@ -10,7 +14,6 @@ import type {
 import { type ArtifactUploadGrant, takenPlace } from '#services/artifacts.service.ts';
 import { Service } from '#services/service.ts';
 
-const PUBLIC_REGISTRIES = new Set(['docker.io', 'ghcr.io', 'quay.io', 'public.ecr.aws']);
 type OwnedApp = { appId: AppId; ownerId: OwnerId };
 
 function toImageArtifact(row: ImageArtifactRow): ImageArtifact {
@@ -44,9 +47,9 @@ export class ImageArtifactsService extends Service {
     isAnonymous: boolean;
     deploymentGrant: ArtifactUploadGrant | null;
   }): Promise<ImageArtifact> {
-    if (!PUBLIC_REGISTRIES.has(image.repository.split('/')[0] ?? '')) {
+    if (publicImageRegistry(image.repository.split('/')[0] ?? '') === undefined) {
       throw new BadRequestError(
-        `Supported public image registries: ${[...PUBLIC_REGISTRIES].join(', ')}.`,
+        `Supported public image registries: ${supportedPublicImageRegistries()}.`,
       );
     }
     return toImageArtifact(

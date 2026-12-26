@@ -1,5 +1,5 @@
+import { PageBackdrop } from '@repo/ui/custom/page-backdrop';
 import type { ReactNode } from 'react';
-import { PageBackdrop } from '#components/page-backdrop.tsx';
 import { SiteHeader } from '#components/site-header.tsx';
 import '#styles/prose.css';
 
@@ -14,7 +14,7 @@ export function ContentPage({ title, description, children }: ContentPageProps) 
     <>
       <PageBackdrop />
       <main className="mx-auto flex w-full max-w-3xl flex-col px-6 pb-16 sm:pb-20">
-        <SiteHeader />
+        <SiteHeader spacing="roomy" />
         <article>
           <header className="flex flex-col gap-4 pb-10">
             <h1 className="text-balance font-semibold text-4xl tracking-tight">{title}</h1>

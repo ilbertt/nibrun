@@ -1,6 +1,16 @@
-import { APP_QUOTA_EXCEEDED_CODE } from '@repo/api-constants';
+import { ALWAYS_ON_LIMIT_REACHED_CODE, APP_QUOTA_EXCEEDED_CODE } from '@repo/api-constants';
 import type { AppQuotaExceededResponse } from '#lib/api/app-quota.ts';
-import { ForbiddenError } from '#lib/errors.ts';
+import { ConflictError, ForbiddenError } from '#lib/errors.ts';
+
+export class AlwaysOnLimitReachedError extends ConflictError {
+  constructor() {
+    super('No always-on slots available on this plan.');
+  }
+
+  override get response() {
+    return { error: this.message, code: ALWAYS_ON_LIMIT_REACHED_CODE } as const;
+  }
+}
 
 export class AppQuotaExceededError extends ForbiddenError {
   readonly appsAllowed: number;

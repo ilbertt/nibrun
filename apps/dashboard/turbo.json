@@ -3,7 +3,12 @@
   "extends": ["//"],
   "tasks": {
     "build": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/sqlite-explorer/**"]
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/api/src/lib/mcp/setup-page.tsx",
+        "$TURBO_ROOT$/packages/sqlite-explorer/**",
+        "$TURBO_ROOT$/packages/ui/**"
+      ]
     }
   }
 }

@@ -23,12 +23,14 @@ function site(fields: Omit<Site, 'ogImage'>): Site {
   };
 }
 
+export const WWW_TAGLINE = 'Switch AIs. Keep building';
+
 export const WWW_SITE = site({
   url: `https://${BASE_DOMAIN}`,
   devUrl: 'http://localhost:3002',
-  title: `${PRODUCT_NAME} — one-click deployment for any single-binary app`,
+  title: `${PRODUCT_NAME} — Build live apps from any AI, with no lock-in`,
   description:
-    "Small apps don't need to scale. Drop a compiled binary and get a microVM of its own, a persistent filesystem, and an HTTPS URL. Export the binary and the whole disk whenever you want.",
+    'Build a live web app from Claude, ChatGPT, or Cursor and switch AIs anytime. Instant HTTPS link, real database, full export, and 100% open source.',
 });
 
 export const DASHBOARD_SITE = site({

@@ -7,7 +7,7 @@ import { DASHBOARD_ORIGIN } from '#lib/dashboard-origin.ts';
 export function DashboardLink() {
   return (
     <Button size="sm" render={<a href={DASHBOARD_ORIGIN} />} onClick={trackDashboard}>
-      Deploy
+      Dashboard
     </Button>
   );
 }

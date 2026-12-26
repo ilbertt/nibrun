@@ -1,5 +1,4 @@
 import { trackEvent } from '@repo/analytics';
-import { LLMS_TXT_PATH } from '@repo/global-constants';
 import { Button } from '@repo/ui/components/button';
 import { Link } from '@tanstack/react-router';
 import { DashboardLink } from '#components/dashboard-link.tsx';
@@ -9,14 +8,15 @@ import { HomeLink } from '#components/home-link.tsx';
 // Equal outer columns are what hold the middle one to the centre of the page, and they cost the
 // width of the wider side twice — which a phone does not have. Below `sm` the middle takes the
 // free space instead, and only the pair at the end stays pinned to it.
-export function SiteHeader() {
+export function SiteHeader({ spacing }: { readonly spacing: 'compact' | 'roomy' }) {
   return (
-    <header className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-1 pt-5 pb-16 sm:grid-cols-[1fr_auto_1fr]">
+    <header
+      className={`grid w-full grid-cols-[auto_1fr_auto] items-center gap-1 pt-5 pb-8 sm:grid-cols-[1fr_auto_1fr] ${spacing === 'roomy' ? 'sm:pb-32' : ''}`}
+    >
       <HomeLink />
       <div className="flex items-center justify-center gap-1">
-        {/* Hidden below `sm` for the same reason as llms.txt: the row is Pricing, Blog, the star
-            and the deploy key, and a fourth label puts the page into horizontal scroll on a
-            phone. The catalog is what a phone arrives on from search rather than navigates to. */}
+        {/* Below `sm` the labels leave the header. Logo, star and dashboard already fill a
+            phone; Apps, Blog and Pricing stay in the footer and on the page. */}
         <Button
           variant="ghost"
           size="sm"
@@ -25,7 +25,12 @@ export function SiteHeader() {
         >
           Apps
         </Button>
-        <Button variant="ghost" size="sm" render={<Link to="/blog" />}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="hidden sm:inline-flex"
+          render={<Link to="/blog" />}
+        >
           Blog
         </Button>
         {/* Routed to the page rather than the fragment alone: this header is on the blog too, and
@@ -33,20 +38,13 @@ export function SiteHeader() {
         <Button
           variant="ghost"
           size="sm"
+          className="hidden sm:inline-flex"
           render={<Link to="/" hash="pricing" />}
           onClick={() =>
             trackEvent({ name: 'pricing_link_clicked', data: { cta_placement: 'header' } })
           }
         >
           Pricing
-        </Button>
-        <Button
-          variant="ghost"
-          size="xs"
-          className="hidden text-muted-foreground underline underline-offset-4 sm:inline-flex"
-          render={<a href={LLMS_TXT_PATH} />}
-        >
-          llms.txt
         </Button>
       </div>
       <div className="flex items-center justify-end gap-1">

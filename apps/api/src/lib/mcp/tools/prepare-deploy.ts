@@ -50,7 +50,16 @@ const outputSchema = fromTypeBox(
 type PrepareDeployInput = StandardSchemaWithJSON.InferOutput<typeof inputSchema>;
 type PrepareDeployOutput = StandardSchemaWithJSON.InferOutput<typeof outputSchema>;
 
-export function registerPrepareDeployTool({
+export const prepareDeployTool = {
+  name: MCP_TOOL_NAMES.prepareDeploy,
+  config: {
+    title: 'Prepare nibrun deployment',
+    description: `Stage a binary upload for a new or existing app without starting a deployment. Requires file access and HTTP upload capability. Returns app (the target application) and upload (a staged artifact and its signed upload URL). PUT the binary bytes to upload.url, then pass app.id as appId and upload.artifactId as artifactId to ${MCP_TOOL_NAMES.deployApp} to start the release. Read ${DEPLOY_TO_NIBRUN_SKILL_URI} via resources/read for upload steps.`,
+  },
+  register: registerPrepareDeployTool,
+};
+
+function registerPrepareDeployTool({
   server,
   appsService,
   artifactsService,
@@ -63,10 +72,9 @@ export function registerPrepareDeployTool({
 }) {
   registerTool({
     server,
-    name: MCP_TOOL_NAMES.prepareDeploy,
+    name: prepareDeployTool.name,
     config: {
-      title: 'Prepare nibrun deployment',
-      description: `Stage a binary upload for a new or existing app without starting a deployment. Requires file access and HTTP upload capability. Returns app (the target application) and upload (a staged artifact and its signed upload URL). PUT the binary bytes to upload.url, then pass app.id as appId and upload.artifactId as artifactId to ${MCP_TOOL_NAMES.deployApp} to start the release. Read ${DEPLOY_TO_NIBRUN_SKILL_URI} via resources/read for upload steps.`,
+      ...prepareDeployTool.config,
       inputSchema,
       outputSchema,
       annotations: {

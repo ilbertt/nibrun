@@ -28,6 +28,7 @@ import orbitPage from '../content/orbit.md?raw';
 import owleePage from '../content/owlee.md?raw';
 import pdfSignerPage from '../content/pdf-signer.md?raw';
 import picosharePage from '../content/picoshare.md?raw';
+import plaintextPage from '../content/plaintext.md?raw';
 import pocketbasePage from '../content/pocketbase.md?raw';
 import pocketonePage from '../content/pocketone.md?raw';
 import purjamPage from '../content/purjam.md?raw';
@@ -87,6 +88,7 @@ const NETRON_REPO = 'https://github.com/lutzroeder/netron';
 const NETRON_VERSION = 'v9.4.1';
 
 const REST_SERVER_START = [
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: shell parameter expansion the guest runs, not a template
   ': "${REST_SERVER_HTPASSWD:?Set REST_SERVER_HTPASSWD}";',
   'umask 077;',
   'printf "%s\\n" "$REST_SERVER_HTPASSWD" > /tmp/rest-server.htpasswd;',
@@ -133,7 +135,7 @@ export const DEPLOY_PRESETS = {
   pocketone: {
     isRecommended: false,
     projectUrl: 'https://github.com/pocketonehq/pocketone',
-    version: 'v0.0.1-alpha.15',
+    version: 'v0.0.1-alpha.17',
     markdownContent: pocketonePage,
     category: DeployCategory.Backends,
     title: 'PocketOne',
@@ -141,8 +143,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'pocketone',
       binary:
-        'https://github.com/pocketonehq/pocketone/releases/download/v0.0.1-alpha.15/pocketone_0.0.1-alpha.15_linux_amd64.zip',
-      sha256: '151ad0f71e1065f057cd2427388e00a4c825ba2a97e8f0fb53db45df781803ac',
+        'https://github.com/pocketonehq/pocketone/releases/download/v0.0.1-alpha.17/pocketone_0.0.1-alpha.17_linux_amd64.zip',
+      sha256: 'e4a119e0533aaf7c39dbc5d111a86436f31a5d25482bead5d2bf586990f0198f',
       port: 8090,
       arg: [
         'serve',
@@ -354,7 +356,7 @@ export const DEPLOY_PRESETS = {
   'open-connector': {
     isRecommended: false,
     projectUrl: 'https://github.com/oomol-lab/open-connector',
-    version: 'v1.12.1',
+    version: 'v1.13.0',
     markdownContent: openConnectorPage,
     category: DeployCategory.DeveloperTools,
     title: 'OpenConnector',
@@ -362,8 +364,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'open-connector',
       binary:
-        'https://github.com/oomol-lab/open-connector/releases/download/v1.12.1/open-connector-linux-x64',
-      sha256: '5b100c09f7ce06ff6f9dc97bdfbd6dfc6d34ea93ebac232b29c8af3a7ff03ae5',
+        'https://github.com/oomol-lab/open-connector/releases/download/v1.13.0/open-connector-linux-x64',
+      sha256: '0671834c6c3612d3e78c456416d7132a80ab14dee8abb00eb318b470f4375845',
       port: 3000,
       env: [
         'HOST=0.0.0.0',
@@ -908,7 +910,7 @@ export const DEPLOY_PRESETS = {
   purjam: {
     isRecommended: false,
     projectUrl: 'https://github.com/boracomet/purjam',
-    version: 'v0.4.0',
+    version: 'v0.5.5',
     markdownContent: purjamPage,
     title: 'PurJam',
     subtitle: 'A real-time whiteboard with sticky notes, tasks, and a focus timer.',
@@ -916,12 +918,35 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'purjam',
       binary:
-        'https://github.com/boracomet/purjam/releases/download/v0.4.0/purjam-0.4.0-linux-amd64.tar.gz',
-      sha256: 'c6a9cee0684d062673ab0cdec913cff056d5c4383ed0ecb04780433431736c80',
+        'https://github.com/boracomet/purjam/releases/download/v0.5.5/purjam-0.5.5-linux-amd64.tar.gz',
+      sha256: 'a64cac133288003ddbf67786b5070e5d9ccb5fc5de5425745a4b0b79bd9a5cf8',
       port: 3000,
       env: [
         `DATA=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}`,
         `PUBLIC_URL=https://${interpolableRuntimeValue(RUNTIME_VALUES.HOSTNAME.name)}`,
+      ],
+      minimal: true,
+    },
+  },
+  plaintext: {
+    isRecommended: false,
+    projectUrl: 'https://getplaintext.org/',
+    version: 'v0.1.21',
+    markdownContent: plaintextPage,
+    title: 'Plaintext',
+    subtitle: 'A self-hosted password manager with end-to-end encrypted vaults.',
+    category: DeployCategory.Productivity,
+    deployLink: {
+      name: 'plaintext',
+      binary:
+        'https://github.com/backmeupplz/plaintext/releases/download/v0.1.21/plaintext-server-x86_64-unknown-linux-musl.tar.gz',
+      sha256: '625251ef355c3bb5b491b93f035fbcc1417d4c4f705b1711bd4810f911933215',
+      port: 8080,
+      env: [
+        `PLAINTEXT_ADDR=0.0.0.0:${interpolableRuntimeValue(RUNTIME_VALUES.HTTP_PORT.name)}`,
+        `PLAINTEXT_DB=${interpolableRuntimeValue(RUNTIME_VALUES.DATA_DIR.name)}/plaintext.db`,
+        `PLAINTEXT_URL=https://${interpolableRuntimeValue(RUNTIME_VALUES.HOSTNAME.name)}`,
+        'PLAINTEXT_SETUP_CODE',
       ],
       minimal: true,
     },
@@ -1037,15 +1062,15 @@ export const DEPLOY_PRESETS = {
   yarr: {
     isRecommended: false,
     projectUrl: 'https://github.com/nkanaev/yarr',
-    version: 'v2.9',
+    version: 'v3.0',
     markdownContent: yarrPage,
     title: 'yarr',
     subtitle: 'A small feed reader, driven from the keyboard, that keeps everything in one file.',
     category: DeployCategory.Feeds,
     deployLink: {
       name: 'yarr',
-      binary: 'https://github.com/nkanaev/yarr/releases/download/v2.9/yarr_linux_amd64.zip',
-      sha256: 'fe0b176d53d77706760d00fe5232561437a3efd7b61d945eef09eedc7a7947f4',
+      binary: 'https://github.com/nkanaev/yarr/releases/download/v3.0/yarr_linux_amd64.zip',
+      sha256: 'd8bda8b1f6eb7b632fa2bdd208c65d3abf2e858b3ee7c3488c342262e97094b9',
       port: 7070,
       env: [
         'YARR_ADDR=0.0.0.0:7070',

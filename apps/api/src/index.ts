@@ -6,11 +6,15 @@ await runMigrations();
 
 // Imported dynamically so the migrations run before the app opens its pool.
 const { createPublicApp, listenInternal } = await import('#app.ts');
+const { polarReconciliation } = await import('#services/plugins.ts');
 
 if (env.AGENT_SOCKET) {
   listenInternal(env.AGENT_SOCKET);
 }
 
-const { server } = createPublicApp().listen({ port: env.PORT, hostname: '0.0.0.0' });
+const { server } = createPublicApp()
+  .onStart(() => polarReconciliation?.start())
+  .onStop(() => polarReconciliation?.stop())
+  .listen({ port: env.PORT, hostname: '0.0.0.0' });
 
 createLogger('api').info(`listening on ${server!.url.origin}`);

@@ -32,7 +32,17 @@ const outputSchema = fromTypeBox(
 
 type ReadLogsOutput = StandardSchemaWithJSON.InferOutput<typeof outputSchema>;
 
-export function registerReadLogsTool({
+export const readLogsTool = {
+  name: MCP_TOOL_NAMES.readLogs,
+  config: {
+    title: 'Read deployment logs',
+    description:
+      'Read stored stdout and stderr for the newest deployment, including pending, stopped or failed releases. Returns a snapshot in logs, ordered chronologically and empty before the first deployment.',
+  },
+  register: registerReadLogsTool,
+};
+
+function registerReadLogsTool({
   server,
   appsService,
   deploymentsService,
@@ -47,11 +57,9 @@ export function registerReadLogsTool({
 }) {
   registerTool({
     server,
-    name: MCP_TOOL_NAMES.readLogs,
+    name: readLogsTool.name,
     config: {
-      title: 'Read deployment logs',
-      description:
-        'Read stored stdout and stderr for the newest deployment, including pending, stopped or failed releases. Returns a snapshot in logs, ordered chronologically and empty before the first deployment.',
+      ...readLogsTool.config,
       inputSchema,
       outputSchema,
       annotations: {

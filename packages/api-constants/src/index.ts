@@ -12,6 +12,7 @@ export { DEFAULT_LOG_TIMERANGE, LOG_TIMERANGE_PATTERN } from '#log-query.ts';
 export { MCP_TOOL_NAMES } from '#mcp-tool-names.ts';
 export { HttpOperationClient, OPERATION_CLIENT_HEADER } from '#operation-client.ts';
 export {
+  ALWAYS_ON_LIMIT_REACHED_CODE,
   APP_QUOTA_EXCEEDED_CODE,
   CUSTOM_BUCKETS_DISABLED_CODE,
   MAX_PAID_APPS_REQUEST,

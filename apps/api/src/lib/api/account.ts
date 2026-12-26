@@ -23,16 +23,17 @@ export const AccountSchema = Type.Object({
     apps: Type.Union([Count, Type.Null()], { description: 'Null means unlimited apps.' }),
     awake: Count,
     alwaysOn: Count,
+    customDomains: Count,
+    extraMemoryMib: Count,
   }),
   features: Type.Object({
     customDomains: Type.Boolean(),
     customBuckets: Type.Boolean(),
   }),
-  appGrants: Type.Array(
+  allocations: Type.Array(
     Type.Object({
       appId: AppIdSchema,
       alwaysOn: Type.Boolean(),
-      customDomainLimit: Count,
       memoryMib: Type.Integer({ minimum: 1 }),
     }),
   ),

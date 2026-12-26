@@ -1,5 +1,5 @@
+import { PageBackdrop } from '@repo/ui/custom/page-backdrop';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { PageBackdrop } from '#components/page-backdrop.tsx';
 import { SiteHeader } from '#components/site-header.tsx';
 import { BLOG, formatPostDate, POSTS } from '#lib/blog.ts';
 import { pageHead } from '#lib/page-head.ts';
@@ -16,7 +16,7 @@ function RouteComponent() {
     <>
       <PageBackdrop />
       <main className="mx-auto flex w-full max-w-3xl flex-col px-6">
-        <SiteHeader />
+        <SiteHeader spacing="roomy" />
         <div className="flex flex-col gap-3 pb-12 sm:pb-16">
           <h1 className="font-semibold text-4xl tracking-tight">{BLOG.heading}</h1>
           <p className="text-balance text-lg text-muted-foreground">{BLOG.description}</p>

@@ -1,11 +1,12 @@
 import { recordEntry, trackEvent } from '@repo/analytics';
+import { WWW_SITE } from '@repo/global-constants';
 import { Button } from '@repo/ui/components/button';
+import { PageBackdrop } from '@repo/ui/custom/page-backdrop';
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { ArrowLeftIcon } from 'lucide-react';
 import { AppBody } from '#components/app-body.tsx';
 import { AppSidebar } from '#components/app-sidebar.tsx';
 import { AskYourAgent } from '#components/ask-your-agent.tsx';
-import { PageBackdrop } from '#components/page-backdrop.tsx';
 import { RecommendedBadge } from '#components/recommended-badge.tsx';
 import { RelatedApps } from '#components/related-apps.tsx';
 import { SiteHeader } from '#components/site-header.tsx';
@@ -27,14 +28,24 @@ export const Route = createFileRoute('/apps/$slug')({
     if (app === undefined) {
       return {};
     }
+    const path = `/apps/${app.slug}`;
     return pageHead({
-      path: `/apps/${app.slug}`,
+      path,
       // What somebody searching actually types, which is the app's name and the wish to run it
       // somewhere — not the catalog's name for itself.
       title: pageTitle(`Deploy ${app.title}`),
       description: `${app.subtitle} Deployed in one click on nibrun.`,
       image: appCardPath(app),
       markdown: { path: appMarkdownPath(app), title: `${app.title} in Markdown` },
+      structuredData: [
+        {
+          '@type': 'SoftwareApplication',
+          name: app.title,
+          description: app.subtitle,
+          url: `${WWW_SITE.url}${path}`,
+          applicationCategory: app.category,
+        },
+      ],
     });
   },
   component: RouteComponent,
@@ -51,7 +62,7 @@ function RouteComponent() {
     <>
       <PageBackdrop />
       <main className="mx-auto flex w-full max-w-5xl flex-col px-6 pb-16 sm:pb-20">
-        <SiteHeader />
+        <SiteHeader spacing="compact" />
         <Button
           variant="ghost"
           size="sm"

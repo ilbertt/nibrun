@@ -13,12 +13,20 @@ import type {
 } from '@repo/protocol';
 import { type AppConfigAction, setOperationContext } from '#db/operation-context.ts';
 import type { Queries } from '#db/queries.gen.ts';
-import { APP_STATES, type AppHostnameState, type AppName, type AppState } from '#lib/api/app.ts';
+import { transitionLimit } from '#lib/account-plan.ts';
+import {
+  APP_STATES,
+  type AppActivation,
+  type AppHostnameState,
+  type AppName,
+  type AppState,
+} from '#lib/api/app.ts';
 import type { DnsLabel } from '#lib/api/dns-label.ts';
 import type { OwnerId } from '#lib/api/identifiers.ts';
 import { accessColumns } from '#lib/app-access.ts';
 import { type SealedConfigPatch, type StoredAppConfig, toAppConfig } from '#lib/app-config.ts';
 import { CUSTOM_KIND } from '#lib/app-hostname.ts';
+import { AlwaysOnLimitReachedError } from '#lib/app-quota.ts';
 import { CustomBucketsDisabledError } from '#lib/custom-bucket-access.ts';
 import { BadRequestError, ConflictError } from '#lib/errors.ts';
 import type { OperationAttribution } from '#lib/operation-client.ts';
@@ -30,7 +38,9 @@ import {
   type VolumeStorageDestination,
 } from '#lib/volume-storage.ts';
 import type { AppHostnameRow } from '#repositories/app-hostnames.repository.ts';
+import { alwaysOnApps, lockExistingProfile, lockProfile } from '#repositories/plan-limits.ts';
 import { Repository, TEXT_ARRAY } from '#repositories/repository.ts';
+import { SubscriptionsRepository } from '#repositories/subscriptions.repository.ts';
 
 export type AppRow = Queries['SelectAppById'];
 
@@ -84,14 +94,10 @@ export type StateChange = OwnedApp &
     from: readonly AppState[];
   };
 
-/**
- * What an owner may change about an app in one request: what they call it, and how it starts.
- * The name is on the app row and the rest is a config version, so the two are written apart
- * and read back together.
- */
 export type SealedAppPatch = SealedConfigPatch & {
   storage?: VolumeStorageDestination;
   name: AppName | undefined;
+  activation?: AppActivation;
 };
 
 /** Everything but `deleted`, which is a host's word for a filesystem that is gone. */
@@ -156,12 +162,16 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
    * this is what turns that refusal into a sentence naming the number.
    */
   async appsAllowed({ ownerId }: { ownerId: OwnerId }): Promise<number | null> {
+    const plan = await new SubscriptionsRepository(this.sql).plan(ownerId);
+    if (plan.apps === null) {
+      return null;
+    }
     const [row] = await this.sql.SelectAppsAllowed`
       SELECT q.apps_allowed
       FROM nibrun.app_quotas q
       WHERE q.owner_id = ${ownerId}
     `;
-    return row?.apps_allowed ?? null;
+    return row ? transitionLimit({ legacy: row.apps_allowed, apps: plan.apps }) : null;
   }
 
   /**
@@ -271,12 +281,12 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
         throw new Error('Reading back the created app returned no row.');
       }
 
-      return { outcome: 'created', app, hostnames: [hostnameRow] };
+      return { outcome: 'created', app: await effectiveApp({ tx, app }), hostnames: [hostnameRow] };
     });
   }
 
-  listByOwner({ ownerId }: { ownerId: OwnerId }): Promise<AppRow[]> {
-    return this.sql.SelectAppsByOwner`
+  async listByOwner({ ownerId }: { ownerId: OwnerId }): Promise<AppRow[]> {
+    const apps = await this.sql.SelectAppsByOwner`
       /* @notNull environment_names */
       SELECT a.id, a.owner_id, a.name, a.slug, a.state, a.activation, a.idle_timeout_ms, a.quota_custom_domains_max_count,
              c.access_kind, c.access_header, c.access_format, c.access_issuer, c.access_audiences,
@@ -304,6 +314,8 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
       WHERE a.owner_id = ${ownerId}
       ORDER BY a.created_at DESC
     `;
+    const plan = await new SubscriptionsRepository(this.sql).plan(ownerId);
+    return apps.map((app) => withDomainLimit({ app, included: plan.customDomains }));
   }
 
   /**
@@ -481,7 +493,7 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
       LEFT JOIN nibrun.app_deadlines d ON d.app_id = a.id
       WHERE a.id = ${appId} AND a.owner_id = ${ownerId}
     `;
-    return app ?? null;
+    return app ? effectiveApp({ tx: this.sql, app }) : null;
   }
 
   /**
@@ -502,12 +514,26 @@ export class AppsRepository extends Repository implements AppsRepositoryContract
     patch,
   }: OwnedApp & OperationAttribution & { patch: SealedAppPatch }) {
     return this.sql.begin(async (tx) => {
+      if (
+        (patch.activation !== undefined || patch.storage) &&
+        !(await lockExistingProfile({ tx, ownerId }))
+      ) {
+        return null;
+      }
       const locked = await lockAppForMutation({ tx, appId, ownerId });
       if (!locked) {
         return null;
       }
 
-      await patchLockedApp({ tx, appId, ownerId, client, patch });
+      const { activation, ...edit } = patch;
+      if (activation !== undefined && locked.state === 'deleting') {
+        throw new ConflictError('Cannot change activation while the app is being deleted.');
+      }
+      const change = activation === locked.activation ? undefined : activation;
+      if (change === 'always') {
+        await requireAlwaysOnSlot({ tx, ownerId });
+      }
+      await patchLockedApp({ tx, appId, ownerId, client, patch: edit, activation: change });
       return await appAsChanged({ tx, appId, ownerId });
     });
   }
@@ -818,13 +844,35 @@ async function requireAssignableVolume({
   }
 }
 
+async function requireAlwaysOnSlot({ tx, ownerId }: { tx: TypedSQL<Queries>; ownerId: OwnerId }) {
+  const plan = await new SubscriptionsRepository(tx).plan(ownerId);
+  const slots = await alwaysOnApps({ tx, ownerId });
+  if (slots.length >= plan.alwaysOn) {
+    throw new AlwaysOnLimitReachedError();
+  }
+}
+
 export async function patchLockedApp({
   tx,
   appId,
   ownerId,
   client,
+  activation,
   patch: { name, storage, ...config },
-}: OwnedApp & OperationAttribution & { tx: TypedSQL<Queries>; patch: SealedAppPatch }) {
+}: OwnedApp &
+  OperationAttribution & {
+    tx: TypedSQL<Queries>;
+    patch: Omit<SealedAppPatch, 'activation'>;
+    activation: AppActivation | undefined;
+  }) {
+  if (
+    name === undefined &&
+    activation === undefined &&
+    !storage &&
+    Object.keys(config).length === 0
+  ) {
+    return;
+  }
   if (storage) {
     await requireAssignableVolume({ tx, appId, ownerId });
   }
@@ -837,11 +885,16 @@ export async function patchLockedApp({
           storage: storage && assignedStorage({ storage, appId }),
         })
       : undefined;
-  await setOperationContext({ tx, client, configAction });
+  await setOperationContext({
+    tx,
+    client,
+    configAction: activation === undefined ? configAction : 'app.updated',
+  });
 
   await tx.TouchApp`
     UPDATE nibrun.live_apps a
-    SET name = COALESCE(${name ?? null}, a.name)
+    SET name = COALESCE(${name ?? null}, a.name),
+        activation = COALESCE(${activation ?? null}, a.activation)
     WHERE a.id = ${appId} AND a.owner_id = ${ownerId}
   `;
 }
@@ -937,7 +990,7 @@ export async function lockApp({
   ownerId: OwnerId;
 }) {
   const [app] = await tx.SelectAppForUpdate`
-    SELECT a.id, a.state, a.volume_storage_migration_state, a.volume_storage_migration_started_at,
+    SELECT a.id, a.state, a.activation, a.volume_storage_migration_state, a.volume_storage_migration_started_at,
            a.volume_storage_migration_host_id
     FROM nibrun.apps a
     WHERE a.id = ${appId} AND a.owner_id = ${ownerId} AND a.state <> 'deleted'
@@ -969,28 +1022,22 @@ async function ownerHasRoom({
   tx: TypedSQL<Queries>;
   ownerId: OwnerId;
 }): Promise<boolean> {
-  const [locked] = await tx.SelectProfileForAppCreate`
-    SELECT p.owner_id
-    FROM nibrun.profiles p
-    WHERE p.owner_id = ${ownerId}
-    FOR UPDATE
-  `;
-  // Raised rather than answered as no room: every owner has a profile, so one that is missing is
-  // a database disagreeing with the session — and read as a refusal it would tell somebody their
-  // account was full.
-  if (!locked) {
-    throw new Error('The owner creating an app has no profile.');
-  }
+  await lockProfile({ tx, ownerId });
   const [room] = await tx.SelectAppsLeft`
-    /* @notNull apps_left */
-    SELECT q.apps_left
+    /* @notNull apps_left apps_held */
+    SELECT q.apps_left, q.apps_held, q.apps_allowed
     FROM nibrun.app_quotas q
     WHERE q.owner_id = ${ownerId}
   `;
   if (!room) {
     throw new Error('An owner with a profile has no quota.');
   }
-  return room.apps_left !== NONE_LEFT;
+  if (room.apps_left !== NONE_LEFT) {
+    return true;
+  }
+  const plan = await new SubscriptionsRepository(tx).plan(ownerId);
+  const limit = transitionLimit({ legacy: room.apps_allowed, apps: plan.apps });
+  return limit === null || room.apps_held < limit;
 }
 
 /**
@@ -1067,7 +1114,19 @@ async function appAsChanged({
   if (!app) {
     throw new Error(`app ${appId} changed and has no config version to read it back with`);
   }
-  return app;
+  return effectiveApp({ tx, app });
+}
+
+function withDomainLimit({ app, included }: { app: AppRow; included: number }): AppRow {
+  return {
+    ...app,
+    quota_custom_domains_max_count: Math.max(app.quota_custom_domains_max_count, included),
+  };
+}
+
+async function effectiveApp({ tx, app }: { tx: TypedSQL<Queries>; app: AppRow }) {
+  const plan = await new SubscriptionsRepository(tx).plan(app.owner_id);
+  return withDomainLimit({ app, included: plan.customDomains });
 }
 
 /**
