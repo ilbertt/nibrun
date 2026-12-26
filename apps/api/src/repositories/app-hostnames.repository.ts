@@ -8,6 +8,7 @@ import { CUSTOM_KIND } from '#lib/app-hostname.ts';
 import { ConflictError } from '#lib/errors.ts';
 import { lockApp } from '#repositories/apps.repository.ts';
 import type { EdgeReport } from '#repositories/custom-hostnames.repository.ts';
+import { lockExistingProfile } from '#repositories/plan-limits.ts';
 import { Repository, TEXT_ARRAY } from '#repositories/repository.ts';
 import { SubscriptionsRepository } from '#repositories/subscriptions.repository.ts';
 
@@ -132,7 +133,10 @@ export class AppHostnamesRepository extends Repository implements AppHostnamesRe
   }: OwnedApp & { hostname: Hostname }): Promise<CustomHostnameClaim | null> {
     return this.sql.begin(async (tx) => {
       // Take the lock in a separate statement: a waiter must count claims in a fresh snapshot.
-      if (!(await lockApp({ tx, appId, ownerId }))) {
+      if (
+        !(await lockExistingProfile({ tx, ownerId })) ||
+        !(await lockApp({ tx, appId, ownerId }))
+      ) {
         return null;
       }
       const plan = await new SubscriptionsRepository(tx).plan(ownerId);
@@ -142,7 +146,7 @@ export class AppHostnamesRepository extends Repository implements AppHostnamesRe
         SELECT a.id, (
           SELECT count(*) FROM nibrun.app_hostnames h
           WHERE h.app_id = a.id AND h.kind = ${CUSTOM_KIND}
-        ) < GREATEST(a.quota_custom_domains_max_count, ${plan.customDomains}::integer) AS has_capacity
+        ) < ${plan.customDomains}::integer AS has_capacity
         FROM nibrun.live_apps a
         WHERE a.id = ${appId} AND a.owner_id = ${ownerId}
       ), created AS (

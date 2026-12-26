@@ -159,12 +159,24 @@ Paid-request values live in feature-specific columns, such as `requested_apps_am
 Each column's `CHECK` requires a valid, non-null value for its matching `request_type`
 and `NULL` for every other type. Apply the same rule when adding paid-request types.
 
-The `custom-domain` request records interest for one app; only an operator sets
-`nibrun.apps.quota_custom_domains_max_count` (default 0). Admission and the app resource
-use the greater of this grant and the plan's per-app allowance. Each custom hostname counts,
-including pending and failed claims; the platform hostname does not. Lowering the limit
-blocks new claims without affecting serving, revalidation or removal of existing names.
-Plan changes never rewrite operator quotas.
+Polar owns commercial exceptions. `polar_benefits` is a replaceable snapshot, not an
+operator grant table. Use the registered owner's ID as the customer's external ID.
+Enable `benefits:read`, subscription webhooks and `customer.state_changed`. The
+2027-01 grant client reads manual individual feature flags; checkout and subscription
+reads stay on 2026-10. Set integer metadata on the benefit, not on the customer:
+`extra_apps`, `extra_always_on`, `extra_memory_mib` (multiples of 256), or
+`extra_custom_domains` (additional hostnames per app). Each benefit ID counts once.
+The Free plan needs no customer or subscription. Paid apps remain unlimited.
+
+Deploy 0103 first and reconcile Polar before retiring the legacy columns. Review
+zero-app blocks separately. A per-app domain exception cannot be silently converted
+to an account-wide benefit. Resolve it explicitly before cutover. No automatic backfill.
+Existing hostname claims survive reductions; failed and pending claims count too.
+Profile locks serialize allocation, resume and billing updates. Older apps take
+priority. Suspended apps retain reservations, deleting apps do not. Extra RAM is
+the larger of saved and deployed memory above the base. Change `config.memoryMib`
+with an app PATCH and redeploy to apply it. Rollback preserves the saved memory.
+An app over the new RAM allowance stays suspended until resized or covered again.
 
 Migrations are ordered `src/db/migrations/NNNN_*.sql`, applied on startup by
 `src/db/migrate.ts`. Add one by dropping in the next-numbered file. The runner's

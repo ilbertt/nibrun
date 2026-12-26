@@ -313,7 +313,6 @@ export interface ISelectCreatedAppResult {
     state: IAppsColumns["state"];
     activation: IAppsColumns["activation"];
     idle_timeout_ms: IAppsColumns["idle_timeout_ms"];
-    quota_custom_domains_max_count: IAppsColumns["quota_custom_domains_max_count"];
     access_kind: IAppConfigsColumns["access_kind"];
     access_header: IAppConfigsColumns["access_header"];
     access_format: IAppConfigsColumns["access_format"];
@@ -377,7 +376,6 @@ export interface ISelectAppsByOwnerResult {
     state: IAppsColumns["state"];
     activation: IAppsColumns["activation"];
     idle_timeout_ms: IAppsColumns["idle_timeout_ms"];
-    quota_custom_domains_max_count: IAppsColumns["quota_custom_domains_max_count"];
     access_kind: IAppConfigsColumns["access_kind"];
     access_header: IAppConfigsColumns["access_header"];
     access_format: IAppConfigsColumns["access_format"];
@@ -441,7 +439,6 @@ export interface ISelectAppByIdResult {
     state: IAppsColumns["state"];
     activation: IAppsColumns["activation"];
     idle_timeout_ms: IAppsColumns["idle_timeout_ms"];
-    quota_custom_domains_max_count: IAppsColumns["quota_custom_domains_max_count"];
     access_kind: IAppConfigsColumns["access_kind"];
     access_header: IAppConfigsColumns["access_header"];
     access_format: IAppConfigsColumns["access_format"];
@@ -675,7 +672,6 @@ export interface ISelectAppAsChangedResult {
     state: IAppsColumns["state"];
     activation: IAppsColumns["activation"];
     idle_timeout_ms: IAppsColumns["idle_timeout_ms"];
-    quota_custom_domains_max_count: IAppsColumns["quota_custom_domains_max_count"];
     access_kind: IAppConfigsColumns["access_kind"];
     access_header: IAppConfigsColumns["access_header"];
     access_format: IAppConfigsColumns["access_format"];
@@ -2001,7 +1997,6 @@ export interface IAppsColumns {
     volume_storage_migration_started_at: Date | null;
     /** The host that owns this started attempt; recovery must not accept another host's cleanup. */
     volume_storage_migration_host_id: import("@repo/protocol").HostId | null;
-    quota_custom_domains_max_count: number;
 }
 
 /** Schema of `apps`. */
@@ -2463,7 +2458,6 @@ export interface ILiveAppsColumns {
     volume_storage_migration_message: string | null;
     /** Recorded before any host-side migration work. Once set, timeout recovery must wait for host cleanup confirmation. */
     volume_storage_migration_started_at: Date | null;
-    quota_custom_domains_max_count: number | null;
 }
 
 /** Schema of `live_apps`. */
@@ -2917,8 +2911,7 @@ export const schema = {
             volume_storage_migration_state: { _columnName: "volume_storage_migration_state", _foreignKeys: {} },
             volume_storage_migration_message: { _columnName: "volume_storage_migration_message", _foreignKeys: {} },
             volume_storage_migration_started_at: { _columnName: "volume_storage_migration_started_at", _foreignKeys: {} },
-            volume_storage_migration_host_id: { _columnName: "volume_storage_migration_host_id", _foreignKeys: {} },
-            quota_custom_domains_max_count: { _columnName: "quota_custom_domains_max_count", _foreignKeys: {} }
+            volume_storage_migration_host_id: { _columnName: "volume_storage_migration_host_id", _foreignKeys: {} }
         },
         _indexes: {
             always_on_by_owner: { _indexName: "always_on_by_owner" },
@@ -2933,7 +2926,6 @@ export const schema = {
             apps_idle_timeout_ms_check: { _constraintName: "apps_idle_timeout_ms_check" },
             apps_owner_id_fkey: { _constraintName: "apps_owner_id_fkey" },
             apps_pkey: { _constraintName: "apps_pkey" },
-            apps_quota_custom_domains_max_count_check: { _constraintName: "apps_quota_custom_domains_max_count_check" },
             apps_slug_key: { _constraintName: "apps_slug_key" },
             apps_state_check: { _constraintName: "apps_state_check" },
             apps_volume_storage_migration_host_check: { _constraintName: "apps_volume_storage_migration_host_check" },
@@ -3337,8 +3329,7 @@ export const schema = {
             name: { _columnName: "name", _foreignKeys: {} },
             volume_storage_migration_state: { _columnName: "volume_storage_migration_state", _foreignKeys: {} },
             volume_storage_migration_message: { _columnName: "volume_storage_migration_message", _foreignKeys: {} },
-            volume_storage_migration_started_at: { _columnName: "volume_storage_migration_started_at", _foreignKeys: {} },
-            quota_custom_domains_max_count: { _columnName: "quota_custom_domains_max_count", _foreignKeys: {} }
+            volume_storage_migration_started_at: { _columnName: "volume_storage_migration_started_at", _foreignKeys: {} }
         },
         _indexes: {},
         _constraints: {}

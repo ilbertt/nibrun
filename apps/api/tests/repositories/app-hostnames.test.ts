@@ -7,6 +7,7 @@ import type { Queries } from '#db/queries.gen.ts';
 import { type OwnerId, OwnerIdSchema } from '#lib/api/identifiers.ts';
 import { AppHostnamesRepository } from '#repositories/app-hostnames.repository.ts';
 import type { EdgeReport } from '#repositories/custom-hostnames.repository.ts';
+import { grant } from '#tests/support/benefits.ts';
 import { startTestDatabase, stopTestDatabase } from '#tests/support/database.ts';
 import { subscribe } from '#tests/support/subscription.ts';
 
@@ -192,10 +193,7 @@ describe('claiming a hostname says whose it is', () => {
   });
 
   test('an enabled app can claim a free name, once', async () => {
-    await sql.unsafe(
-      'UPDATE nibrun.apps SET quota_custom_domains_max_count = 6 WHERE id = $1 AND owner_id = $2',
-      [appId, OWNER_ID],
-    );
+    await grant({ sql, ownerId: OWNER_ID, benefits: { extra_custom_domains: 6 } });
     const first = await claim({ hostname: CLAIMED });
     const again = await claim({ hostname: CLAIMED });
 
@@ -247,10 +245,7 @@ describe('claiming a hostname says whose it is', () => {
 
   test('concurrent claims cannot spend the same slot, and removal releases it', async () => {
     const owner = { ownerId: STRANGER_ID, appId: strangersAppId };
-    await sql.unsafe(
-      'UPDATE nibrun.apps SET quota_custom_domains_max_count = 2 WHERE id = $1 AND owner_id = $2',
-      [owner.appId, owner.ownerId],
-    );
+    await grant({ sql, ownerId: owner.ownerId, benefits: { extra_custom_domains: 2 } });
     const names = ['one.example.dev', 'two.example.dev'].map((name) =>
       Value.Parse(HostnameSchema, name),
     );
@@ -268,7 +263,7 @@ describe('claiming a hostname says whose it is', () => {
   });
 });
 
-test('paid capacity and manual grants do not stack and existing claims survive expiry', async () => {
+test('Polar domains add to paid capacity and existing claims survive revocation and expiry', async () => {
   const ownerId = Value.Parse(OwnerIdSchema, 'domain-owner');
   await sql`INSERT INTO auth."user" (id, name, email, "emailVerified", "createdAt", "updatedAt")
     VALUES (${ownerId}, 'Buyer', 'domains@example.test', true, now(), now())`;
@@ -285,10 +280,10 @@ test('paid capacity and manual grants do not stack and existing claims survive e
     'created',
     'quota-reached',
   ]);
-  await sql`UPDATE nibrun.apps SET quota_custom_domains_max_count = 3 WHERE id = ${appId}`;
+  await grant({ sql, ownerId, benefits: { extra_custom_domains: 1 } });
   expect((await add('manual.paid.test'))?.outcome).toBe('created');
   expect((await add('fourth.paid.test'))?.outcome).toBe('quota-reached');
-  await sql`UPDATE nibrun.apps SET quota_custom_domains_max_count = 0 WHERE id = ${appId}`;
+  await grant({ sql, ownerId, benefits: {} });
   await sql`UPDATE nibrun.subscriptions SET status = 'canceled' WHERE owner_id = ${ownerId}`;
   expect((await add('manual.paid.test'))?.outcome).toBe('held');
   expect((await add('new.paid.test'))?.outcome).toBe('quota-reached');
