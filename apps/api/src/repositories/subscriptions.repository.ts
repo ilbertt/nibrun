@@ -1,8 +1,9 @@
 import type { ISubscriptionsColumns, Queries } from '#db/queries.gen.ts';
 import { accountCapacity } from '#lib/account-plan.ts';
+import { CURRENT_SUBSCRIPTION_STATUSES } from '#lib/api/account.ts';
 import type { OwnerId } from '#lib/api/identifiers.ts';
 import type { Benefits } from '#lib/polar/benefits.ts';
-import { lockProfile } from '#repositories/plan-limits.ts';
+import { enforcePlan, lockProfile } from '#repositories/plan-limits.ts';
 import { Repository } from '#repositories/repository.ts';
 
 export type SubscriptionSnapshot = Omit<
@@ -76,6 +77,8 @@ export class SubscriptionsRepository extends Repository implements Subscriptions
           throw new Error('Subscription and benefit observations disagree.');
         }
       }
+      const { limits } = accountCapacity({ subscription: snapshot ?? previous, benefits });
+      await enforcePlan({ tx, ownerId, limits });
       return true;
     });
   }
@@ -90,6 +93,40 @@ export class SubscriptionsRepository extends Repository implements Subscriptions
 
   async plan(ownerId: OwnerId) {
     return (await this.capacity(ownerId)).limits;
+  }
+
+  async expire({ limit }: { limit: number }) {
+    const [active, trialing] = CURRENT_SUBSCRIPTION_STATUSES;
+    const free = accountCapacity({ subscription: null, benefits: null }).limits;
+    const due = await this.sql.SelectOverdueAccounts`
+      WITH usage AS (
+        SELECT owner_id, count(*) AS apps, count(*) FILTER (WHERE activation = 'always') AS slots
+        FROM nibrun.apps WHERE state IN ('active', 'suspended')
+        GROUP BY owner_id
+      )
+      SELECT p.owner_id
+      FROM usage u
+      JOIN nibrun.profiles p ON p.owner_id = u.owner_id
+      JOIN auth."user" account ON account.id = p.owner_id
+      LEFT JOIN nibrun.subscriptions s ON s.owner_id = p.owner_id
+      LEFT JOIN nibrun.polar_benefits b ON b.owner_id = p.owner_id
+      WHERE account."isAnonymous" IS NOT TRUE
+        AND (s.id IS NULL OR s.status NOT IN (${active}, ${trialing})
+          OR s.current_period_end <= now() OR s.ends_at <= now())
+        AND (u.slots > ${free.alwaysOn}::integer + COALESCE(b.extra_always_on, 0)
+          OR (u.apps > ${free.apps}::integer + COALESCE(b.extra_apps, 0) AND EXISTS (
+            SELECT 1 FROM nibrun.excess_apps(p.owner_id, ${free.apps}::integer + COALESCE(b.extra_apps, 0)) e
+            WHERE e.state = 'active'
+          )))
+      ORDER BY p.id LIMIT ${limit}
+    `;
+    for (const { owner_id: ownerId } of due) {
+      await this.sql.begin(async (tx) => {
+        await lockProfile({ tx, ownerId });
+        const limits = await new SubscriptionsRepository(tx).plan(ownerId);
+        await enforcePlan({ tx, ownerId, limits });
+      });
+    }
   }
 
   async findByOwner({ ownerId }: { ownerId: OwnerId }): Promise<SubscriptionRow | null> {

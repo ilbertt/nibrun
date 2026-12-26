@@ -361,6 +361,10 @@ class StubAppsRepository implements AppsRepositoryContract {
     return Promise.resolve(this.expirable.slice(0, limit));
   }
 
+  expirePlans() {
+    return Promise.resolve();
+  }
+
   /** Whose each app is, for the one statement that moves them all at once. */
   readonly heldBy = new Map<AppId, OwnerId>();
 
