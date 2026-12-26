@@ -99,19 +99,26 @@ export class SubscriptionsRepository extends Repository implements Subscriptions
     const [active, trialing] = CURRENT_SUBSCRIPTION_STATUSES;
     const free = accountCapacity({ subscription: null, benefits: null }).limits;
     const due = await this.sql.SelectOverdueAccounts`
-      SELECT s.owner_id FROM nibrun.subscriptions s
-      LEFT JOIN nibrun.polar_benefits b ON b.owner_id = s.owner_id
-      WHERE (s.status NOT IN (${active}, ${trialing})
-        OR s.current_period_end <= now() OR s.ends_at <= now())
-      AND (EXISTS (
-        SELECT 1 FROM nibrun.apps a WHERE a.owner_id = s.owner_id
-          AND a.activation = 'always' AND a.state IN ('active','suspended')
-        OFFSET ${free.alwaysOn}::integer + COALESCE(b.extra_always_on,0)
-      ) OR EXISTS (
-        SELECT 1 FROM nibrun.excess_apps(s.owner_id, ${free.apps}::integer + COALESCE(b.extra_apps,0)) e
-        WHERE e.state = 'active'
-      ))
-      ORDER BY s.id LIMIT ${limit}
+      WITH usage AS (
+        SELECT owner_id, count(*) AS apps, count(*) FILTER (WHERE activation = 'always') AS slots
+        FROM nibrun.apps WHERE state IN ('active', 'suspended')
+        GROUP BY owner_id
+      )
+      SELECT p.owner_id
+      FROM usage u
+      JOIN nibrun.profiles p ON p.owner_id = u.owner_id
+      JOIN auth."user" account ON account.id = p.owner_id
+      LEFT JOIN nibrun.subscriptions s ON s.owner_id = p.owner_id
+      LEFT JOIN nibrun.polar_benefits b ON b.owner_id = p.owner_id
+      WHERE account."isAnonymous" IS NOT TRUE
+        AND (s.id IS NULL OR s.status NOT IN (${active}, ${trialing})
+          OR s.current_period_end <= now() OR s.ends_at <= now())
+        AND (u.slots > ${free.alwaysOn}::integer + COALESCE(b.extra_always_on, 0)
+          OR (u.apps > ${free.apps}::integer + COALESCE(b.extra_apps, 0) AND EXISTS (
+            SELECT 1 FROM nibrun.excess_apps(p.owner_id, ${free.apps}::integer + COALESCE(b.extra_apps, 0)) e
+            WHERE e.state = 'active'
+          )))
+      ORDER BY p.id LIMIT ${limit}
     `;
     for (const { owner_id: ownerId } of due) {
       await this.sql.begin(async (tx) => {

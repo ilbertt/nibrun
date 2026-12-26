@@ -1,4 +1,5 @@
 import { recordEntry, trackEvent } from '@repo/analytics';
+import { WWW_SITE } from '@repo/global-constants';
 import { Button } from '@repo/ui/components/button';
 import { PageBackdrop } from '@repo/ui/custom/page-backdrop';
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
@@ -27,14 +28,24 @@ export const Route = createFileRoute('/apps/$slug')({
     if (app === undefined) {
       return {};
     }
+    const path = `/apps/${app.slug}`;
     return pageHead({
-      path: `/apps/${app.slug}`,
+      path,
       // What somebody searching actually types, which is the app's name and the wish to run it
       // somewhere — not the catalog's name for itself.
       title: pageTitle(`Deploy ${app.title}`),
       description: `${app.subtitle} Deployed in one click on nibrun.`,
       image: appCardPath(app),
       markdown: { path: appMarkdownPath(app), title: `${app.title} in Markdown` },
+      structuredData: [
+        {
+          '@type': 'SoftwareApplication',
+          name: app.title,
+          description: app.subtitle,
+          url: `${WWW_SITE.url}${path}`,
+          applicationCategory: app.category,
+        },
+      ],
     });
   },
   component: RouteComponent,
