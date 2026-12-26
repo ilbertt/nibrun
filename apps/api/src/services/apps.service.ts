@@ -703,9 +703,8 @@ export class AppsService extends Service {
    * the same move: an app is read against its owner's profile, and the profile it lands in keeps
    * its apps.
    *
-   * Nothing is counted. The person may now hold more than their quota allows, and that is the
-   * quota's to refuse at the next creation rather than this one's to refuse at the moment they
-   * were told to sign in to keep what they had.
+   * Never reject a claim at sign-in: the next plan sweep suspends excess apps without
+   * losing the data the person signed in to keep.
    */
   async claim({ from, to }: AccountLink): Promise<void> {
     const appIds = await this.appsRepo.reassign({ from, to });

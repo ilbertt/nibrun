@@ -1476,7 +1476,7 @@ export interface ISavePolarBenefitsResult {
 
 /** Result of query `SelectOverdueAccounts`. */
 export interface ISelectOverdueAccountsResult {
-    owner_id: ISubscriptionsColumns["owner_id"];
+    owner_id: IProfilesColumns["owner_id"];
 }
 
 /** Result of query `SelectOwnerSubscription`. */

@@ -147,6 +147,11 @@ services:
       - GOOGLE_CLIENT_SECRET=${API_GOOGLE_CLIENT_SECRET}
       - AGENTID_CLIENT_ID=${API_AGENTID_CLIENT_ID}
       - AGENTID_CLIENT_SECRET=${API_AGENTID_CLIENT_SECRET}
+      - POLAR_SERVER=${API_POLAR_SERVER:-}
+      - POLAR_HOBBY_PRODUCT_ID=${API_POLAR_HOBBY_PRODUCT_ID:-}
+      - POLAR_PRO_PRODUCT_ID=${API_POLAR_PRO_PRODUCT_ID:-}
+      - POLAR_ACCESS_TOKEN=${API_POLAR_ACCESS_TOKEN:-}
+      - POLAR_WEBHOOK_SECRET=${API_POLAR_WEBHOOK_SECRET:-}
       - S3_ENDPOINT=http://minio:9000
       # Reads only. Writes arrive from the fleet through Caddy's ingest listener,
       # and tenant reads go through the api's ownership checks. Grafana's

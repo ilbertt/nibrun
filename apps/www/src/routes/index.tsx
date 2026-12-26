@@ -1,4 +1,4 @@
-import { WWW_SITE } from '@repo/global-constants';
+import { GITHUB_REPO_URL, PRODUCT_NAME, WWW_SITE } from '@repo/global-constants';
 import { PageBackdrop } from '@repo/ui/custom/page-backdrop';
 import { createFileRoute } from '@tanstack/react-router';
 import { Explore } from '#components/explore.tsx';
@@ -10,8 +10,33 @@ import { WhatItActuallyNeeds } from '#components/what-it-actually-needs.tsx';
 import { WhatYourAppGets } from '#components/what-your-app-gets.tsx';
 import { pageHead } from '#lib/page-head.ts';
 
+const organizationId = `${WWW_SITE.url}/#organization`;
+
 export const Route = createFileRoute('/')({
-  head: () => pageHead({ path: '/', title: WWW_SITE.title, description: WWW_SITE.description }),
+  head: () =>
+    pageHead({
+      path: '/',
+      title: WWW_SITE.title,
+      description: WWW_SITE.description,
+      structuredData: [
+        {
+          '@type': 'Organization',
+          '@id': organizationId,
+          name: PRODUCT_NAME,
+          url: WWW_SITE.url,
+          logo: `${WWW_SITE.url}/favicon.svg`,
+          sameAs: [GITHUB_REPO_URL],
+        },
+        {
+          '@type': 'WebApplication',
+          name: PRODUCT_NAME,
+          description: WWW_SITE.description,
+          url: WWW_SITE.url,
+          applicationCategory: 'DeveloperApplication',
+          publisher: { '@id': organizationId },
+        },
+      ],
+    }),
   component: RouteComponent,
 });
 

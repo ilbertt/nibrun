@@ -37,17 +37,22 @@ afterAll(async () => {
   await stopTestDatabase(sql);
 }, DATABASE_START_TIMEOUT_MS);
 
-async function siblings(name: string) {
+async function appPair(name: string) {
   const first = await createDeployedApp({ sql, name: `${name}-first`, hostId: TEST_HOST_ID });
   const second = await createDeployedApp({ sql, name: `${name}-second`, hostId: TEST_HOST_ID });
   const { ownerId } = first;
   await sql`UPDATE nibrun.apps SET owner_id = ${ownerId} WHERE id = ${second.appId}`;
+  return { ownerId, first: first.appId, second: second.appId };
+}
+
+async function siblings(name: string) {
+  const { ownerId, first, second } = await appPair(name);
   await subscribe({ sql, ownerId, plan: 'pro' });
   const snapshot = await subscriptions.findByOwner({ ownerId });
   if (!snapshot) {
     throw new Error('Missing subscription fixture');
   }
-  return { ownerId, first: first.appId, second: second.appId, snapshot };
+  return { ownerId, first, second, snapshot };
 }
 
 function observe({
@@ -67,6 +72,52 @@ function observe({
     benefits: { ...benefitTotals([]), ...benefits },
   });
 }
+
+test('a bounded sweep reaches Free owners without Polar and skips already suspended excess apps', async () => {
+  const free = await appPair('free-apps');
+  const slot = await createDeployedApp({ sql, name: 'free-slot', hostId: TEST_HOST_ID });
+  await sql`UPDATE nibrun.apps SET activation = 'always' WHERE id = ${slot.appId}`;
+  await grant({ sql, ownerId: slot.ownerId, benefits: {} });
+
+  const sweep = { limit: 1 };
+  await apps.expirePlans(sweep);
+  const changes = await sql`SELECT action FROM nibrun.operations
+    WHERE client = 'system' AND app_id IN (${free.second}, ${slot.appId})`;
+  expect(changes).toHaveLength(1);
+  await apps.expirePlans(sweep);
+  expect(await apps.findById({ ownerId: free.ownerId, appId: free.first })).toMatchObject({
+    state: 'active',
+  });
+  expect(await apps.findById({ ownerId: free.ownerId, appId: free.second })).toMatchObject({
+    state: 'suspended',
+  });
+  expect(await apps.findById({ ownerId: slot.ownerId, appId: slot.appId })).toMatchObject({
+    state: 'active',
+    activation: 'on-request',
+  });
+});
+
+test('the sweep respects Free grants and current subscriptions and excludes anonymous owners', async () => {
+  const covered = await appPair('covered');
+  await grant({ sql, ownerId: covered.ownerId, benefits: { extra_apps: 1, extra_always_on: 1 } });
+  const paid = await siblings('current');
+  const anonymous = await createDeployedApp({ sql, name: 'anonymous', hostId: TEST_HOST_ID });
+  await sql`UPDATE auth."user" SET "isAnonymous" = true WHERE id = ${anonymous.ownerId}`;
+  await sql`UPDATE nibrun.apps SET activation = 'always'
+    WHERE id IN (${covered.second}, ${paid.second}, ${anonymous.appId})`;
+
+  await apps.expirePlans({ limit: 8 });
+  for (const { ownerId, appId } of [
+    { ownerId: covered.ownerId, appId: covered.second },
+    { ownerId: paid.ownerId, appId: paid.second },
+    anonymous,
+  ]) {
+    expect(await apps.findById({ ownerId, appId })).toMatchObject({
+      state: 'active',
+      activation: 'always',
+    });
+  }
+});
 
 test('clock expiry suspends newer apps, keeps their volumes, and refuses a premature resume', async () => {
   const { ownerId, first, second } = await siblings('elapsed');

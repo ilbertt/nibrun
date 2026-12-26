@@ -113,6 +113,11 @@ jobs:
           TF_VAR_api_google_client_secret: ${{ secrets.API_GOOGLE_CLIENT_SECRET }}
           TF_VAR_api_agentid_client_id: ${{ vars.API_AGENTID_CLIENT_ID }}
           TF_VAR_api_agentid_client_secret: ${{ secrets.API_AGENTID_CLIENT_SECRET }}
+          TF_VAR_api_polar_server: ${{ vars.API_POLAR_SERVER }}
+          TF_VAR_api_polar_hobby_product_id: ${{ vars.API_POLAR_HOBBY_PRODUCT_ID }}
+          TF_VAR_api_polar_pro_product_id: ${{ vars.API_POLAR_PRO_PRODUCT_ID }}
+          TF_VAR_api_polar_access_token: ${{ secrets.API_POLAR_ACCESS_TOKEN }}
+          TF_VAR_api_polar_webhook_secret: ${{ secrets.API_POLAR_WEBHOOK_SECRET }}
           TF_VAR_cloudflare_account_id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           TF_VAR_cloudflare_terraform_api_token: ${{ secrets.CLOUDFLARE_TERRAFORM_API_TOKEN }}
           ALLOW_DESTROY: ${{ inputs.allow_destroy }}
@@ -135,6 +140,9 @@ jobs:
       API_GITHUB_CLIENT_ID: ${{ fromJSON(needs.terraform.outputs.values).api_github_client_id }}
       API_GOOGLE_CLIENT_ID: ${{ fromJSON(needs.terraform.outputs.values).api_google_client_id }}
       API_AGENTID_CLIENT_ID: ${{ fromJSON(needs.terraform.outputs.values).api_agentid_client_id }}
+      API_POLAR_SERVER: ${{ fromJSON(needs.terraform.outputs.values).api_polar_server }}
+      API_POLAR_HOBBY_PRODUCT_ID: ${{ fromJSON(needs.terraform.outputs.values).api_polar_hobby_product_id }}
+      API_POLAR_PRO_PRODUCT_ID: ${{ fromJSON(needs.terraform.outputs.values).api_polar_pro_product_id }}
       API_CLOUDFLARE_ZONE_ID: ${{ fromJSON(needs.terraform.outputs.values).api_cloudflare_zone_id }}
       ARTIFACTS_BUCKET: ${{ fromJSON(needs.terraform.outputs.values).artifacts_bucket }}
       EXPORTS_BUCKET: ${{ fromJSON(needs.terraform.outputs.values).exports_bucket }}
