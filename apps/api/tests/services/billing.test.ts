@@ -66,7 +66,7 @@ test('checkout rejects a non-HTTPS provider session URL', async () => {
   );
 });
 
-test('checkout charges a base unit only for paid plans and fixes the purchased mix', async () => {
+test('checkout locks one base unit plus the purchased mix on every plan', async () => {
   const products = { ...sandbox.products, free: crypto.randomUUID() };
   const orders: unknown[] = [];
   const polar = new PolarRepository(
@@ -82,14 +82,16 @@ test('checkout charges a base unit only for paid plans and fixes the purchased m
   const addOns = { alwaysOn: 2, memoryMib: 256 };
   await service.checkout({ ownerId, planId: 'free', addOns });
   await service.checkout({ ownerId, planId: 'hobby', addOns });
+  await service.checkout({ ownerId, planId: 'pro', addOns });
   const metadata = { nibrun_always_on: 2, nibrun_memory_mib: 256 };
   expect(orders).toMatchObject([
-    { products: [products.free], units: 3, min_units: 3, max_units: 3, metadata },
+    { products: [products.free], units: 4, min_units: 4, max_units: 4, metadata },
     { products: [products.hobby], units: 4, min_units: 4, max_units: 4, metadata },
+    { products: [products.pro], units: 4, min_units: 4, max_units: 4, metadata },
   ]);
 });
 
-test('plain Free and unconfigured add-on checkout never create Polar customers', async () => {
+test('plain Free and unconfigured Free checkout never create Polar customers', async () => {
   const service = billing(() => {
     throw new Error('Unexpected request');
   });
