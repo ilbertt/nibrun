@@ -1,7 +1,10 @@
 import type { models } from '@polar-sh/sdk/2026-10';
 import { createCheckouts } from '@polar-sh/sdk/2026-10/services/checkouts';
 import { createCustomerSessions } from '@polar-sh/sdk/2026-10/services/customer_sessions';
-import { listSubscriptions } from '@polar-sh/sdk/2026-10/services/subscriptions';
+import {
+  listSubscriptions,
+  updateSubscriptions,
+} from '@polar-sh/sdk/2026-10/services/subscriptions';
 import type { models as grantModels } from '@polar-sh/sdk/2027-01';
 import { listBenefitGrants } from '@polar-sh/sdk/2027-01/services/benefit_grants';
 import { Type } from '@sinclair/typebox';
@@ -49,7 +52,14 @@ function validSubscription(row: PolarSubscription) {
   );
 }
 
-type Checkout = { ownerId: OwnerId; productId: string; returnUrl: string };
+type CheckoutAddOns = { units: number; alwaysOn: number; memoryMib: number };
+type Checkout = {
+  ownerId: OwnerId;
+  productId: string;
+  returnUrl: string;
+  addOns?: CheckoutAddOns;
+};
+type UpdateUnits = { subscriptionId: string; units: number };
 type Portal = Pick<Checkout, 'ownerId' | 'returnUrl'>;
 const SessionUrl = Type.String({ pattern: '^https://[^/]+/' });
 
@@ -63,6 +73,7 @@ function sessionUrl(url: string) {
 export abstract class PolarRepositoryContract {
   abstract grants(ownerId: OwnerId | null): AsyncIterable<PolarGrant>;
   abstract subscriptions(ownerId: OwnerId | null): AsyncIterable<PolarSubscription>;
+  abstract updateUnits(input: UpdateUnits): Promise<PolarSubscription>;
   abstract checkout(input: Checkout): Promise<string>;
   abstract portal(input: Portal): Promise<string>;
 }
@@ -100,16 +111,39 @@ export class PolarRepository implements PolarRepositoryContract {
     return sessionUrl(result?.customer_portal_url);
   }
 
-  async checkout({ ownerId, productId, returnUrl }: Checkout) {
+  async updateUnits({ subscriptionId, units }: UpdateUnits) {
+    const result = await polarRequest(() =>
+      updateSubscriptions(this.client.billing)(subscriptionId, {
+        units,
+        // invoice charges the prorated difference now; the organization default does not.
+        proration_behavior: 'invoice',
+      }),
+    );
+    if (!validSubscription(result) || result.id !== subscriptionId || result.units !== units) {
+      throw new BadGatewayError('Invalid Polar subscription.');
+    }
+    return result;
+  }
+
+  async checkout({ ownerId, productId, returnUrl, addOns }: Checkout) {
+    const units = addOns === undefined ? 1 : addOns.units;
     const result = await polarRequest(() =>
       createCheckouts(this.client.billing)({
         products: [productId],
         external_customer_id: ownerId,
         success_url: returnUrl,
         return_url: returnUrl,
-        units: 1,
-        min_units: 1,
-        max_units: 1,
+        units,
+        min_units: units,
+        max_units: units,
+        ...(addOns === undefined
+          ? {}
+          : {
+              metadata: {
+                nibrun_always_on: addOns.alwaysOn,
+                nibrun_memory_mib: addOns.memoryMib,
+              },
+            }),
       }),
     );
     return sessionUrl(result?.url);
