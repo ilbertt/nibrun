@@ -1,7 +1,7 @@
 import { afterEach, expect, mock, test } from 'bun:test';
 import { Value } from '@sinclair/typebox/value';
 import { OwnerIdSchema } from '#lib/api/identifiers.ts';
-import { BadGatewayError, ConflictError, NotFoundError } from '#lib/errors.ts';
+import { BadGatewayError, BadRequestError, ConflictError, NotFoundError } from '#lib/errors.ts';
 import { PolarRepository } from '#repositories/polar.repository.ts';
 import { BillingService } from '#services/billing.service.ts';
 import { sandbox } from '#tests/support/polar.ts';
@@ -64,6 +64,42 @@ test('checkout rejects a non-HTTPS provider session URL', async () => {
   await expect(service.checkout({ ownerId, planId: 'hobby' })).rejects.toBeInstanceOf(
     BadGatewayError,
   );
+});
+
+test('checkout charges a base unit only for paid plans and fixes the purchased mix', async () => {
+  const products = { ...sandbox.products, free: crypto.randomUUID() };
+  const orders: unknown[] = [];
+  const polar = new PolarRepository(
+    mockPolar(async (request) => {
+      if (request.method === 'GET') {
+        return Response.json({ items: [], pagination: { max_page: 0 } });
+      }
+      orders.push(await request.json());
+      return Response.json({ url: 'https://example.test/checkout' });
+    }),
+  );
+  const service = new BillingService({ polar, products, returnUrl });
+  const addOns = { alwaysOn: 2, memoryMib: 256 };
+  await service.checkout({ ownerId, planId: 'free', addOns });
+  await service.checkout({ ownerId, planId: 'hobby', addOns });
+  const metadata = { nibrun_always_on: 2, nibrun_memory_mib: 256 };
+  expect(orders).toMatchObject([
+    { products: [products.free], units: 3, min_units: 3, max_units: 3, metadata },
+    { products: [products.hobby], units: 4, min_units: 4, max_units: 4, metadata },
+  ]);
+});
+
+test('plain Free and unconfigured add-on checkout never create Polar customers', async () => {
+  const service = billing(() => {
+    throw new Error('Unexpected request');
+  });
+  const input = { ownerId, planId: 'free' } as const;
+  await expect(
+    service.checkout({ ...input, addOns: { alwaysOn: 0, memoryMib: 0 } }),
+  ).rejects.toBeInstanceOf(BadRequestError);
+  await expect(
+    service.checkout({ ...input, addOns: { alwaysOn: 1, memoryMib: 0 } }),
+  ).rejects.toBeInstanceOf(NotFoundError);
 });
 
 test('a current plan blocks a second checkout even before the webhook arrives', async () => {

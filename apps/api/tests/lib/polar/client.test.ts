@@ -23,6 +23,9 @@ test('billing is optional but partial or ambiguous settings cannot enable it', (
   expect(() => polarConfig({ ...env, POLAR_WEBHOOK_SECRET: '' })).toThrow();
   expect(() => polarConfig({ ...env, POLAR_SERVER: 'other' })).toThrow();
   expect(() => polarConfig({ ...env, POLAR_PRO_PRODUCT_ID: sandbox.products.hobby })).toThrow();
+  expect(() => polarConfig({ ...env, POLAR_ADD_ONS_PRODUCT_ID: sandbox.products.pro })).toThrow();
+  const free = crypto.randomUUID();
+  expect(polarConfig({ ...env, POLAR_ADD_ONS_PRODUCT_ID: free })?.products.free).toBe(free);
 });
 
 test('only explicit production settings send credentials to the live API', async () => {

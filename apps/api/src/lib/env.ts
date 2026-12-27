@@ -90,6 +90,7 @@ function loadEnv(): Env {
       POLAR_WEBHOOK_SECRET: process.env.POLAR_WEBHOOK_SECRET,
       POLAR_HOBBY_PRODUCT_ID: process.env.POLAR_HOBBY_PRODUCT_ID,
       POLAR_PRO_PRODUCT_ID: process.env.POLAR_PRO_PRODUCT_ID,
+      POLAR_ADD_ONS_PRODUCT_ID: process.env.POLAR_ADD_ONS_PRODUCT_ID,
     }),
     AGENT_SOCKET: process.env.AGENT_SOCKET,
     PORT: Number(optional({ name: 'PORT', defaultValue: DEFAULT_PORT })),
