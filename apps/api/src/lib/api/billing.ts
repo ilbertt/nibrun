@@ -41,11 +41,11 @@ const paidPlans = Object.entries(PRICING_PLANS)
   .filter(([, plan]) => plan.monthlyUsd > 0)
   .map(([id]) => id) as PaidPlanId[];
 
-export const CheckoutSchema = Type.Object(
-  {
-    planId: stringEnum(paidPlans),
-  },
-  { additionalProperties: false },
-);
+export const CheckoutSchema = Type.Union([
+  Type.Object({ planId: stringEnum(paidPlans) }, { additionalProperties: false }),
+  BillingSelectionSchema,
+]);
+
+export type Checkout = typeof CheckoutSchema.static;
 
 export const BillingSessionSchema = Type.Object({ url: Type.String() });

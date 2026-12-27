@@ -1,8 +1,9 @@
-import type { PaidPlanId } from '@repo/global-constants';
 import { Value } from '@sinclair/typebox/value';
+import { billingUnits, isPlainFree } from '#lib/add-ons.ts';
 import { CurrentSubscriptionStatusSchema } from '#lib/api/account.ts';
+import type { Checkout } from '#lib/api/billing.ts';
 import type { OwnerId } from '#lib/api/identifiers.ts';
-import { BadGatewayError, ConflictError, NotFoundError } from '#lib/errors.ts';
+import { BadGatewayError, BadRequestError, ConflictError, NotFoundError } from '#lib/errors.ts';
 import type { PolarConfig } from '#lib/polar/config.ts';
 import type { PolarRepositoryContract } from '#repositories/polar.repository.ts';
 import { Service } from '#services/service.ts';
@@ -26,11 +27,38 @@ export class BillingService extends Service {
     return { url: await polar.portal({ ownerId, returnUrl }) };
   }
 
-  async checkout({ ownerId, planId }: { ownerId: OwnerId; planId: PaidPlanId }) {
+  async checkout(input: Checkout & { ownerId: OwnerId }) {
     if (!this.deps) {
       throw new NotFoundError();
     }
     const { polar, products, returnUrl } = this.deps;
+    const { ownerId, planId } = input;
+    if ('addOns' in input && isPlainFree(input)) {
+      throw new BadRequestError('Free accounts without add-ons do not need checkout.');
+    }
+    const productId = products[planId];
+    if (!productId) {
+      throw new NotFoundError('The Free product is not configured.');
+    }
+    await this.requireNewCustomer({ ownerId, polar, products });
+    const url = await polar.checkout({
+      ownerId,
+      productId,
+      returnUrl,
+      ...('addOns' in input && { addOns: { ...input.addOns, units: billingUnits(input) } }),
+    });
+    return { url };
+  }
+
+  private async requireNewCustomer({
+    ownerId,
+    polar,
+    products,
+  }: {
+    ownerId: OwnerId;
+    polar: PolarRepositoryContract;
+    products: PolarConfig['products'];
+  }) {
     for await (const subscription of polar.subscriptions(ownerId)) {
       if (subscription.customer.external_id !== ownerId) {
         throw new BadGatewayError('Polar customer mismatch.');
@@ -44,6 +72,5 @@ export class BillingService extends Service {
         throw new ConflictError('Manage your existing subscription in the billing portal.');
       }
     }
-    return { url: await polar.checkout({ ownerId, productId: products[planId], returnUrl }) };
   }
 }
