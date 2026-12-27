@@ -25,7 +25,6 @@ import { AppsController } from '#routes/api/apps/controller.ts';
 import { AuthController } from '#routes/api/auth/controller.ts';
 import { BillingCheckoutController } from '#routes/api/billing/checkout/controller.ts';
 import { BillingPortalController } from '#routes/api/billing/portal/controller.ts';
-import { BillingPreviewController } from '#routes/api/billing/preview/controller.ts';
 import { HealthController } from '#routes/api/health/controller.ts';
 import { ImagesInspectController } from '#routes/api/images/inspect/controller.ts';
 import { PaidRequestsRequestTypeController } from '#routes/api/paid-requests/[requestType]/controller.ts';
@@ -41,7 +40,6 @@ export const ApiController = new Elysia({ prefix: RoutePrefix.Api })
   .use(AuthController)
   .use(BillingCheckoutController)
   .use(BillingPortalController)
-  .use(BillingPreviewController)
   .use(HealthController)
   .use(ImagesInspectController)
   .use(AppsController)
