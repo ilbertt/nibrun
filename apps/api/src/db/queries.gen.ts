@@ -1022,10 +1022,6 @@ export interface ISelectLiveDeploymentsResult {
 export interface IApplyReportedDeploymentResult {
 }
 
-/** Result of query `StampDeploymentActivation`. */
-export interface IStampDeploymentActivationResult {
-}
-
 /** Result of query `FailDeployment`. */
 export interface IFailDeploymentResult {
 }
@@ -1682,7 +1678,6 @@ export interface Queries {
     SelectDeploymentById: ISelectDeploymentByIdResult;
     SelectLiveDeployments: ISelectLiveDeploymentsResult;
     ApplyReportedDeployment: IApplyReportedDeploymentResult;
-    StampDeploymentActivation: IStampDeploymentActivationResult;
     FailDeployment: IFailDeploymentResult;
     SelectInsertedDeployment: ISelectInsertedDeploymentResult;
     SupersedeLiveDeployment: ISupersedeLiveDeploymentResult;
@@ -2330,6 +2325,24 @@ export interface IFinishableDeletionsTable {
     relationType: (typeof schema)["finishable_deletions"]["_relationType"];
     indexes: keyof (typeof schema)["finishable_deletions"]["_indexes"];
     constraints: keyof (typeof schema)["finishable_deletions"]["_constraints"];
+}
+
+/** Columns of `first_deployment_activations`. */
+export interface IFirstDeploymentActivationsColumns {
+    id: string;
+    owner_id: string;
+    /** Retained if the deployment is purged. */
+    deployment_id: string;
+    /** Derived from the uuidv7 id; when the control plane recorded the running transition. */
+    created_at: Date;
+}
+
+/** Schema of `first_deployment_activations`. */
+export interface IFirstDeploymentActivationsTable {
+    columns: IFirstDeploymentActivationsColumns;
+    relationType: (typeof schema)["first_deployment_activations"]["_relationType"];
+    indexes: keyof (typeof schema)["first_deployment_activations"]["_indexes"];
+    constraints: keyof (typeof schema)["first_deployment_activations"]["_constraints"];
 }
 
 /** Columns of `github_deployment_grants`. */
@@ -3229,6 +3242,25 @@ export const schema = {
         _indexes: {},
         _constraints: {}
     },
+    first_deployment_activations: {
+        _relationName: "first_deployment_activations",
+        _relationType: "table",
+        _columns: {
+            id: { _columnName: "id", _foreignKeys: {} },
+            owner_id: { _columnName: "owner_id", _foreignKeys: { first_deployment_activations_owner_id_fkey: { _constraintName: "first_deployment_activations_owner_id_fkey", _references: { _relationName: "account_creations", _columnName: "owner_id" } } } },
+            deployment_id: { _columnName: "deployment_id", _foreignKeys: {} },
+            created_at: { _columnName: "created_at", _foreignKeys: {} }
+        },
+        _indexes: {
+            first_deployment_activations_owner_id_key: { _indexName: "first_deployment_activations_owner_id_key" },
+            first_deployment_activations_pkey: { _indexName: "first_deployment_activations_pkey" }
+        },
+        _constraints: {
+            first_deployment_activations_owner_id_fkey: { _constraintName: "first_deployment_activations_owner_id_fkey" },
+            first_deployment_activations_owner_id_key: { _constraintName: "first_deployment_activations_owner_id_key" },
+            first_deployment_activations_pkey: { _constraintName: "first_deployment_activations_pkey" }
+        }
+    },
     github_deployment_grants: {
         _relationName: "github_deployment_grants",
         _relationType: "table",
@@ -3630,6 +3662,7 @@ export interface Tables {
     expirable_apps: IExpirableAppsTable;
     exports: IExportsTable;
     finishable_deletions: IFinishableDeletionsTable;
+    first_deployment_activations: IFirstDeploymentActivationsTable;
     github_deployment_grants: IGithubDeploymentGrantsTable;
     github_trusted_deployment_workflows: IGithubTrustedDeploymentWorkflowsTable;
     hosts: IHostsTable;

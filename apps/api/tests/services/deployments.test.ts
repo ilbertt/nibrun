@@ -141,7 +141,6 @@ class FakeDeploymentsRepository implements DeploymentsRepositoryContract {
   readonly polledHosts: HostId[] = [];
   readonly calls: Array<Record<string, unknown>> = [];
   readonly applied: ReportedDeployment[] = [];
-  readonly activations: { deploymentId: DeploymentId; at: Date }[] = [];
   readonly failed: { deploymentId: DeploymentId; message: string }[] = [];
   readonly #behaviour: FakeBehaviour;
 
@@ -156,11 +155,6 @@ class FakeDeploymentsRepository implements DeploymentsRepositoryContract {
 
   applyReport({ reported }: { reported: ReportedDeployment[] }): Promise<void> {
     this.applied.push(...reported);
-    return Promise.resolve();
-  }
-
-  stampActivation(input: { deploymentId: DeploymentId; at: Date }): Promise<void> {
-    this.activations.push({ deploymentId: input.deploymentId, at: input.at });
     return Promise.resolve();
   }
 
@@ -640,7 +634,7 @@ describe('a host reporting is what moves a release through its states', () => {
       ]),
     });
 
-    expect(deploymentsRepo.activations).toEqual([{ deploymentId: DEPLOYMENT_ID, at: HEALTHY_AT }]);
+    expect(deploymentsRepo.applied[0]?.activatedAt).toEqual(HEALTHY_AT);
   });
 
   // Unreachable while a host only reports `running` for an instance that answered a probe, so
@@ -650,7 +644,7 @@ describe('a host reporting is what moves a release through its states', () => {
 
     await service.applyHostReport({ reported: report([instance({ state: 'running' })]) });
 
-    expect(deploymentsRepo.activations[0]?.at).toEqual(REPORTED_AT);
+    expect(deploymentsRepo.applied[0]?.activatedAt).toEqual(REPORTED_AT);
   });
 
   test('one that has not served is not stamped as having done so', async () => {
@@ -658,7 +652,7 @@ describe('a host reporting is what moves a release through its states', () => {
 
     await service.applyHostReport({ reported: report([instance({ state: 'starting' })]) });
 
-    expect(deploymentsRepo.activations).toEqual([]);
+    expect(deploymentsRepo.applied[0]?.activatedAt).toBeNull();
   });
 
   // The reported columns are written on every heartbeat; this one is not, or it would creep
@@ -668,8 +662,7 @@ describe('a host reporting is what moves a release through its states', () => {
 
     await service.applyHostReport({ reported: report([instance({ state: 'running' })]) });
 
-    expect(deploymentsRepo.activations).toEqual([]);
-    expect(deploymentsRepo.applied).toHaveLength(1);
+    expect(deploymentsRepo.applied[0]?.activatedAt).toBeNull();
   });
 
   // They move without the state moving — a running instance reports a restart count and a health

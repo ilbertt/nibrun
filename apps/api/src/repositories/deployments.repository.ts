@@ -109,6 +109,7 @@ export type ReportedDeployment = {
   message: string | null;
   startedAt: Date | null;
   lastHealthyAt: Date | null;
+  activatedAt: Date | null;
 };
 
 export abstract class DeploymentsRepositoryContract {
@@ -122,11 +123,6 @@ export abstract class DeploymentsRepositoryContract {
   abstract findById(input: DeploymentByIdInput): Promise<DeploymentRow | null>;
   abstract listLive(input: { hostId: HostId }): Promise<LiveDeploymentRow[]>;
   abstract applyReport(input: { reported: ReportedDeployment[]; hostId: HostId }): Promise<void>;
-  abstract stampActivation(input: {
-    deploymentId: DeploymentId;
-    at: Date;
-    hostId: HostId;
-  }): Promise<void>;
   abstract fail(input: {
     deploymentId: DeploymentId;
     message: string;
@@ -575,8 +571,7 @@ export class DeploymentsRepository extends Repository implements DeploymentsRepo
    * single write. Rows that have gone terminal since the report was assembled are left alone,
    * which is what stops a report in flight from resurrecting a superseded deployment.
    *
-   * Every column here is whatever the host last said. The one that is not — when the release
-   * began serving — is written by `stampActivation` instead.
+   * Keep the first serving instant when reports race or a running release wakes again.
    */
   applyReport({
     reported,
@@ -598,37 +593,13 @@ export class DeploymentsRepository extends Repository implements DeploymentsRepo
             restart_count = ${instance.restartCount},
             message = ${instance.message},
             started_at = ${instance.startedAt},
-            last_healthy_at = ${instance.lastHealthyAt}
+            last_healthy_at = ${instance.lastHealthyAt},
+            activated_at = COALESCE(activated_at, ${instance.activatedAt})
           WHERE id = ${instance.deploymentId} AND state NOT IN ('superseded', 'failed')
             AND host_id = ${hostId}
         `;
       }
     });
-  }
-
-  /**
-   * When the release began serving, which is a thing that happens once. Every later report says
-   * it is still serving and carries a newer healthy instant, so a column that took each of them
-   * would end up meaning `last_healthy_at` a second time.
-   *
-   * `IS NULL` rather than a check around the call: two reports arriving together would both find
-   * it empty, and only one of them can be the moment it started.
-   */
-  async stampActivation({
-    deploymentId,
-    at,
-    hostId,
-  }: {
-    deploymentId: DeploymentId;
-    at: Date;
-    hostId: HostId;
-  }): Promise<void> {
-    await this.sql.StampDeploymentActivation`
-      UPDATE nibrun.deployments SET activated_at = ${at}
-      WHERE id = ${deploymentId} AND activated_at IS NULL
-        AND state NOT IN ('superseded', 'failed')
-        AND host_id = ${hostId}
-    `;
   }
 
   async fail({

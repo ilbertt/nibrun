@@ -278,12 +278,7 @@ test('a foreign host cannot report, activate or fail an assigned deployment', as
     app.deploymentId,
   ]);
   await repository.applyReport({
-    reported: [deploymentReport(app.deploymentId)],
-    hostId: OTHER_HOST_ID,
-  });
-  await repository.stampActivation({
-    deploymentId: app.deploymentId,
-    at: new Date(),
+    reported: [{ ...deploymentReport(app.deploymentId), activatedAt: new Date() }],
     hostId: OTHER_HOST_ID,
   });
   await repository.fail({
@@ -302,6 +297,81 @@ test('a foreign host cannot report, activate or fail an assigned deployment', as
   expect(updated.restart_count).toBe(1);
 });
 
+test('only the first release with a running instance converts the account', async () => {
+  const app = await createDeployedApp({ sql, name: 'first-running', hostId: HOST_ID });
+  const repository = new DeploymentsRepository(withTypes<Queries>(sql));
+  const request = {
+    appId: app.appId,
+    ownerId: app.ownerId,
+    client: OperationClient.Cli,
+    artifactId: app.artifactId,
+    initialDataFrom: null,
+    onlyOne: false,
+  };
+  await repository.fail({ deploymentId: app.deploymentId, hostId: HOST_ID, message: 'No probe' });
+  const first = await repository.insert(request);
+  if (first.outcome !== 'created') {
+    throw new Error(`Expected a deployment, got ${first.outcome}`);
+  }
+  const firstReport = {
+    ...deploymentReport(first.row.id),
+    activatedAt: new Date('2026-01-01T00:00:00Z'),
+  };
+  await repository.applyReport({
+    reported: [{ ...firstReport, instanceState: 'idle' }],
+    hostId: HOST_ID,
+  });
+  expect(await deploymentActivations(app.ownerId)).toEqual([]);
+
+  await Promise.all([
+    repository.applyReport({ reported: [{ ...firstReport, activatedAt: null }], hostId: HOST_ID }),
+    repository.applyReport({ reported: [{ ...firstReport, activatedAt: null }], hostId: HOST_ID }),
+  ]);
+  expect(await deploymentActivations(app.ownerId)).toEqual([{ deployment_id: first.row.id }]);
+  expect(
+    (await repository.findById({ ...request, deploymentId: first.row.id }))?.activated_at,
+  ).toEqual(firstReport.activatedAt);
+
+  const next = await repository.insert(request);
+  if (next.outcome !== 'created') {
+    throw new Error(`Expected a redeployment, got ${next.outcome}`);
+  }
+  await repository.applyReport({
+    reported: [{ ...firstReport, deploymentId: next.row.id }],
+    hostId: HOST_ID,
+  });
+  expect(await deploymentActivations(app.ownerId)).toEqual([{ deployment_id: first.row.id }]);
+});
+
+test('redeploying a previously activated app does not convert its new owner', async () => {
+  const app = await createDeployedApp({ sql, name: 'previously-activated', hostId: HOST_ID });
+  await sql`UPDATE nibrun.deployments SET activated_at = now() WHERE id = ${app.deploymentId}`;
+  const repository = new DeploymentsRepository(withTypes<Queries>(sql));
+  const next = await repository.insert({
+    appId: app.appId,
+    ownerId: app.ownerId,
+    client: OperationClient.Mcp,
+    artifactId: app.artifactId,
+    initialDataFrom: null,
+    onlyOne: false,
+  });
+  if (next.outcome !== 'created') {
+    throw new Error(`Expected a redeployment, got ${next.outcome}`);
+  }
+  await repository.applyReport({
+    reported: [{ ...deploymentReport(next.row.id), activatedAt: new Date() }],
+    hostId: HOST_ID,
+  });
+  expect(await deploymentActivations(app.ownerId)).toEqual([]);
+});
+
+async function deploymentActivations(ownerId: string) {
+  const rows = await sql<{ deployment_id: string }[]>`
+    SELECT deployment_id FROM nibrun.first_deployment_activations WHERE owner_id = ${ownerId}
+  `;
+  return [...rows];
+}
+
 function deploymentReport(deploymentId: DeploymentId): ReportedDeployment {
   return {
     deploymentId,
@@ -315,5 +385,6 @@ function deploymentReport(deploymentId: DeploymentId): ReportedDeployment {
     message: null,
     startedAt: null,
     lastHealthyAt: null,
+    activatedAt: null,
   };
 }

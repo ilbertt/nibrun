@@ -190,7 +190,6 @@ export class DeploymentsService extends Service {
     const live = await this.deploymentsRepo.listLive({ hostId: reported.hostId });
 
     const observed: ReportedDeployment[] = [];
-    const activated: DeploymentId[] = [];
     const failed: Failure[] = [];
 
     for (const row of live) {
@@ -218,25 +217,19 @@ export class DeploymentsService extends Service {
           from: row.state,
           to: state,
         });
-        if (state === 'running') {
-          activated.push(row.id);
-        }
       }
       if (instance) {
-        observed.push(toReportedDeployment({ instance, state }));
+        const activatedAt =
+          state === 'running' && row.state !== 'running'
+            ? servedFrom({ instance, reportedAt: reported.reportedAt })
+            : null;
+        observed.push(toReportedDeployment({ instance, state, activatedAt }));
       } else if (state === 'failed') {
         failed.push({ deploymentId: row.id, message: NEVER_STARTED });
       }
     }
 
     await this.deploymentsRepo.applyReport({ reported: observed, hostId: reported.hostId });
-    for (const deploymentId of activated) {
-      await this.deploymentsRepo.stampActivation({
-        deploymentId,
-        hostId: reported.hostId,
-        at: servedFrom({ instance: instances.get(deploymentId), reportedAt: reported.reportedAt }),
-      });
-    }
     for (const failure of failed) {
       await this.deploymentsRepo.fail({ ...failure, hostId: reported.hostId });
     }
@@ -305,18 +298,20 @@ function servedFrom({
   instance,
   reportedAt,
 }: {
-  instance: ReportedInstance | undefined;
+  instance: ReportedInstance;
   reportedAt: Timestamp;
 }): Date {
-  return new Date(instance?.lastHealthyAt ?? reportedAt);
+  return new Date(instance.lastHealthyAt ?? reportedAt);
 }
 
 function toReportedDeployment({
   instance,
   state,
+  activatedAt,
 }: {
   instance: ReportedInstance;
   state: DeploymentState;
+  activatedAt: Date | null;
 }): ReportedDeployment {
   return {
     deploymentId: instance.deploymentId,
@@ -330,6 +325,7 @@ function toReportedDeployment({
     message: instance.message ?? null,
     startedAt: instance.startedAt ? new Date(instance.startedAt) : null,
     lastHealthyAt: instance.lastHealthyAt ? new Date(instance.lastHealthyAt) : null,
+    activatedAt,
   };
 }
 
