@@ -1,4 +1,4 @@
-import { billingUnits } from '#lib/add-ons.ts';
+import { billingUnits, isPlainFree } from '#lib/add-ons.ts';
 import type { BillingPatch, BillingSelection } from '#lib/api/billing.ts';
 import type { OwnerId } from '#lib/api/identifiers.ts';
 import { matchesSelection, projectBilling } from '#lib/billing-change.ts';
@@ -90,6 +90,19 @@ async function applyChange(edit: Edit) {
   return polar.updateUnits({ subscriptionId: subscription.id, units });
 }
 
+async function project(input: Parameters<typeof projectBilling>[0]) {
+  const target = projectBilling(input);
+  if (
+    target.planId !== target.expected.planId &&
+    !target.cancelAtPeriodEnd &&
+    target.limits.apps !== null &&
+    (await input.state.exceedsAppLimit(target.limits.apps))
+  ) {
+    throw new ConflictError('Suspend excess apps before switching to Free with add-ons.');
+  }
+  return target;
+}
+
 async function confirm(edit: Edit) {
   const { target, previous } = edit;
   const selected = await applyChange(edit);
@@ -123,16 +136,16 @@ export class BillingChangesService extends Service {
     const { products, purchases } = deps;
     if (change.preview) {
       const state = await purchases.read(ownerId);
-      const target = projectBilling({ state, change, products });
-      if (state.subscription && !target.checkoutRequired) {
+      const target = await project({ state, change, products });
+      if (state.subscription && !target.checkoutRequired && !isPlainFree(target.expected)) {
         await currentSubscription({ ...deps, ownerId, previous: state.subscription, target });
       }
       return target;
     }
     await purchases.change({
       ownerId,
-      confirm(state: PurchaseState) {
-        const target = projectBilling({ state, change, products });
+      async confirm(state: PurchaseState) {
+        const target = await project({ state, change, products });
         return confirm({ ...deps, ownerId, previous: state.subscription, target });
       },
     });

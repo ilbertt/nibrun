@@ -1,5 +1,5 @@
 import { Value } from '@sinclair/typebox/value';
-import { billingUnits } from '#lib/add-ons.ts';
+import { billingUnits, isPlainFree } from '#lib/add-ons.ts';
 import { CurrentSubscriptionStatusSchema } from '#lib/api/account.ts';
 import type { Checkout } from '#lib/api/billing.ts';
 import type { OwnerId } from '#lib/api/identifiers.ts';
@@ -33,21 +33,19 @@ export class BillingService extends Service {
     }
     const { polar, products, returnUrl } = this.deps;
     const { ownerId, planId } = input;
-    const addOns = 'addOns' in input ? input.addOns : undefined;
-    const units = 'addOns' in input ? billingUnits(input) : 1;
-    if (!units) {
+    if ('addOns' in input && isPlainFree(input)) {
       throw new BadRequestError('Free accounts without add-ons do not need checkout.');
     }
     const productId = products[planId];
     if (!productId) {
-      throw new NotFoundError('Add-on-only checkout is not configured.');
+      throw new NotFoundError('The Free product is not configured.');
     }
     await this.requireNewCustomer({ ownerId, polar, products });
     const url = await polar.checkout({
       ownerId,
       productId,
       returnUrl,
-      ...(addOns ? { addOns: { ...addOns, units } } : {}),
+      ...('addOns' in input && { addOns: { ...input.addOns, units: billingUnits(input) } }),
     });
     return { url };
   }
