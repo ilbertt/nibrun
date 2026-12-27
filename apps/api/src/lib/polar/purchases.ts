@@ -1,6 +1,6 @@
 import type { PlanId } from '@repo/global-constants';
 import { Value } from '@sinclair/typebox/value';
-import { billingUnits } from '#lib/add-ons.ts';
+import { billingUnits, isPlainFree } from '#lib/add-ons.ts';
 import { type AddOns, AddOnsSchema } from '#lib/api/billing.ts';
 import { BadGatewayError } from '#lib/errors.ts';
 import type { PolarSubscription } from '#repositories/polar.repository.ts';
@@ -27,7 +27,7 @@ export function purchasedAddOns({
   if (
     Value.Check(AddOnsSchema, addOns) &&
     billingUnits({ planId, addOns }) === units &&
-    units > 0
+    !isPlainFree({ planId, addOns })
   ) {
     return addOns;
   }

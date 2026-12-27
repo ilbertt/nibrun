@@ -166,7 +166,9 @@ Enable `benefits:read`, subscription webhooks and `customer.state_changed`. The
 reads stay on 2026-10. Set integer metadata on the benefit, not on the customer:
 `extra_apps`, `extra_always_on`, `extra_memory_mib` (multiples of 256), or
 `extra_custom_domains` (additional hostnames per app). Each benefit ID counts once.
-The Free plan needs no customer or subscription. Paid apps remain unlimited.
+Plain Free needs no Polar customer or subscription. Set `POLAR_FREE_PRODUCT_ID` to
+enable paid extras on Free. Every product uses one base unit ($0 on Free), plus
+one unit per purchased always-on slot or 256 MiB. Paid plans allow unlimited apps.
 
 Deploy 0103 first and reconcile Polar before retiring the legacy columns. Review
 zero-app blocks separately. A per-app domain exception cannot be silently converted
