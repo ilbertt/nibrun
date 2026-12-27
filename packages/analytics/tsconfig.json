@@ -1,6 +1,6 @@
 {
   "extends": "@repo/typescript-config/react.json",
   "compilerOptions": { "types": ["bun", "react"] },
-  "include": ["src", "tests"],
+  "include": ["src", "tests", "scripts"],
   "exclude": ["node_modules", "dist"]
 }
