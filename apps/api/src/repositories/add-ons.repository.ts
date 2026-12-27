@@ -24,25 +24,35 @@ type Change = {
 };
 
 export abstract class AddOnsRepositoryContract {
+  abstract read(ownerId: OwnerId): Promise<BillingState>;
   abstract change(input: Change): Promise<void>;
 }
 
+export type BillingState = Omit<PurchaseState, 'subscription'> & {
+  subscription: SubscriptionRow | null;
+};
+
 export class AddOnsRepository extends Repository implements AddOnsRepositoryContract {
+  async read(ownerId: OwnerId) {
+    const repo = new SubscriptionsRepository(this.sql);
+    return {
+      subscription: await repo.findByOwner({ ownerId }),
+      benefits: await repo.benefits(ownerId),
+      allocations: await new AccountRepository(this.sql).allocations({ ownerId }),
+    };
+  }
+
   async change({ ownerId, confirm }: Change) {
     await this.sql.begin(async (tx) => {
       // Allocations and webhook refreshes take this same lock. Neither can consume a slot
       // between checking a downgrade and confirming it with the provider.
       await lockProfile({ tx, ownerId });
       const repo = new SubscriptionsRepository(tx);
-      const subscription = await repo.findByOwner({ ownerId });
+      const { subscription, ...state } = await new AddOnsRepository(tx).read(ownerId);
       if (!subscription) {
         throw new ConflictError('Start a subscription through checkout first.');
       }
-      const snapshot = await confirm({
-        subscription,
-        benefits: await repo.benefits(ownerId),
-        allocations: await new AccountRepository(tx).allocations({ ownerId }),
-      });
+      const snapshot = await confirm({ subscription, ...state });
       if (!(await repo.save({ ownerId, snapshot }))) {
         throw new ConflictError('Refresh the account before changing add-ons.');
       }
