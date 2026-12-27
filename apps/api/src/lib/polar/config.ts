@@ -13,7 +13,7 @@ export type PolarConfig = {
   server: Environment;
   accessToken: string;
   webhookSecret: string;
-  products: Record<PaidPlanId, string>;
+  products: Record<PaidPlanId, string> & { free?: string };
 };
 
 const PRODUCT_ID = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
