@@ -1,8 +1,10 @@
 import { afterEach, expect, mock, spyOn, test } from 'bun:test';
+import { MEMORY_LIMIT_REACHED_CODE } from '@repo/api-constants';
 import { AppIdSchema } from '@repo/protocol';
 import { Value } from '@sinclair/typebox/value';
 import { StatusMap } from 'elysia';
 import { VOLUME_STORAGE_MIGRATION_STATES } from '#lib/api/volume-storage-migration.ts';
+import { MemoryLimitReachedError } from '#lib/app-quota.ts';
 import { ConflictError, NotFoundError } from '#lib/errors.ts';
 import { registeredAccount } from '#tests/controllers/support/accounts.ts';
 import { ORIGIN, routesUnder, sendJson } from '#tests/controllers/support/api.ts';
@@ -109,6 +111,25 @@ test('invalid, spoofed and combined state transitions are rejected before either
   }
   expect(cancel).not.toHaveBeenCalled();
   expect(setState).not.toHaveBeenCalled();
+});
+
+test('resuming over the memory allowance returns a distinguishable conflict', async () => {
+  const account = await registeredAccount();
+  const refusal = new MemoryLimitReachedError(
+    'Reduce memory and redeploy or add capacity before resuming this app.',
+  );
+  spyOn(appsService, 'setState').mockRejectedValue(refusal);
+  const response = await sendJson({
+    method: 'PUT',
+    url: URL,
+    body: { state: 'active' },
+    headers: { cookie: account.cookie },
+  });
+  expect(response.status).toBe(StatusMap.Conflict);
+  expect(await response.json()).toEqual({
+    error: refusal.message,
+    code: MEMORY_LIMIT_REACHED_CODE,
+  });
 });
 
 test('unowned apps and started migrations preserve not-found and conflict responses', async () => {
