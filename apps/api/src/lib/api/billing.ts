@@ -1,6 +1,7 @@
 import { type PaidPlanId, type PlanId, PRICING_PLANS } from '@repo/global-constants';
 import { stringEnum } from '@repo/typebox-extensions';
 import { Type } from '@sinclair/typebox';
+import { AccountSchema } from '#lib/api/account.ts';
 import { MEMORY_UNIT_MIB } from '#lib/polar/benefits.ts';
 
 const MAX_ADD_ONS = 1000;
@@ -35,6 +36,12 @@ export const BillingPreviewSchema = Type.Object({
     description:
       'Recurring subtotal before tax, discounts and any mid-cycle proration. Not the amount due today.',
   }),
+});
+
+export const BillingSchema = Type.Object({
+  ...BillingPreviewSchema.properties,
+  subscription: AccountSchema.properties.billing.properties.subscription,
+  limits: AccountSchema.properties.limits,
 });
 
 const paidPlans = Object.entries(PRICING_PLANS)

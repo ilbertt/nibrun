@@ -11,7 +11,11 @@ export function billingSession() {
     .use(BillingServicePlugin)
     .guard({ auth: { policies: [AuthCaller.RegisteredAccount] } })
     .resolve(({ request, set, user, billingOrigin }) => {
-      if (request.headers.has('cookie') && request.headers.get('origin') !== billingOrigin) {
+      if (
+        request.method !== 'GET' &&
+        request.headers.has('cookie') &&
+        request.headers.get('origin') !== billingOrigin
+      ) {
         throw new ForbiddenError();
       }
       set.headers['cache-control'] = 'private, no-store';

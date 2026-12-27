@@ -1,5 +1,7 @@
 import { describe, expect, spyOn, test } from 'bun:test';
+import { MEMORY_LIMIT_REACHED_CODE } from '@repo/api-constants';
 import { StatusMap } from 'elysia';
+import { MemoryLimitReachedError } from '#lib/app-quota.ts';
 import { CustomBucketsDisabledError } from '#lib/custom-bucket-access.ts';
 import { ConflictError } from '#lib/errors.ts';
 import { registeredAccount } from '#tests/controllers/support/accounts.ts';
@@ -38,6 +40,23 @@ test('only whole in-range memory units reach the account capacity check', async 
   } finally {
     call.mockRestore();
   }
+});
+
+test('a memory allowance refusal keeps its conflict status and names the limit', async () => {
+  const { cookie } = await registeredAccount();
+  const refusal = new MemoryLimitReachedError();
+  spyOn(AppsServicePlugin.decorator.appsService, 'update').mockRejectedValue(refusal);
+  const response = await sendJson({
+    method: 'PATCH',
+    url: APP_URL,
+    headers: { cookie },
+    body: { config: { memoryMib: 512 } },
+  });
+  expect(response.status).toBe(StatusMap.Conflict);
+  expect(await response.json()).toEqual({
+    error: refusal.message,
+    code: MEMORY_LIMIT_REACHED_CODE,
+  });
 });
 
 // The routes this file answers for: the app collection, one app, and its state. Everything

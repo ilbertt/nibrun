@@ -19,6 +19,33 @@ test('the account overview is private to registered accounts', async () => {
   expect(get).not.toHaveBeenCalled();
 });
 
+test('billing only exposes the signed-in owner’s subscription and recurring subtotal', async () => {
+  const { cookie, ownerId } = await registeredAccount();
+  const resource = `${ORIGIN}/api/billing?ownerId=another`;
+  const current = {
+    planId: 'hobby',
+    addOns: { alwaysOn: 1, memoryMib: 256 },
+    baseMonthlyUsd: 5,
+    addOnsMonthlyUsd: 2,
+    monthlyUsd: 7,
+    subscription: {
+      status: 'active',
+      currentPeriodEnd: '2099-01-01T00:00:00Z',
+      cancelAtPeriodEnd: false,
+    },
+    limits: { apps: null, awake: 5, alwaysOn: 2, customDomains: 2, extraMemoryMib: 256 },
+  } as const;
+  const get = spyOn(AccountServicePlugin.decorator.accountService, 'billing').mockResolvedValue(
+    current,
+  );
+  expect((await send({ url: resource })).status).toBe(StatusMap.Unauthorized);
+  const response = await send({ url: resource, headers: { cookie } });
+  expect(response.status).toBe(StatusMap.OK);
+  expect(response.headers.get('cache-control')).toContain('no-store');
+  expect(get).toHaveBeenCalledWith(ownerId);
+  expect(await response.json()).toEqual(current);
+});
+
 test('the session selects the owner and unlimited apps serialize as null', async () => {
   const account = await registeredAccount();
   const get = spyOn(AccountServicePlugin.decorator.accountService, 'get').mockResolvedValue({
