@@ -1,4 +1,9 @@
-import { setAnalyticsAccountId, trackEvent, trackingAllowed } from '@repo/analytics';
+import {
+  bindConnectAgentClick,
+  setAnalyticsAccountId,
+  trackEvent,
+  trackingAllowed,
+} from '@repo/analytics';
 import { useEffect, useRef } from 'react';
 import { useOAuthQuery } from '#lib/hooks/use-oauth-query.ts';
 import { useSession } from '#lib/hooks/use-session.ts';
@@ -19,6 +24,7 @@ export function useMcpConsentAnalytics({ ready, error }: { ready: boolean; error
     previous.current = observation;
     setAnalyticsAccountId(accountId);
     if (ready) {
+      bindConnectAgentClick();
       trackEvent({ name: 'mcp_consent_viewed', data: { identity_state: identity } });
     } else {
       trackEvent({
