@@ -9,9 +9,11 @@ import type { models as grantModels } from '@polar-sh/sdk/2027-01';
 import { listBenefitGrants } from '@polar-sh/sdk/2027-01/services/benefit_grants';
 import { Type } from '@sinclair/typebox';
 import { Value } from '@sinclair/typebox/value';
+import type { AddOns } from '#lib/api/billing.ts';
 import type { OwnerId } from '#lib/api/identifiers.ts';
 import { BadGatewayError } from '#lib/errors.ts';
 import { type createPolarClient, polarRequest } from '#lib/polar/client.ts';
+import { purchaseMetadata } from '#lib/polar/purchases.ts';
 
 const PAGE_SIZE = 100;
 const Id = Type.String({ format: 'uuid' });
@@ -52,7 +54,7 @@ function validSubscription(row: PolarSubscription) {
   );
 }
 
-type CheckoutAddOns = { units: number; alwaysOn: number; memoryMib: number };
+type CheckoutAddOns = AddOns & { units: number };
 type Checkout = {
   ownerId: OwnerId;
   productId: string;
@@ -115,7 +117,7 @@ export class PolarRepository implements PolarRepositoryContract {
     const result = await polarRequest(() =>
       updateSubscriptions(this.client.billing)(subscriptionId, {
         units,
-        // invoice charges the prorated difference now; the organization default does not.
+        // Never defer payment for extra capacity to the next renewal.
         proration_behavior: 'invoice',
       }),
     );
@@ -136,14 +138,7 @@ export class PolarRepository implements PolarRepositoryContract {
         units,
         min_units: units,
         max_units: units,
-        ...(addOns === undefined
-          ? {}
-          : {
-              metadata: {
-                nibrun_always_on: addOns.alwaysOn,
-                nibrun_memory_mib: addOns.memoryMib,
-              },
-            }),
+        ...(addOns && { metadata: purchaseMetadata(addOns) }),
       }),
     );
     return sessionUrl(result?.url);
