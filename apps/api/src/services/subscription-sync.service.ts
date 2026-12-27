@@ -149,6 +149,8 @@ export class SubscriptionSyncService extends Service {
       polar_customer_id: selected.customer_id,
       polar_subscription_id: selected.id,
       plan_id: planId,
+      purchased_always_on: 0,
+      purchased_memory_mib: 0,
       status: selected.status,
       current_period_end: new Date(selected.current_period_end),
       cancel_at_period_end: selected.cancel_at_period_end,
