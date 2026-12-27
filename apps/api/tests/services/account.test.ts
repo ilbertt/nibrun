@@ -88,6 +88,13 @@ test('a scheduled cancellation keeps paid access until the earlier of the period
     VALUES (${ownerId}, gen_random_uuid(), gen_random_uuid(), 'pro', 'active',
             ${periodEnd}, true, now() + interval '1 hour', now())`;
   await grant({ sql, ownerId, benefits: { extra_apps: 2, extra_always_on: 1 } });
+  expect(await service.billing(ownerId)).toMatchObject({
+    planId: 'pro',
+    addOns: { alwaysOn: 0, memoryMib: 0 },
+    monthlyUsd: 15,
+    limits: { alwaysOn: 6 },
+    subscription: { cancelAtPeriodEnd: true },
+  });
   expect(await service.get({ ownerId })).toEqual({
     billing: {
       planId: 'pro',

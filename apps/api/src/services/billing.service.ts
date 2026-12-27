@@ -1,7 +1,7 @@
 import { Value } from '@sinclair/typebox/value';
-import { addOnCount, monthlyPrice } from '#lib/add-ons.ts';
+import { addOnCount } from '#lib/add-ons.ts';
 import { CurrentSubscriptionStatusSchema } from '#lib/api/account.ts';
-import type { BillingSelection, Checkout } from '#lib/api/billing.ts';
+import type { Checkout } from '#lib/api/billing.ts';
 import type { OwnerId } from '#lib/api/identifiers.ts';
 import { BadGatewayError, BadRequestError, ConflictError, NotFoundError } from '#lib/errors.ts';
 import type { PolarConfig } from '#lib/polar/config.ts';
@@ -17,10 +17,6 @@ export class BillingService extends Service {
     } | null,
   ) {
     super();
-  }
-
-  preview(selection: BillingSelection) {
-    return monthlyPrice(selection);
   }
 
   async portal(ownerId: OwnerId) {
