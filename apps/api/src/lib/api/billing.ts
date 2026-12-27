@@ -26,6 +26,19 @@ export const BillingSelectionSchema = Type.Object(
 );
 export type BillingSelection = typeof BillingSelectionSchema.static;
 
+export const AddOnChangeSchema = Type.Object(
+  {
+    ...BillingSelectionSchema.properties,
+    expected: AddOnsSchema,
+    monthlyUsd: Type.Integer({
+      minimum: 0,
+      description: 'Confirm the recurring subtotal from the billing preview.',
+    }),
+  },
+  { additionalProperties: false },
+);
+export type AddOnChange = typeof AddOnChangeSchema.static;
+
 export const BillingPreviewSchema = Type.Object({
   ...BillingSelectionSchema.properties,
   baseMonthlyUsd: Type.Integer({ minimum: 0 }),
