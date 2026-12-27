@@ -1,18 +1,14 @@
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test';
+import { CUSTOM_DOMAIN_LIMIT_REACHED_CODE } from '@repo/api-constants';
 import { type AppId, AppIdSchema, type Hostname, HostnameSchema } from '@repo/protocol';
 import { Value } from '@sinclair/typebox/value';
 import type { AppHostnameState } from '#lib/api/app.ts';
 import { type OwnerId, OwnerIdSchema } from '#lib/api/identifiers.ts';
 import type { DcvMethod } from '#lib/app-hostname.ts';
+import { CustomDomainLimitReachedError } from '#lib/app-quota.ts';
 import { CloudflareError } from '#lib/cloudflare/client.ts';
 import { MS_PER_DAY } from '#lib/duration.ts';
-import {
-  BadGatewayError,
-  BadRequestError,
-  ConflictError,
-  ForbiddenError,
-  NotFoundError,
-} from '#lib/errors.ts';
+import { BadGatewayError, BadRequestError, ConflictError, NotFoundError } from '#lib/errors.ts';
 import type {
   AppHostnameRow,
   AppHostnamesRepositoryContract,
@@ -228,7 +224,20 @@ describe('the row is written before the edge is told', () => {
   test('an app at its limit is refused without provisioning anything at the edge', async () => {
     const { service, appsRepo, customHostnamesRepo } = build();
     appsRepo.claim = { outcome: 'quota-reached' };
-    await expect(service.add(owned())).rejects.toBeInstanceOf(ForbiddenError);
+    try {
+      await service.add(owned());
+      throw new Error('an app at its domain limit was accepted');
+    } catch (error) {
+      expect(error).toBeInstanceOf(CustomDomainLimitReachedError);
+      if (!(error instanceof CustomDomainLimitReachedError)) {
+        return;
+      }
+      expect(error.response).toEqual({
+        error: 'This app has reached its custom domain limit.',
+        code: CUSTOM_DOMAIN_LIMIT_REACHED_CODE,
+      });
+      expect(error.message).not.toContain('paid-request');
+    }
     expect(customHostnamesRepo.trace).toEqual([]);
   });
 
