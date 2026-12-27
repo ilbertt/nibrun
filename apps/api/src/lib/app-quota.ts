@@ -1,4 +1,9 @@
-import { ALWAYS_ON_LIMIT_REACHED_CODE, APP_QUOTA_EXCEEDED_CODE } from '@repo/api-constants';
+import {
+  ALWAYS_ON_LIMIT_REACHED_CODE,
+  APP_QUOTA_EXCEEDED_CODE,
+  CUSTOM_DOMAIN_LIMIT_REACHED_CODE,
+  MEMORY_LIMIT_REACHED_CODE,
+} from '@repo/api-constants';
 import type { AppQuotaExceededResponse } from '#lib/api/app-quota.ts';
 import { ConflictError, ForbiddenError } from '#lib/errors.ts';
 
@@ -9,6 +14,26 @@ export class AlwaysOnLimitReachedError extends ConflictError {
 
   override get response() {
     return { error: this.message, code: ALWAYS_ON_LIMIT_REACHED_CODE } as const;
+  }
+}
+
+export class MemoryLimitReachedError extends ConflictError {
+  constructor(message = 'Not enough additional memory available on this account.') {
+    super(message);
+  }
+
+  override get response() {
+    return { error: this.message, code: MEMORY_LIMIT_REACHED_CODE } as const;
+  }
+}
+
+export class CustomDomainLimitReachedError extends ForbiddenError {
+  constructor() {
+    super('This app has reached its custom domain limit.');
+  }
+
+  override get response() {
+    return { error: this.message, code: CUSTOM_DOMAIN_LIMIT_REACHED_CODE } as const;
   }
 }
 
@@ -33,5 +58,5 @@ export class AppQuotaExceededError extends ForbiddenError {
 export function overAppQuota(allowed: number): string {
   return allowed === 0
     ? 'This account cannot create apps.'
-    : `This account can have ${allowed} app${allowed === 1 ? '' : 's'}. Paid apps are coming. How many apps do you need?`;
+    : `This account can have ${allowed} app${allowed === 1 ? '' : 's'}.`;
 }

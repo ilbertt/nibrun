@@ -1,4 +1,8 @@
-import { ALWAYS_ON_LIMIT_REACHED_CODE, CUSTOM_BUCKETS_DISABLED_CODE } from '@repo/api-constants';
+import {
+  ALWAYS_ON_LIMIT_REACHED_CODE,
+  CUSTOM_BUCKETS_DISABLED_CODE,
+  MEMORY_LIMIT_REACHED_CODE,
+} from '@repo/api-constants';
 import {
   AppConfigSchema,
   AppHostnameSchema,
@@ -78,7 +82,9 @@ export const AppRequestErrorSchema = t.Object({ error: t.String() });
 
 export const AppPatchConflictSchema = t.Object({
   ...AppRequestErrorSchema.properties,
-  code: t.Optional(t.Literal(ALWAYS_ON_LIMIT_REACHED_CODE)),
+  code: t.Optional(
+    t.Union([t.Literal(ALWAYS_ON_LIMIT_REACHED_CODE), t.Literal(MEMORY_LIMIT_REACHED_CODE)]),
+  ),
 });
 
 export const AppForbiddenResponseSchema = t.Object({

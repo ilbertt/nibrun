@@ -5,7 +5,10 @@ import { Elysia, StatusMap } from 'elysia';
 import { OwnerIdSchema } from '#lib/api/identifiers.ts';
 import { AuthCaller } from '#lib/auth/caller.ts';
 import { BadRequestError } from '#lib/errors.ts';
-import { AppStateRequestSchema } from '#routes/api/apps/[appId]/state/model.ts';
+import {
+  AppStateConflictSchema,
+  AppStateRequestSchema,
+} from '#routes/api/apps/[appId]/state/model.ts';
 import { AppResponseSchema } from '#routes/api/apps/model.ts';
 import {
   AppsServicePlugin,
@@ -57,6 +60,9 @@ export const AppsAppIdStateController = new Elysia()
     },
     {
       body: publicSchema(AppStateRequestSchema),
-      response: { [StatusMap.OK]: publicSchema(AppResponseSchema) },
+      response: {
+        [StatusMap.OK]: publicSchema(AppResponseSchema),
+        [StatusMap.Conflict]: publicSchema(AppStateConflictSchema),
+      },
     },
   );
