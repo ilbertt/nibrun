@@ -16,6 +16,30 @@ afterEach(() => {
   mock.restore();
 });
 
+test('only the registered owner can confirm a priced add-on replacement', async () => {
+  const { cookie, ownerId } = await registeredAccount();
+  const replace = spyOn(
+    BillingServicePlugin.decorator.addOnsService,
+    'replace',
+  ).mockResolvedValue();
+  const body = {
+    planId: 'hobby',
+    expected: { alwaysOn: 0, memoryMib: 0 },
+    addOns: { alwaysOn: 1, memoryMib: 256 },
+    monthlyUsd: 7,
+  };
+  const input = { method: 'PUT', url: `${ORIGIN}/api/billing/add-ons`, body };
+  const headers = { cookie, origin: TEST_API_ORIGIN };
+  expect((await sendJson(input)).status).toBe(StatusMap.Unauthorized);
+  expect((await sendJson({ ...input, headers: { cookie } })).status).toBe(StatusMap.Forbidden);
+  expect((await sendJson({ ...input, headers, body: { ...body, ownerId: 'other' } })).status).toBe(
+    StatusMap['Bad Request'],
+  );
+  expect(replace).not.toHaveBeenCalled();
+  expect((await sendJson({ ...input, headers })).status).toBe(StatusMap['No Content']);
+  expect(replace).toHaveBeenCalledWith({ ownerId, change: body });
+});
+
 test('a registered owner can price a selection without creating a checkout', async () => {
   const { cookie } = await registeredAccount();
   const input = {

@@ -23,6 +23,7 @@ import { AppsAppIdTrustedWorkflowsWorkflowIdController } from '#routes/api/apps/
 import { AppsAppIdTrustedWorkflowsController } from '#routes/api/apps/[appId]/trusted-workflows/controller.ts';
 import { AppsController } from '#routes/api/apps/controller.ts';
 import { AuthController } from '#routes/api/auth/controller.ts';
+import { BillingAddOnsController } from '#routes/api/billing/add-ons/controller.ts';
 import { BillingCheckoutController } from '#routes/api/billing/checkout/controller.ts';
 import { BillingPortalController } from '#routes/api/billing/portal/controller.ts';
 import { BillingPreviewController } from '#routes/api/billing/preview/controller.ts';
@@ -40,6 +41,7 @@ export const ApiController = new Elysia({ prefix: RoutePrefix.Api })
   .use(PaidRequestsRequestTypeController)
   .use(AuthController)
   .use(BillingCheckoutController)
+  .use(BillingAddOnsController)
   .use(BillingPortalController)
   .use(BillingPreviewController)
   .use(HealthController)
