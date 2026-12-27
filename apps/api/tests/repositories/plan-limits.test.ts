@@ -119,6 +119,23 @@ test('the sweep respects Free grants and current subscriptions and excludes anon
   }
 });
 
+test('clock expiry enforces purchased RAM even when a single app fits Free', async () => {
+  const { ownerId, appId } = await createDeployedApp({
+    sql,
+    name: 'memory-expiry',
+    hostId: TEST_HOST_ID,
+    memoryMib: 768,
+  });
+  await grant({ sql, ownerId, benefits: { extra_memory_mib: 256 } });
+  await subscribe({ sql, ownerId, plan: 'hobby' });
+  await sql`UPDATE nibrun.subscriptions SET purchased_memory_mib = 256 WHERE owner_id = ${ownerId}`;
+  expect(await subscriptions.plan(ownerId)).toMatchObject({ extraMemoryMib: 512 });
+  await sql`UPDATE nibrun.subscriptions SET ends_at = now() WHERE owner_id = ${ownerId}`;
+  await apps.expirePlans({ limit: 8 });
+  expect(await subscriptions.plan(ownerId)).toMatchObject({ extraMemoryMib: 256 });
+  expect(await apps.findById({ ownerId, appId })).toMatchObject({ state: 'suspended' });
+});
+
 test('clock expiry suspends newer apps, keeps their volumes, and refuses a premature resume', async () => {
   const { ownerId, first, second } = await siblings('elapsed');
   await grant({ sql, ownerId, benefits: { extra_always_on: 1 } });

@@ -1,3 +1,4 @@
+import { DEFAULT_INSTANCE_RESOURCES } from '@repo/api-constants';
 import type { ISubscriptionsColumns, Queries } from '#db/queries.gen.ts';
 import { accountCapacity } from '#lib/account-plan.ts';
 import { CURRENT_SUBSCRIPTION_STATUSES } from '#lib/api/account.ts';
@@ -114,6 +115,13 @@ export class SubscriptionsRepository extends Repository implements Subscriptions
         AND (s.id IS NULL OR s.status NOT IN (${active}, ${trialing})
           OR s.current_period_end <= now() OR s.ends_at <= now())
         AND (u.slots > ${free.alwaysOn}::integer + COALESCE(b.extra_always_on, 0)
+          OR EXISTS (
+            SELECT 1 FROM nibrun.app_memory m
+            WHERE m.owner_id = p.owner_id
+            HAVING sum(greatest(m.reserved_mib - ${DEFAULT_INSTANCE_RESOURCES.memoryMib}::integer, 0))
+              > COALESCE(b.extra_memory_mib, 0)
+              AND bool_or(m.state = 'active' AND m.reserved_mib > ${DEFAULT_INSTANCE_RESOURCES.memoryMib}::integer)
+          )
           OR (u.apps > ${free.apps}::integer + COALESCE(b.extra_apps, 0) AND EXISTS (
             SELECT 1 FROM nibrun.excess_apps(p.owner_id, ${free.apps}::integer + COALESCE(b.extra_apps, 0)) e
             WHERE e.state = 'active'
@@ -132,7 +140,8 @@ export class SubscriptionsRepository extends Repository implements Subscriptions
   async findByOwner({ ownerId }: { ownerId: OwnerId }): Promise<SubscriptionRow | null> {
     const [row] = await this.sql.SelectOwnerSubscription`
       SELECT polar_customer_id, polar_subscription_id, plan_id, status,
-             current_period_end, cancel_at_period_end, ends_at, observed_at
+             current_period_end, cancel_at_period_end, ends_at, observed_at,
+             purchased_always_on, purchased_memory_mib
       FROM nibrun.subscriptions WHERE owner_id = ${ownerId}
     `;
     return row ?? null;
@@ -148,15 +157,19 @@ export class SubscriptionsRepository extends Repository implements Subscriptions
     const [saved] = await this.sql.SaveOwnerSubscription`
       INSERT INTO nibrun.subscriptions AS current (
         owner_id, polar_customer_id, polar_subscription_id, plan_id, status,
-        current_period_end, cancel_at_period_end, ends_at, observed_at
+        current_period_end, cancel_at_period_end, ends_at, observed_at,
+        purchased_always_on, purchased_memory_mib
       ) VALUES (
         ${ownerId}, ${snapshot.polar_customer_id}, ${snapshot.polar_subscription_id},
         ${snapshot.plan_id}, ${snapshot.status}, ${snapshot.current_period_end},
-        ${snapshot.cancel_at_period_end}, ${snapshot.ends_at}, ${snapshot.observed_at}
+        ${snapshot.cancel_at_period_end}, ${snapshot.ends_at}, ${snapshot.observed_at},
+        ${snapshot.purchased_always_on}, ${snapshot.purchased_memory_mib}
       )
       ON CONFLICT (owner_id) DO UPDATE SET
         polar_subscription_id = EXCLUDED.polar_subscription_id,
         plan_id = EXCLUDED.plan_id,
+        purchased_always_on = EXCLUDED.purchased_always_on,
+        purchased_memory_mib = EXCLUDED.purchased_memory_mib,
         status = EXCLUDED.status,
         current_period_end = EXCLUDED.current_period_end,
         cancel_at_period_end = EXCLUDED.cancel_at_period_end,
