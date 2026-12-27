@@ -323,6 +323,34 @@ test('acquisition survives the hostname change and events use sanitized context'
   expect(readEntry().preset_slug).toBeUndefined();
 });
 
+test('homepage CTA tracking keeps campaign context and honors Do Not Track', async () => {
+  const { location } = browser;
+  const navigator = globalThis.navigator;
+  const count = events.length;
+  browser.location = {
+    protocol: 'https:',
+    hostname: 'nibrun.com',
+    origin: 'https://nibrun.com',
+    href: 'https://nibrun.com/?utm_source=launch&code=PRIVATE',
+  };
+  try {
+    trackEvent({ name: 'connect_agent_clicked', data: {} });
+    await Promise.resolve();
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: { doNotTrack: '1' },
+    });
+    trackEvent({ name: 'connect_agent_clicked', data: {} });
+    await Promise.resolve();
+    expect(events.slice(count).map(({ name, url }) => ({ name, url }))).toEqual([
+      { name: 'connect_agent_clicked', url: 'https://nibrun.com/www/?utm_source=launch' },
+    ]);
+  } finally {
+    browser.location = location;
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: navigator });
+  }
+});
+
 test('authentication state changes keep the browser identifier intact', async () => {
   const authenticated = 'identified';
   expect(setAnalyticsIdentityState(authenticated)).toBe(true);
