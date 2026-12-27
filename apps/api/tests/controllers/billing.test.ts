@@ -16,47 +16,6 @@ afterEach(() => {
   mock.restore();
 });
 
-test('a registered owner can price a selection without creating a checkout', async () => {
-  const { cookie } = await registeredAccount();
-  const input = {
-    url: `${ORIGIN}/api/billing/preview`,
-    method: 'POST',
-    headers: { cookie, origin: TEST_API_ORIGIN },
-  };
-  const addOns = { alwaysOn: 1, memoryMib: 512 };
-  for (const { planId, baseMonthlyUsd, monthlyUsd } of [
-    { planId: 'free', baseMonthlyUsd: 0, monthlyUsd: 3 },
-    { planId: 'hobby', baseMonthlyUsd: 5, monthlyUsd: 8 },
-    { planId: 'pro', baseMonthlyUsd: 15, monthlyUsd: 18 },
-  ]) {
-    const body = { planId, addOns };
-    const response = await sendJson({ ...input, body });
-    expect(await response.json()).toEqual({
-      ...body,
-      baseMonthlyUsd,
-      addOnsMonthlyUsd: 3,
-      monthlyUsd,
-    });
-  }
-});
-
-test('previews reject partial RAM blocks, invalid counts and client-supplied prices', async () => {
-  const { cookie } = await registeredAccount();
-  const input = { url: `${ORIGIN}/api/billing/preview`, method: 'POST' };
-  const selection = { planId: 'hobby', addOns: { alwaysOn: 0, memoryMib: 0 } };
-  expect((await sendJson({ ...input, body: selection })).status).toBe(StatusMap.Unauthorized);
-  for (const body of [
-    { ...selection, addOns: { alwaysOn: 0, memoryMib: 128 } },
-    { ...selection, addOns: { alwaysOn: -1, memoryMib: 0 } },
-    { ...selection, addOns: { alwaysOn: 1.5, memoryMib: 0 } },
-    { ...selection, monthlyUsd: 0 },
-  ]) {
-    expect(
-      (await sendJson({ ...input, headers: { cookie, origin: TEST_API_ORIGIN }, body })).status,
-    ).toBe(StatusMap['Bad Request']);
-  }
-});
-
 test('a portal link cannot be issued anonymously or for a different account', async () => {
   const create = spyOn(service, 'portal').mockResolvedValue({ url: 'https://example.test/portal' });
   const input = {

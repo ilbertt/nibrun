@@ -25,7 +25,7 @@ import type { OwnerId } from '#lib/api/identifiers.ts';
 import { accessColumns } from '#lib/app-access.ts';
 import { type SealedConfigPatch, type StoredAppConfig, toAppConfig } from '#lib/app-config.ts';
 import { CUSTOM_KIND } from '#lib/app-hostname.ts';
-import { AlwaysOnLimitReachedError } from '#lib/app-quota.ts';
+import { AlwaysOnLimitReachedError, MemoryLimitReachedError } from '#lib/app-quota.ts';
 import { CustomBucketsDisabledError } from '#lib/custom-bucket-access.ts';
 import { BadRequestError, ConflictError } from '#lib/errors.ts';
 import type { OperationAttribution } from '#lib/operation-client.ts';
@@ -744,7 +744,9 @@ async function assertCanResume({ tx, ownerId, appId }: OwnedApp & { tx: TypedSQL
   if (
     (await excessMemoryApps({ tx, ownerId, extraMemoryMib })).some((row) => row.app_id === appId)
   ) {
-    throw new ConflictError('Reduce memory and redeploy or add capacity before resuming this app.');
+    throw new MemoryLimitReachedError(
+      'Reduce memory and redeploy or add capacity before resuming this app.',
+    );
   }
   if (apps === null) {
     return;

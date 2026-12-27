@@ -1,8 +1,6 @@
 import type { PaidPlanId } from '@repo/global-constants';
 import { Value } from '@sinclair/typebox/value';
-import { monthlyPrice } from '#lib/add-ons.ts';
 import { CurrentSubscriptionStatusSchema } from '#lib/api/account.ts';
-import type { BillingSelection } from '#lib/api/billing.ts';
 import type { OwnerId } from '#lib/api/identifiers.ts';
 import { BadGatewayError, ConflictError, NotFoundError } from '#lib/errors.ts';
 import type { PolarConfig } from '#lib/polar/config.ts';
@@ -18,10 +16,6 @@ export class BillingService extends Service {
     } | null,
   ) {
     super();
-  }
-
-  preview(selection: BillingSelection) {
-    return monthlyPrice(selection);
   }
 
   async portal(ownerId: OwnerId) {

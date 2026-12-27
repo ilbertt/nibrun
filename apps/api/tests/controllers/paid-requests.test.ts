@@ -1,5 +1,6 @@
 import { afterEach, expect, mock, spyOn, test } from 'bun:test';
 import {
+  APP_QUOTA_EXCEEDED_CODE,
   MAX_PAID_PORTS_REQUEST,
   MAX_PAID_RESOURCE_AMOUNT,
   MIN_PAID_PORTS_REQUEST,
@@ -216,7 +217,7 @@ test('the API refuses unsupported types, invalid totals and owner spoofing', asy
   expect(save).not.toHaveBeenCalled();
 });
 
-test('a quota refusal carries the account limit and paid-app question', async () => {
+test('a quota refusal carries the account limit without a coming-soon question', async () => {
   const account = await registeredAccount();
   const refusal = new AppQuotaExceededError(APPS_ALLOWED);
   spyOn(AppsServicePlugin.decorator.appsService, 'create').mockRejectedValue(refusal);
@@ -227,8 +228,14 @@ test('a quota refusal carries the account limit and paid-app question', async ()
     headers: { cookie: account.cookie },
   });
   expect(response.status).toBe(StatusMap.Forbidden);
-  expect(await response.json()).toEqual(refusal.response);
-  expect(refusal.message).toContain('Paid apps are coming. How many apps do you need?');
+  const body = await response.json();
+  expect(body).toEqual({
+    error: `This account can have ${APPS_ALLOWED} apps.`,
+    code: APP_QUOTA_EXCEEDED_CODE,
+    appsAllowed: APPS_ALLOWED,
+  });
+  expect(JSON.stringify(body)).not.toContain('coming');
+  expect(JSON.stringify(body)).not.toContain('paid-request');
 });
 
 test('extra port requests require a positive whole total', async () => {

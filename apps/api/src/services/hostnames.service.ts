@@ -7,15 +7,10 @@ import {
   type PublicAppHostname,
   toAppHostname,
 } from '#lib/app-hostname.ts';
+import { CustomDomainLimitReachedError } from '#lib/app-quota.ts';
 import { CloudflareError, REQUEST_DEADLINE_MS } from '#lib/cloudflare/client.ts';
 import { MS_PER_DAY } from '#lib/duration.ts';
-import {
-  BadGatewayError,
-  BadRequestError,
-  ConflictError,
-  ForbiddenError,
-  NotFoundError,
-} from '#lib/errors.ts';
+import { BadGatewayError, BadRequestError, ConflictError, NotFoundError } from '#lib/errors.ts';
 import type {
   AppHostnamesRepositoryContract,
   CustomHostnameRow,
@@ -124,9 +119,7 @@ export class HostnamesService extends Service {
       throw new NotFoundError('App not found.');
     }
     if (claim.outcome === 'quota-reached') {
-      throw new ForbiddenError(
-        'This app has reached its custom domain limit. Request a higher limit in Domains or run `nib paid-request --type custom-domain --app <name-or-slug>`.',
-      );
+      throw new CustomDomainLimitReachedError();
     }
     if (claim.outcome === 'taken') {
       throw new ConflictError('That hostname is already in use.');
