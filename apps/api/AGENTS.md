@@ -180,6 +180,14 @@ the larger of saved and deployed memory above the base. Change `config.memoryMib
 with an app PATCH and redeploy to apply it. Rollback preserves the saved memory.
 An app over the new RAM allowance stays suspended until resized or covered again.
 
+To exercise paid add-ons, use a dedicated Polar sandbox and the disposable test
+Postgres instance (never alongside the API test suite). Set `POLAR_SANDBOX_ACCESS_TOKEN`,
+`POLAR_SANDBOX_HOBBY_PRODUCT_ID`, `POLAR_SANDBOX_PRO_PRODUCT_ID` and
+`POLAR_SANDBOX_WEBHOOK_SECRET`. From `apps/api`, run `bun scripts/sandbox-billing.ts hobby`
+or pass `pro`. Use a fresh sandbox customer. The exercise refreshes directly from Polar,
+checks an increase, a decrease and end-of-period cancellation, then revokes the test
+subscription. Signed webhook delivery is covered separately in `tests/repositories/polar-events.test.ts`.
+
 Migrations are ordered `src/db/migrations/NNNN_*.sql`, applied on startup by
 `src/db/migrate.ts`. Add one by dropping in the next-numbered file. The runner's
 ledger lives in the `api_migrations` schema — never put app tables there.
