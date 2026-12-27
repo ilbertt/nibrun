@@ -1752,6 +1752,22 @@ export interface Queries {
     SelectVolumeStorageMigration: ISelectVolumeStorageMigrationResult;
 }
 
+/** Columns of `account_creations`. */
+export interface IAccountCreationsColumns {
+    id: string;
+    owner_id: string;
+    /** Derived from the uuidv7 id; the moment the row was created. */
+    created_at: Date;
+}
+
+/** Schema of `account_creations`. */
+export interface IAccountCreationsTable {
+    columns: IAccountCreationsColumns;
+    relationType: (typeof schema)["account_creations"]["_relationType"];
+    indexes: keyof (typeof schema)["account_creations"]["_indexes"];
+    constraints: keyof (typeof schema)["account_creations"]["_constraints"];
+}
+
 /** Columns of `app_config_environment`. */
 export interface IAppConfigEnvironmentColumns {
     id: string;
@@ -2673,6 +2689,24 @@ export interface IValidGithubDeploymentGrantsTable {
 }
 
 export const schema = {
+    account_creations: {
+        _relationName: "account_creations",
+        _relationType: "table",
+        _columns: {
+            id: { _columnName: "id", _foreignKeys: {} },
+            owner_id: { _columnName: "owner_id", _foreignKeys: { account_creations_owner_id_fkey: { _constraintName: "account_creations_owner_id_fkey", _references: { _relationName: "user", _columnName: "id" } } } },
+            created_at: { _columnName: "created_at", _foreignKeys: {} }
+        },
+        _indexes: {
+            account_creations_owner_id_key: { _indexName: "account_creations_owner_id_key" },
+            account_creations_pkey: { _indexName: "account_creations_pkey" }
+        },
+        _constraints: {
+            account_creations_owner_id_fkey: { _constraintName: "account_creations_owner_id_fkey" },
+            account_creations_owner_id_key: { _constraintName: "account_creations_owner_id_key" },
+            account_creations_pkey: { _constraintName: "account_creations_pkey" }
+        }
+    },
     app_config_environment: {
         _relationName: "app_config_environment",
         _relationType: "table",
@@ -3574,6 +3608,7 @@ export const schema = {
 } as const;
 
 export interface Tables {
+    account_creations: IAccountCreationsTable;
     app_config_environment: IAppConfigEnvironmentTable;
     app_configs: IAppConfigsTable;
     app_configs_with_environment: IAppConfigsWithEnvironmentTable;

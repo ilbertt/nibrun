@@ -4,6 +4,7 @@ import { SignInProvider } from '@repo/api-constants';
 import { SQL } from 'bun';
 import { StatusMap } from 'elysia';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
+import { getMigrations } from '#lib/assets.ts';
 import { agentIdCredentials, createAgentIdProvider } from '#tests/support/agent-id.ts';
 import { TEST_SECRETS_KEY_BASE64 } from '#tests/support/secrets.ts';
 
@@ -197,6 +198,12 @@ async function socialLogin(input: Parameters<typeof socialCallback>[0]) {
 }
 
 try {
+  await sql`INSERT INTO auth."user" (id,name,email,"emailVerified") VALUES (${LEGACY_USER_ID}, 'Existing owner', ${`github-${LEGACY_GITHUB_ID}@example.test`}, true)`;
+  await sql`INSERT INTO auth.account (id,"accountId","providerId","userId","updatedAt") VALUES (${LEGACY_ACCOUNT_ID},${String(LEGACY_GITHUB_ID)},'github',${LEGACY_USER_ID},now())`;
+  const migration = getMigrations().get(Bun.argv[2] ?? '');
+  assert.ok(migration);
+  await sql.unsafe(await migration.text());
+
   const signup = await socialLogin({ provider: SignInProvider.GitHub });
   assert.equal(signup.session.user.email, `github-${NEW_GITHUB_ID}@example.test`);
   const [newAccount] =
@@ -204,8 +211,6 @@ try {
   assert.equal(newAccount.providerId, 'github');
   assert.equal(newAccount.accountId, String(NEW_GITHUB_ID));
 
-  await sql`INSERT INTO auth."user" (id,name,email,"emailVerified") VALUES (${LEGACY_USER_ID}, 'Existing owner', ${`github-${LEGACY_GITHUB_ID}@example.test`}, true)`;
-  await sql`INSERT INTO auth.account (id,"accountId","providerId","userId","updatedAt") VALUES (${LEGACY_ACCOUNT_ID},${String(LEGACY_GITHUB_ID)},'github',${LEGACY_USER_ID},now())`;
   githubId = LEGACY_GITHUB_ID;
   const returning = await socialLogin({ provider: SignInProvider.GitHub });
   assert.equal(returning.session.user.id, LEGACY_USER_ID);
@@ -295,6 +300,21 @@ try {
     headers: new Headers({ cookie: signup.cookie }),
   });
   assert.equal(existingSession?.user.id, signup.session.user.id);
+
+  await auth.api.signInAnonymous();
+  const accountCreations = await sql<{ owner_id: string }[]>`
+    SELECT owner_id FROM nibrun.account_creations
+  `;
+  assert.deepEqual(
+    accountCreations.map(({ owner_id }) => owner_id).sort(),
+    [
+      signup.session.user.id,
+      upgraded.session.user.id,
+      googleSignup.session.user.id,
+      external.session.user.id,
+      agentSignup.session.user.id,
+    ].sort(),
+  );
 } finally {
   globalThis.fetch = originalFetch;
   await sql.end();
