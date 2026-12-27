@@ -22,6 +22,12 @@ test('the account overview is private to registered accounts', async () => {
 test('the session selects the owner and unlimited apps serialize as null', async () => {
   const account = await registeredAccount();
   const get = spyOn(AccountServicePlugin.decorator.accountService, 'get').mockResolvedValue({
+    capacity: {
+      purchased: { alwaysOn: 0, memoryMib: 0 },
+      complimentary: { alwaysOn: 0, memoryMib: 0 },
+      allocated: { alwaysOn: 0, memoryMib: 0 },
+      available: { alwaysOn: 1, memoryMib: 0 },
+    },
     billing: {
       planId: 'hobby',
       subscription: {
@@ -44,5 +50,6 @@ test('the session selects the owner and unlimited apps serialize as null', async
   expect(await response.json()).toMatchObject({
     billing: { planId: 'hobby', subscription: { status: 'trialing' } },
     limits: { apps: null },
+    capacity: { available: { alwaysOn: 1, memoryMib: 0 } },
   });
 });

@@ -4,11 +4,24 @@ import { stringEnum } from '@repo/typebox-extensions';
 import { Type } from '@sinclair/typebox';
 
 const Count = Type.Integer({ minimum: 0 });
+const Capacity = Type.Object({
+  alwaysOn: Count,
+  memoryMib: Type.Integer({
+    minimum: 0,
+    description: 'Additional MiB above the included per-app memory.',
+  }),
+});
 
 export const CURRENT_SUBSCRIPTION_STATUSES = ['active', 'trialing'] as const;
 export const CurrentSubscriptionStatusSchema = stringEnum(CURRENT_SUBSCRIPTION_STATUSES);
 
 export const AccountSchema = Type.Object({
+  capacity: Type.Object({
+    purchased: Capacity,
+    complimentary: Capacity,
+    allocated: Capacity,
+    available: Capacity,
+  }),
   billing: Type.Object({
     planId: stringEnum(Object.keys(PRICING_PLANS) as PlanId[]),
     subscription: Type.Union([
