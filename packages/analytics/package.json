@@ -11,6 +11,7 @@
   },
   "scripts": {
     "check:types": "bun run --bun tsc",
+    "report:agent-funnels": "bun run scripts/agent-funnel-report.ts",
     "test": "bun test"
   },
   "dependencies": {
