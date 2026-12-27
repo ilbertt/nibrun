@@ -83,6 +83,7 @@ jobs:
           TF_VAR_api_agentid_client_id: ${{ vars.API_AGENTID_CLIENT_ID }}
           TF_VAR_api_agentid_client_secret: ${{ secrets.API_AGENTID_CLIENT_SECRET }}
           TF_VAR_api_polar_server: ${{ vars.API_POLAR_SERVER }}
+          TF_VAR_api_polar_free_product_id: ${{ vars.POLAR_FREE_PRODUCT_ID }}
           TF_VAR_api_polar_hobby_product_id: ${{ vars.API_POLAR_HOBBY_PRODUCT_ID }}
           TF_VAR_api_polar_pro_product_id: ${{ vars.API_POLAR_PRO_PRODUCT_ID }}
           TF_VAR_api_polar_access_token: ${{ secrets.API_POLAR_ACCESS_TOKEN }}
