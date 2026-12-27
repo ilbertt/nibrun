@@ -16,6 +16,7 @@ export type PurchaseState = {
   subscription: SubscriptionRow;
   benefits: Benefits | null;
   allocations: Awaited<ReturnType<AccountRepositoryContract['allocations']>>;
+  exceedsAppLimit: (limit: number) => Promise<boolean>;
 };
 
 type Change = {
@@ -39,6 +40,12 @@ export class AddOnsRepository extends Repository implements AddOnsRepositoryCont
       subscription: await repo.findByOwner({ ownerId }),
       benefits: await repo.benefits(ownerId),
       allocations: await new AccountRepository(this.sql).allocations({ ownerId }),
+      exceedsAppLimit: async (limit: number) => {
+        const rows = await this.sql.SelectActiveExcessApp`
+          SELECT app_id FROM nibrun.excess_apps(${ownerId}, ${limit}) WHERE state = 'active' LIMIT 1
+        `;
+        return rows.length > 0;
+      },
     };
   }
 

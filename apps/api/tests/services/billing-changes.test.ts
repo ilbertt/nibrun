@@ -56,7 +56,7 @@ async function buyer({
     customer: { external_id: ownerId },
     product_id: free ? products.free : products.hobby,
     status: 'active',
-    units: 1,
+    units: free ? 2 : 1,
     metadata: { nibrun_always_on: 0, nibrun_memory_mib: free ? initialMemory : 0 },
     created_at: '2026-01-01T00:00:00Z',
     current_period_end: '2099-01-01T00:00:00Z',
@@ -109,6 +109,7 @@ async function buyer({
     purchases: new AddOnsRepository(typed),
   });
   return {
+    ownerId,
     change(change: BillingPatch) {
       return service.patch({ ownerId, change });
     },
@@ -217,9 +218,51 @@ test('reconciliation recovers an invoiced upgrade after losing the provider resp
   expect((await user.capacity()).purchased).toEqual(buy.addOns);
 });
 
+test('switching between Free and Hobby keeps the same paid memory and quantity', async () => {
+  const user = await buyer({ name: 'free-switch', free: true });
+  const addOns = { alwaysOn: 0, memoryMib: 256 };
+  for (const { from, to, monthlyUsd } of [
+    { from: 'free', to: 'hobby', monthlyUsd: 6 },
+    { from: 'hobby', to: 'free', monthlyUsd: 1 },
+  ] as const) {
+    const expected = { planId: from, addOns };
+    expect(await user.change({ preview: true, planId: to })).toMatchObject({
+      expected,
+      monthlyUsd,
+      cancelAtPeriodEnd: false,
+      checkoutRequired: false,
+    });
+    await user.change({ planId: to, expected, monthlyUsd });
+    expect(user.row).toMatchObject({ product_id: user.products[to], units: 2 });
+    await user.refresh();
+    expect(await user.capacity()).toMatchObject({ billing: { planId: to }, purchased: addOns });
+  }
+  expect(user.invoices).toEqual([]);
+});
+
+test('switching to Free with extras cannot bypass the active app limit', async () => {
+  const user = await buyer({ name: 'free-limit' });
+  await user.change(buy);
+  const other = await createDeployedApp({ sql, name: 'free-limit-other', hostId: TEST_HOST_ID });
+  await sql`UPDATE nibrun.apps SET owner_id = ${user.ownerId} WHERE id = ${other.appId}`;
+  const expected = { planId: 'hobby', addOns: buy.addOns } as const;
+  await expect(user.change({ preview: true, planId: 'free' })).rejects.toBeInstanceOf(
+    ConflictError,
+  );
+  await expect(user.change({ planId: 'free', expected, monthlyUsd: 2 })).rejects.toBeInstanceOf(
+    ConflictError,
+  );
+  expect(user.row.product_id).toBe(user.products.hobby);
+});
+
 test('removing the final Free add-on cancels at renewal without dropping paid time', async () => {
   const user = await buyer({ name: 'cancel', free: true });
   const expected = { alwaysOn: 0, memoryMib: 256 };
+  expect(await user.change({ preview: true, addOns: empty })).toMatchObject({
+    cancelAtPeriodEnd: true,
+    checkoutRequired: false,
+    monthlyUsd: 0,
+  });
   await user.change({
     planId: 'free',
     expected: { planId: 'free', addOns: expected },

@@ -1,5 +1,5 @@
 import { accountCapacity, selectionLimits } from '#lib/account-plan.ts';
-import { allocatedCapacity, billingUnits, monthlyPrice } from '#lib/add-ons.ts';
+import { allocatedCapacity, billingUnits, isPlainFree, monthlyPrice } from '#lib/add-ons.ts';
 import type { BillingPatch, BillingSelection } from '#lib/api/billing.ts';
 import { BadRequestError, ConflictError } from '#lib/errors.ts';
 import type { PolarConfig } from '#lib/polar/config.ts';
@@ -20,13 +20,8 @@ export function matchesSelection({
 }
 
 function checkSwitch({ current, target }: { current: BillingSelection; target: BillingSelection }) {
-  if (current.planId === target.planId || !billingUnits(target)) {
+  if (current.planId === target.planId || isPlainFree(target)) {
     return;
-  }
-  if (target.planId === 'free' || current.planId === 'free') {
-    throw new ConflictError(
-      'Cancel the current subscription before switching to or from add-ons only.',
-    );
   }
   // Polar processes product and quantity changes as separate invoices.
   if (billingUnits(current) !== billingUnits(target)) {
@@ -74,20 +69,21 @@ export function projectBilling({
   };
   const price = monthlyPrice(target);
   checkConfirmation({ change, current: expected, monthlyUsd: price.monthlyUsd });
-  const checkoutRequired = !billing.subscription;
+  const plainFree = isPlainFree(target);
+  const checkoutRequired = !billing.subscription && !plainFree;
   if (
     billing.subscription &&
     (billing.subscription.status !== 'active' || billing.subscription.cancelAtPeriodEnd)
   ) {
     throw new ConflictError('This subscription cannot be changed right now.');
   }
-  if (checkoutRequired && !change.preview) {
+  if (!billing.subscription && !change.preview) {
     throw new ConflictError('Start a subscription through checkout first.');
   }
-  if (billingUnits(target) && !products[target.planId]) {
+  if (!plainFree && !products[target.planId]) {
     throw new ConflictError('This product is not configured.');
   }
-  if (!checkoutRequired) {
+  if (billing.subscription) {
     checkSwitch({ current: expected, target });
   }
   const limits = selectionLimits({ ...target, benefits: state.benefits });
@@ -100,6 +96,6 @@ export function projectBilling({
     expected,
     limits,
     checkoutRequired,
-    cancelAtPeriodEnd: !checkoutRequired && !billingUnits(target),
+    cancelAtPeriodEnd: billing.subscription !== null && plainFree,
   };
 }
