@@ -33,7 +33,7 @@ afterAll(async () => {
   await stopTestDatabase(sql);
 }, DATABASE_START_TIMEOUT_MS);
 
-test('a checkout mix grants capacity only for matching paid units, and revocation removes it', async () => {
+test('Free counts its zero-dollar base before granting paid extras and removes them on revocation', async () => {
   const ownerId = Value.Parse(OwnerIdSchema, 'purchased');
   await sql`INSERT INTO auth."user" (id, name, email, "emailVerified", "createdAt", "updatedAt")
     VALUES (${ownerId}, 'Buyer', 'buyer@example.test', true, now(), now())`;
@@ -65,10 +65,14 @@ test('a checkout mix grants capacity only for matching paid units, and revocatio
     products: { ...sandbox.products, free },
   });
   const target = { ownerId, customerId };
+  await expect(sync.refresh(target)).rejects.toBeInstanceOf(BadGatewayError);
+  expect(await subscriptions.findByOwner({ ownerId })).toBeNull();
+  const baseAndTwoExtras = 3;
+  row.units = baseAndTwoExtras;
   await sync.refresh(target);
   const initial = { apps: 1, alwaysOn: 1, extraMemoryMib: 256, customDomains: 0 };
   expect(await subscriptions.plan(ownerId)).toMatchObject(initial);
-  const upgrade = { memoryMib: 512, units: 3 };
+  const upgrade = { memoryMib: 512, units: 4 };
   row.metadata.nibrun_memory_mib = upgrade.memoryMib;
   await sync.refresh(target);
   expect(await subscriptions.plan(ownerId)).toMatchObject(initial);
