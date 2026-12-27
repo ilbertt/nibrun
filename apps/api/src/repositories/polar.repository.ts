@@ -63,7 +63,7 @@ type Checkout = {
   addOns?: CheckoutAddOns;
 };
 type UpdateUnits = { subscriptionId: string; units: number };
-type SetMix = { subscription: PolarSubscription; addOns: AddOns };
+type SetMix = { subscription: PolarSubscription; addOns: AddOns; productId?: string };
 type Portal = Pick<Checkout, 'ownerId' | 'returnUrl'>;
 const SessionUrl = Type.String({ pattern: '^https://[^/]+/' });
 
@@ -96,16 +96,19 @@ export class PolarRepository implements PolarRepositoryContract {
     return row;
   }
 
-  async setMix({ subscription, addOns }: SetMix) {
+  async setMix({ subscription, addOns, productId }: SetMix) {
     const metadata = purchaseMetadata(addOns);
     const row = await polarRequest(() =>
       updateSubscriptions(this.client.billing)(subscription.id, {
+        ...(productId && { product_id: productId, proration_behavior: 'invoice' as const }),
         metadata: { ...subscription.metadata, ...metadata },
       }),
     );
     if (
       !validSubscription(row) ||
       row.id !== subscription.id ||
+      row.product_id !== (productId ?? subscription.product_id) ||
+      row.units !== subscription.units ||
       !Object.entries(metadata).every(([key, value]) => row.metadata?.[key] === value)
     ) {
       throw new BadGatewayError('Unconfirmed Polar add-ons.');

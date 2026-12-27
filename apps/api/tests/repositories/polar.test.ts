@@ -48,6 +48,36 @@ test('a provider that ignores the new mix or cancellation cannot confirm an edit
   await expect(repository.cancelAtRenewal(id)).rejects.toBeInstanceOf(BadGatewayError);
 });
 
+test('a plan switch must confirm the new product and keep the billed quantity', async () => {
+  const id = crypto.randomUUID();
+  const row = subscriptionBody({ id, units: 2 });
+  const target = crypto.randomUUID();
+  const addOns = { alwaysOn: 1, memoryMib: 0 };
+  const metadata = { nibrun_always_on: 1, nibrun_memory_mib: 0 };
+  for (const result of [
+    { ...row, metadata },
+    { ...row, metadata, product_id: target, units: 1 },
+  ]) {
+    const repository = new PolarRepository(
+      mockPolar(async (request) => {
+        if (request.method === 'GET') {
+          return Response.json(row);
+        }
+        expect(await request.json()).toEqual({
+          product_id: target,
+          proration_behavior: 'invoice',
+          metadata,
+        });
+        return Response.json(result);
+      }),
+    );
+    const subscription = await repository.subscription(id);
+    await expect(
+      repository.setMix({ subscription, addOns, productId: target }),
+    ).rejects.toBeInstanceOf(BadGatewayError);
+  }
+});
+
 test('updateUnits invoices the requested quantity now and returns that subscription', async () => {
   const subscriptionId = crypto.randomUUID();
   const units = 4;

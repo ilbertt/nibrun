@@ -25,6 +25,7 @@ export type AnalyticsEventData = {
 
   pricing_link_clicked: { cta_placement: 'header' };
   pricing_viewed: Record<string, never>;
+  connect_agent_clicked: Record<string, never>;
   deploy_cta_clicked: {
     cta_placement: 'header' | 'footer' | 'preset';
     preset_slug: string | undefined;

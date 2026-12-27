@@ -1,6 +1,7 @@
 import { type PaidPlanId, type PlanId, PRICING_PLANS } from '@repo/global-constants';
 import { stringEnum } from '@repo/typebox-extensions';
 import { Type } from '@sinclair/typebox';
+import { AccountSchema } from '#lib/api/account.ts';
 import { MEMORY_UNIT_MIB } from '#lib/polar/benefits.ts';
 
 const MAX_ADD_ONS = 1000;
@@ -26,18 +27,28 @@ export const BillingSelectionSchema = Type.Object(
 );
 export type BillingSelection = typeof BillingSelectionSchema.static;
 
-export const AddOnChangeSchema = Type.Object(
-  {
-    ...BillingSelectionSchema.properties,
-    expected: AddOnsSchema,
-    monthlyUsd: Type.Integer({
-      minimum: 0,
-      description: 'Confirm the recurring subtotal from the billing preview.',
-    }),
-  },
-  { additionalProperties: false },
-);
-export type AddOnChange = typeof AddOnChangeSchema.static;
+const patch = {
+  planId: Type.Optional(BillingSelectionSchema.properties.planId),
+  addOns: Type.Optional(
+    Type.Partial(AddOnsSchema, { minProperties: 1, additionalProperties: false }),
+  ),
+};
+export const BillingPatchSchema = Type.Union([
+  Type.Object({ ...patch, preview: Type.Literal(true) }, { additionalProperties: false }),
+  Type.Object(
+    {
+      ...patch,
+      preview: Type.Optional(Type.Literal(false)),
+      expected: BillingSelectionSchema,
+      monthlyUsd: Type.Integer({
+        minimum: 0,
+        description: 'Confirm the recurring subtotal before tax or proration.',
+      }),
+    },
+    { additionalProperties: false },
+  ),
+]);
+export type BillingPatch = typeof BillingPatchSchema.static;
 
 export const BillingPreviewSchema = Type.Object({
   ...BillingSelectionSchema.properties,
@@ -48,6 +59,20 @@ export const BillingPreviewSchema = Type.Object({
     description:
       'Recurring subtotal before tax, discounts and any mid-cycle proration. Not the amount due today.',
   }),
+});
+
+export const BillingSchema = Type.Object({
+  ...BillingPreviewSchema.properties,
+  subscription: AccountSchema.properties.billing.properties.subscription,
+  limits: AccountSchema.properties.limits,
+});
+
+export const BillingProjectionSchema = Type.Object({
+  ...BillingPreviewSchema.properties,
+  expected: BillingSelectionSchema,
+  limits: AccountSchema.properties.limits,
+  checkoutRequired: Type.Boolean(),
+  cancelAtPeriodEnd: Type.Boolean(),
 });
 
 const paidPlans = Object.entries(PRICING_PLANS)

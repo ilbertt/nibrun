@@ -2,12 +2,12 @@ import { afterAll, afterEach, beforeAll, expect, mock, test } from 'bun:test';
 import { withTypes } from '@ilbertt/bun-sqlgen';
 import type { SQL } from 'bun';
 import type { Queries } from '#db/queries.gen.ts';
-import type { AddOnChange } from '#lib/api/billing.ts';
+import type { BillingPatch } from '#lib/api/billing.ts';
 import { BadGatewayError, ConflictError } from '#lib/errors.ts';
 import { AddOnsRepository } from '#repositories/add-ons.repository.ts';
 import { PolarRepository } from '#repositories/polar.repository.ts';
 import { SubscriptionsRepository } from '#repositories/subscriptions.repository.ts';
-import { AddOnsService } from '#services/add-ons.service.ts';
+import { BillingChangesService } from '#services/billing-changes.service.ts';
 import { SubscriptionSyncService } from '#services/subscription-sync.service.ts';
 import { startTestDatabase, stopTestDatabase } from '#tests/support/database.ts';
 import { createDeployedApp } from '#tests/support/deployed-app.ts';
@@ -18,12 +18,12 @@ import { mockPolar } from '#tests/support/polar-http.ts';
 const DATABASE_START_TIMEOUT_MS = 180_000;
 let sql: SQL;
 const empty = { alwaysOn: 0, memoryMib: 0 };
-const buy: AddOnChange = {
+const buy = {
   planId: 'hobby',
-  expected: empty,
+  expected: { planId: 'hobby', addOns: empty },
   addOns: { alwaysOn: 1, memoryMib: 256 },
   monthlyUsd: 7,
-};
+} satisfies BillingPatch;
 
 beforeAll(async () => {
   sql = await startTestDatabase();
@@ -103,13 +103,21 @@ async function buyer({
     await sync.refresh({ ownerId, customerId });
   }
   await refresh();
-  const service = new AddOnsService({ polar, products, purchases: new AddOnsRepository(typed) });
+  const service = new BillingChangesService({
+    polar,
+    products,
+    purchases: new AddOnsRepository(typed),
+  });
   return {
-    change(change: AddOnChange) {
-      return service.replace({ ownerId, change });
+    change(change: BillingPatch) {
+      return service.patch({ ownerId, change });
     },
+    products,
     capacity() {
       return subscriptions.capacity(ownerId);
+    },
+    snapshot() {
+      return subscriptions.findByOwner({ ownerId });
     },
     refresh,
     invoices,
@@ -117,6 +125,68 @@ async function buyer({
     row,
   };
 }
+
+test('a preview preserves omitted RAM and projects capacity without changing billing', async () => {
+  const user = await buyer({ name: 'preview' });
+  await user.change(buy);
+  const before = structuredClone(user.row);
+  const snapshot = await user.snapshot();
+  const projected = await user.change({ preview: true, addOns: { alwaysOn: 2 } });
+  expect(projected).toMatchObject({
+    planId: 'hobby',
+    addOns: { memoryMib: 256, alwaysOn: 2 },
+    monthlyUsd: 8,
+    expected: { planId: 'hobby', addOns: buy.addOns },
+    limits: { alwaysOn: 3, extraMemoryMib: 256 },
+    checkoutRequired: false,
+  });
+  expect(user.row).toEqual(before);
+  expect(await user.snapshot()).toEqual(snapshot);
+  const baseAndTwoExtras = 3;
+  expect(user.invoices).toEqual([baseAndTwoExtras]);
+  await user.change({
+    addOns: { alwaysOn: 2 },
+    expected: { planId: 'hobby', addOns: buy.addOns },
+    monthlyUsd: 8,
+  });
+  expect((await user.capacity()).purchased).toEqual({ alwaysOn: 2, memoryMib: 256 });
+});
+
+test('a plan change with a different mix retains the quantity and invoices the new plan', async () => {
+  const user = await buyer({ name: 'upgrade' });
+  await user.change(buy);
+  const requested = { planId: 'pro', addOns: { alwaysOn: 0, memoryMib: 512 } } as const;
+  expect(await user.change({ ...requested, preview: true })).toMatchObject({
+    monthlyUsd: 17,
+    limits: { alwaysOn: 5, extraMemoryMib: 512 },
+  });
+  await user.change({
+    ...requested,
+    expected: { planId: 'hobby', addOns: buy.addOns },
+    monthlyUsd: 17,
+  });
+  expect(user.row).toMatchObject({
+    product_id: user.products.pro,
+    proration_behavior: 'invoice',
+    units: 3,
+  });
+  expect(await user.capacity()).toMatchObject({
+    billing: { planId: 'pro' },
+    purchased: requested.addOns,
+  });
+});
+
+test('a plan switch requiring two invoices fails before either one is made', async () => {
+  const user = await buyer({ name: 'two-invoices' });
+  const before = structuredClone(user.row);
+  const change = { planId: 'pro', addOns: { alwaysOn: 1 } } as const;
+  await expect(user.change({ ...change, preview: true })).rejects.toBeInstanceOf(ConflictError);
+  await expect(
+    user.change({ ...change, expected: buy.expected, monthlyUsd: 16 }),
+  ).rejects.toBeInstanceOf(ConflictError);
+  expect(user.row).toEqual(before);
+  expect(user.invoices).toEqual([]);
+});
 
 test('concurrent confirmations invoice once and reject the stale purchase', async () => {
   const user = await buyer({ name: 'concurrent' });
@@ -150,7 +220,12 @@ test('reconciliation recovers an invoiced upgrade after losing the provider resp
 test('removing the final Free add-on cancels at renewal without dropping paid time', async () => {
   const user = await buyer({ name: 'cancel', free: true });
   const expected = { alwaysOn: 0, memoryMib: 256 };
-  await user.change({ planId: 'free', expected, addOns: empty, monthlyUsd: 0 });
+  await user.change({
+    planId: 'free',
+    expected: { planId: 'free', addOns: expected },
+    addOns: empty,
+    monthlyUsd: 0,
+  });
   expect(await user.capacity()).toMatchObject({
     billing: { planId: 'free', subscription: { cancelAtPeriodEnd: true } },
     purchased: expected,
@@ -160,10 +235,11 @@ test('removing the final Free add-on cancels at renewal without dropping paid ti
 
 test('a reduction cannot discard memory pinned to a deployment', async () => {
   const user = await buyer({ name: 'pinned', free: true, memoryMib: 512 });
+  await expect(user.change({ preview: true, addOns: empty })).rejects.toBeInstanceOf(ConflictError);
   await expect(
     user.change({
       planId: 'free',
-      expected: { alwaysOn: 0, memoryMib: 256 },
+      expected: { planId: 'free', addOns: { alwaysOn: 0, memoryMib: 256 } },
       addOns: empty,
       monthlyUsd: 0,
     }),
