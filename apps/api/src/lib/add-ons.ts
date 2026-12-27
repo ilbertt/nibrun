@@ -6,8 +6,12 @@ export function addOnCount({ alwaysOn, memoryMib }: AddOns) {
   return alwaysOn + memoryMib / MEMORY_UNIT_MIB;
 }
 
-export function billingUnits({ planId, addOns }: BillingSelection) {
-  return addOnCount(addOns) + (planId === 'free' ? 0 : 1);
+export function billingUnits({ addOns }: BillingSelection) {
+  return 1 + addOnCount(addOns);
+}
+
+export function isPlainFree({ planId, addOns }: BillingSelection) {
+  return planId === 'free' && addOnCount(addOns) === 0;
 }
 
 export function monthlyPrice(selection: BillingSelection) {
