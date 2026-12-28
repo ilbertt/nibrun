@@ -113,8 +113,8 @@ nib run "docker.io/library/nginx@sha256:<digest>" --image --program /usr/sbin/ng
 ## Connect an assistant
 
 Open https://app.nibrun.com/mcp and use the server URL on that page. That connects ChatGPT,
-Claude, Cursor, Gemini CLI or GitHub Copilot. The connector can list apps, deploy a binary or a
-public image, prepare an app so environment values are entered in the dashboard, update startup
+Claude, Cursor, Gemini CLI, GitHub Copilot or OpenCode. The connector can list apps, deploy a binary
+or a public image, prepare an app so environment values are entered in the dashboard, update startup
 settings, read logs and files, and query SQLite. It does not accept credentials or environment
 values. The full contract is the deploy-to-nibrun skill linked below.
 
