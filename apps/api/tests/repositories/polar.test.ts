@@ -38,6 +38,16 @@ test('malformed provider pages cannot be interpreted as an empty or usable subsc
   }
 });
 
+test('a provider that ignores the new mix or cancellation cannot confirm an edit', async () => {
+  const id = crypto.randomUUID();
+  const row = subscriptionBody({ id, units: 2 });
+  const repository = new PolarRepository(mockPolar(() => Promise.resolve(Response.json(row))));
+  const subscription = await repository.subscription(id);
+  const addOns = { alwaysOn: 1, memoryMib: 0 };
+  await expect(repository.setMix({ subscription, addOns })).rejects.toBeInstanceOf(BadGatewayError);
+  await expect(repository.cancelAtRenewal(id)).rejects.toBeInstanceOf(BadGatewayError);
+});
+
 test('updateUnits invoices the requested quantity now and returns that subscription', async () => {
   const subscriptionId = crypto.randomUUID();
   const units = 4;
