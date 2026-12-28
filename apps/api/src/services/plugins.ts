@@ -16,6 +16,7 @@ import { openRemoteSqliteSession } from '#lib/sqlite/remote-session.ts';
 import { readSecretsKey } from '#lib/tenant-secrets.ts';
 import { VictoriaLogsClient } from '#lib/victorialogs/client.ts';
 import { AccountRepository } from '#repositories/account.repository.ts';
+import { AddOnsRepository } from '#repositories/add-ons.repository.ts';
 import { AgentRepository } from '#repositories/agent.repository.ts';
 import { AppHostnamesRepository } from '#repositories/app-hostnames.repository.ts';
 import { AppsRepository } from '#repositories/apps.repository.ts';
@@ -52,6 +53,7 @@ import { ArtifactsService } from '#services/artifacts.service.ts';
 import { AssetsService } from '#services/assets.service.ts';
 import { AuthenticationService } from '#services/authentication.service.ts';
 import { BillingService } from '#services/billing.service.ts';
+import { BillingChangesService } from '#services/billing-changes.service.ts';
 import { CronsService } from '#services/crons.service.ts';
 import { DeploymentsService } from '#services/deployments.service.ts';
 import { DomainDnsService } from '#services/domain-dns.service.ts';
@@ -132,6 +134,10 @@ const trustedWorkflowsRepository = new TrustedWorkflowsRepository(sql);
 const paidRequestsRepository = new PaidRequestsRepository(sql);
 const subscriptions = new SubscriptionsRepository(sql);
 const polar = env.polar && new PolarRepository(createPolarClient(env.polar));
+const billingChangesService = new BillingChangesService(
+  polar &&
+    env.polar && { polar, products: env.polar.products, purchases: new AddOnsRepository(sql) },
+);
 const billingService = new BillingService(
   polar &&
     env.polar && {
@@ -279,6 +285,7 @@ const authenticationService = new AuthenticationService({
 });
 export const AuthPlugin = createAuthPlugin(authenticationService);
 export const BillingServicePlugin = new Elysia({ name: 'service.billing' })
+  .decorate('billingChangesService', billingChangesService)
   .decorate('billingService', billingService)
   .decorate('billingOrigin', env.BASE_URL.origin);
 export const PolarWebhooksServicePlugin = new Elysia({ name: 'service.polarWebhooks' }).decorate(
