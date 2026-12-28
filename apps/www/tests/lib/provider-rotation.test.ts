@@ -23,19 +23,15 @@ test('the first rolling pair is Claude then ChatGPT, and no pair repeats a provi
   }
 });
 
-test('a manual roll advances only that provider and skips the one already showing', () => {
-  expect(nextProvider({ providers, current: providers[1]!, avoid: providers[0]! }).name).toBe(
-    'Cursor',
-  );
-  expect(nextProvider({ providers, current: providers[0]!, avoid: providers[1]! }).name).toBe(
-    'Cursor',
-  );
-  expect(nextProvider({ providers, current: providers[4]!, avoid: providers[0]! }).name).toBe(
-    'OpenCode',
-  );
-  expect(nextProvider({ providers, current: providers.at(-1)!, avoid: providers[0]! }).name).toBe(
-    'Claude',
-  );
+test('manual rolls cycle through every provider except the one in the other slot', () => {
+  for (const avoid of providers) {
+    const available = providers.filter((provider) => provider !== avoid);
+    let current = available.at(-1)!;
+    for (const expected of available) {
+      current = nextProvider({ providers, current, avoid });
+      expect(current).toBe(expected);
+    }
+  }
 });
 
 test('a later shuffle still never pairs a provider with itself or repeats the pair just shown', () => {
