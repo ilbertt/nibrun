@@ -15,6 +15,8 @@ const LEGACY_GITHUB_ID = 123;
 const NEW_GITHUB_ID = 456;
 const ANONYMOUS_GITHUB_ID = 789;
 const SECRET_BYTES = 32;
+const REPORT_START = new Date('2001-01-01T00:00:00Z');
+const LEGACY_CREATED_AT = new Date('2000-01-01T00:00:00Z');
 
 Object.assign(process.env, {
   BASE_URL: ORIGIN,
@@ -204,7 +206,8 @@ try {
   assert.equal(newAccount.providerId, 'github');
   assert.equal(newAccount.accountId, String(NEW_GITHUB_ID));
 
-  await sql`INSERT INTO auth."user" (id,name,email,"emailVerified") VALUES (${LEGACY_USER_ID}, 'Existing owner', ${`github-${LEGACY_GITHUB_ID}@example.test`}, true)`;
+  await sql`INSERT INTO auth."user" (id,name,email,"emailVerified","createdAt")
+    VALUES (${LEGACY_USER_ID}, 'Existing owner', ${`github-${LEGACY_GITHUB_ID}@example.test`}, true, ${LEGACY_CREATED_AT})`;
   await sql`INSERT INTO auth.account (id,"accountId","providerId","userId","updatedAt") VALUES (${LEGACY_ACCOUNT_ID},${String(LEGACY_GITHUB_ID)},'github',${LEGACY_USER_ID},now())`;
   githubId = LEGACY_GITHUB_ID;
   const returning = await socialLogin({ provider: SignInProvider.GitHub });
@@ -295,6 +298,22 @@ try {
     headers: new Headers({ cookie: signup.cookie }),
   });
   assert.equal(existingSession?.user.id, signup.session.user.id);
+
+  await auth.api.signInAnonymous();
+  const accountCreations = await sql<{ id: string }[]>`
+    SELECT id FROM auth."user"
+    WHERE "isAnonymous" IS NOT TRUE AND "createdAt" >= ${REPORT_START}
+  `;
+  assert.deepEqual(
+    accountCreations.map(({ id }) => id).sort(),
+    [
+      signup.session.user.id,
+      upgraded.session.user.id,
+      googleSignup.session.user.id,
+      external.session.user.id,
+      agentSignup.session.user.id,
+    ].sort(),
+  );
 } finally {
   globalThis.fetch = originalFetch;
   await sql.end();
