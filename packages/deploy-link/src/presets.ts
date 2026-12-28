@@ -135,7 +135,7 @@ export const DEPLOY_PRESETS = {
   pocketone: {
     isRecommended: false,
     projectUrl: 'https://github.com/pocketonehq/pocketone',
-    version: 'v0.0.1-alpha.17',
+    version: 'v0.0.1-alpha.18',
     markdownContent: pocketonePage,
     category: DeployCategory.Backends,
     title: 'PocketOne',
@@ -143,8 +143,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'pocketone',
       binary:
-        'https://github.com/pocketonehq/pocketone/releases/download/v0.0.1-alpha.17/pocketone_0.0.1-alpha.17_linux_amd64.zip',
-      sha256: 'e4a119e0533aaf7c39dbc5d111a86436f31a5d25482bead5d2bf586990f0198f',
+        'https://github.com/pocketonehq/pocketone/releases/download/v0.0.1-alpha.18/pocketone_0.0.1-alpha.18_linux_amd64.zip',
+      sha256: 'db83764fd2ad19831da42399897d1f1198c4fb6b9ff3340651718229aad853be',
       port: 8090,
       arg: [
         'serve',
@@ -726,7 +726,7 @@ export const DEPLOY_PRESETS = {
   microbin: {
     isRecommended: false,
     projectUrl: 'https://github.com/szabodanika/microbin',
-    version: 'v2.1.0',
+    version: 'v2.2.0',
     markdownContent: microbinPage,
     category: DeployCategory.FilesAndSharing,
     title: 'MicroBin',
@@ -734,8 +734,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'microbin',
       binary:
-        'https://github.com/szabodanika/microbin/releases/download/v2.1.0/microbin-v2.1.0-x86_64-unknown-linux-musl.tar.gz',
-      sha256: '3d6285b4520340c0611875916a7b1dbfa880973541f044c3d18efce799725f45',
+        'https://github.com/szabodanika/microbin/releases/download/v2.2.0/microbin-v2.2.0-x86_64-unknown-linux-musl.tar.gz',
+      sha256: 'ac605b805f6d35467200d0448171f2a7bfb68718b29b145470e5bb5121ac9679',
       port: 8080,
       env: [
         `MICROBIN_PORT=${interpolableRuntimeValue(RUNTIME_VALUES.HTTP_PORT.name)}`,
@@ -931,7 +931,7 @@ export const DEPLOY_PRESETS = {
   plaintext: {
     isRecommended: false,
     projectUrl: 'https://getplaintext.org/',
-    version: 'v0.1.23',
+    version: 'v0.1.27',
     markdownContent: plaintextPage,
     title: 'Plaintext',
     subtitle: 'A self-hosted password manager with end-to-end encrypted vaults.',
@@ -939,8 +939,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'plaintext',
       binary:
-        'https://github.com/backmeupplz/plaintext/releases/download/v0.1.23/plaintext-server-x86_64-unknown-linux-musl.tar.gz',
-      sha256: '80044aa34e676e30abf464c5c74f81a53a2520c96eae25727c55a4f50e9c4cf3',
+        'https://github.com/backmeupplz/plaintext/releases/download/v0.1.27/plaintext-server-x86_64-unknown-linux-musl.tar.gz',
+      sha256: '62a48a0aac5be0b144517d95b39e7424ee1ce6500faf92db2ac822f79b5ca9d5',
       port: 8080,
       env: [
         `PLAINTEXT_ADDR=0.0.0.0:${interpolableRuntimeValue(RUNTIME_VALUES.HTTP_PORT.name)}`,
