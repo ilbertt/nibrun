@@ -24,7 +24,7 @@ export function createManifest() {
           shortDescription: 'Build an app. Keep it yours.',
           longDescription:
             'Describe your idea and turn it into a working app with your AI assistant. Get it online without servers or separate databases to manage. Keep improving it through conversation, switch assistants whenever you choose, and export your app and data when you want to take them elsewhere. Your app stays yours.',
-          category: 'Productivity',
+          category: 'Developer Tools',
           capabilities: [],
           defaultPrompt: [
             'Create an email signup page for my tennis club.',
