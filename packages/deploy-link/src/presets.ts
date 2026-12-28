@@ -931,7 +931,7 @@ export const DEPLOY_PRESETS = {
   plaintext: {
     isRecommended: false,
     projectUrl: 'https://getplaintext.org/',
-    version: 'v0.1.21',
+    version: 'v0.1.23',
     markdownContent: plaintextPage,
     title: 'Plaintext',
     subtitle: 'A self-hosted password manager with end-to-end encrypted vaults.',
@@ -939,8 +939,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'plaintext',
       binary:
-        'https://github.com/backmeupplz/plaintext/releases/download/v0.1.21/plaintext-server-x86_64-unknown-linux-musl.tar.gz',
-      sha256: '625251ef355c3bb5b491b93f035fbcc1417d4c4f705b1711bd4810f911933215',
+        'https://github.com/backmeupplz/plaintext/releases/download/v0.1.23/plaintext-server-x86_64-unknown-linux-musl.tar.gz',
+      sha256: '80044aa34e676e30abf464c5c74f81a53a2520c96eae25727c55a4f50e9c4cf3',
       port: 8080,
       env: [
         `PLAINTEXT_ADDR=0.0.0.0:${interpolableRuntimeValue(RUNTIME_VALUES.HTTP_PORT.name)}`,

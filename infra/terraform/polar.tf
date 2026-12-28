@@ -11,14 +11,20 @@ variable "api_polar_server" {
   validation {
     condition = local.polar_enabled ? (
       alltrue([for id in local.polar_product_ids : can(regex("^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$", id))]) &&
-      length(distinct(local.polar_product_ids)) == 2 &&
+      length(distinct(local.polar_product_ids)) == length(local.polar_product_ids) &&
       alltrue([for secret in local.polar_secrets : can(regex("^[^'[:space:]]+$", secret))])
       ) : (
-      var.api_polar_server == "" && var.api_polar_pro_product_id == "" &&
+      var.api_polar_server == "" && var.api_polar_pro_product_id == "" && var.api_polar_free_product_id == "" &&
       alltrue([for secret in local.polar_secrets : secret == ""])
     )
-    error_message = "Leave all Polar settings empty, or supply two distinct product UUIDs, an access token and a webhook secret. Secrets must not contain whitespace or single quotes."
+    error_message = "Leave all Polar settings empty, or supply Hobby and Pro product UUIDs, an access token and a webhook secret. All product UUIDs, including Free when supplied, must be distinct. Secrets must not contain whitespace or single quotes."
   }
+}
+
+variable "api_polar_free_product_id" {
+  type        = string
+  default     = ""
+  description = "Optional Free product for purchasing extras without a paid base plan."
 }
 
 variable "api_polar_hobby_product_id" {
@@ -44,9 +50,12 @@ variable "api_polar_webhook_secret" {
 }
 
 locals {
-  polar_enabled     = var.api_polar_hobby_product_id != ""
-  polar_product_ids = [lower(var.api_polar_hobby_product_id), lower(var.api_polar_pro_product_id)]
-  polar_secrets     = [var.api_polar_access_token, var.api_polar_webhook_secret]
+  polar_enabled = var.api_polar_hobby_product_id != ""
+  polar_product_ids = concat(
+    [lower(var.api_polar_hobby_product_id), lower(var.api_polar_pro_product_id)],
+    var.api_polar_free_product_id == "" ? [] : [lower(var.api_polar_free_product_id)]
+  )
+  polar_secrets = [var.api_polar_access_token, var.api_polar_webhook_secret]
 }
 
 resource "aws_ssm_parameter" "api_polar_access_token" {
@@ -73,6 +82,10 @@ resource "aws_ssm_parameter" "api_polar_webhook_secret" {
 
 output "api_polar_server" {
   value = var.api_polar_server
+}
+
+output "api_polar_free_product_id" {
+  value = var.api_polar_free_product_id
 }
 
 output "api_polar_hobby_product_id" {
