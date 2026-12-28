@@ -38,9 +38,8 @@ Both halves in one command: `command not found` means the CLI is not installed, 
 means it is not signed in.
 
 If `nib` is missing, use the connected MCP server or the [nibrun dashboard](https://app.nibrun.com/).
-For CLI use, have the user choose a version from the [official nibrun releases](https://github.com/ilbertt/nibrun/releases),
-verify the executable for their OS and architecture against `checksums.txt` from the same
-release, and install it as `nib` in a user-owned directory on their PATH.
+For CLI use, ask the user to review and run the installer under **Use the CLI** in the
+[nibrun README](https://github.com/ilbertt/nibrun#for-humans).
 
 If the CLI is signed out, ask the user to run `nib login` and approve sign-in in their browser.
 
@@ -76,9 +75,9 @@ Three things to read off the binary before deploying rather than after:
 
 **A folder of static assets has no binary to build**: `nib` is one, and `nib serve` answers for
 whatever folder it is given, on the port the guest hands it. So the folder goes up as the app's
-`data/`, and the CLI's own Linux build as the binary that serves it. Use a verified `nib-linux-x64`
-release asset from the same official release page, even if your local CLI runs on a different OS
-or architecture:
+`data/`, and the CLI's own Linux build as the binary that serves it. Use `nib-linux-x64` from
+the [official releases](https://github.com/ilbertt/nibrun/releases) and verify it against
+`checksums.txt` from the same release, even if your local CLI runs on a different OS or architecture:
 
 ```sh
 nib run "./nib-linux-x64 serve /app/data" --name my-site --data-folder ./dist
