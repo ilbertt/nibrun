@@ -180,11 +180,21 @@ the larger of saved and deployed memory above the base. Change `config.memoryMib
 with an app PATCH and redeploy to apply it. Rollback preserves the saved memory.
 An app over the new RAM allowance stays suspended until resized or covered again.
 
+`GET /api/billing` returns the owner's current subscription, extra purchases, limits
+and recurring subtotal. Send `PATCH /api/billing` a JSON body with `preview: true`
+and the proposed `planId` or partial `addOns`. Omitted values stay unchanged. For
+an existing subscription, confirm the same changes with the returned `expected`
+and `monthlyUsd` instead of `preview`. The subtotal excludes tax, discounts and
+proration. If `checkoutRequired` is true, use checkout for the initial purchase.
+Change plans and billable quantity separately. The API never accepts a query flag.
+
 To exercise paid add-ons, use a dedicated Polar sandbox and the disposable test
 Postgres instance (never alongside the API test suite). Set `POLAR_SANDBOX_ACCESS_TOKEN`,
 `POLAR_SANDBOX_HOBBY_PRODUCT_ID`, `POLAR_SANDBOX_PRO_PRODUCT_ID` and
 `POLAR_SANDBOX_WEBHOOK_SECRET`. From `apps/api`, run `bun scripts/sandbox-billing.ts hobby`
-or pass `pro`. Use a fresh sandbox customer. The exercise refreshes directly from Polar,
+or pass `pro`. For `free`, also set `POLAR_SANDBOX_FREE_PRODUCT_ID` to a sandbox
+product with the $0 base unit. Removing its last extra schedules cancellation
+instead of renewing at $0. Use a fresh sandbox customer. The exercise refreshes directly from Polar,
 checks an increase, a decrease and end-of-period cancellation, then revokes the test
 subscription. Signed webhook delivery is covered separately in `tests/repositories/polar-events.test.ts`.
 
