@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { withTypes } from '@ilbertt/bun-sqlgen';
-import type { DeploymentId, HostId } from '@repo/protocol';
+import { type DeploymentId, type HostId, TimestampSchema } from '@repo/protocol';
+import { Value } from '@sinclair/typebox/value';
 import type { SQL } from 'bun';
 import type { Queries } from '#db/queries.gen.ts';
 import { DeploymentInitiator } from '#lib/api/deployment-initiator.ts';
@@ -9,9 +10,10 @@ import {
   DeploymentsRepository,
   type ReportedDeployment,
 } from '#repositories/deployments.repository.ts';
+import { DeploymentsService } from '#services/deployments.service.ts';
 import { startTestDatabase, stopTestDatabase } from '#tests/support/database.ts';
 import { createDeployedApp } from '#tests/support/deployed-app.ts';
-import { registerHost } from '#tests/support/hosts.ts';
+import { hostReport, registerHost } from '#tests/support/hosts.ts';
 import { NOT_NULL_VIOLATION, refusedBy } from '#tests/support/postgres.ts';
 
 const DATABASE_START_TIMEOUT_MS = 180_000;
@@ -300,6 +302,55 @@ test('a foreign host cannot report, activate or fail an assigned deployment', as
     app.deploymentId,
   ]);
   expect(updated.restart_count).toBe(1);
+});
+
+test('the first activation persists across failed submissions and later running redeployments', async () => {
+  const app = await createDeployedApp({ sql, name: 'first-running-evidence', hostId: HOST_ID });
+  const repository = new DeploymentsRepository(withTypes<Queries>(sql));
+  const service = new DeploymentsService({ deploymentsRepo: repository });
+  const request = {
+    appId: app.appId,
+    ownerId: app.ownerId,
+    client: OperationClient.Cli,
+    isAnonymous: false,
+    source: { artifactId: app.artifactId },
+  };
+  const host = hostReport({ hostId: HOST_ID, state: 'ready' });
+  const failed = await service.createOrRollback(request);
+  expect(failed.activatedAt).toBeUndefined();
+  await service.applyHostReport({
+    reported: {
+      ...host,
+      instances: [{ appId: app.appId, deploymentId: failed.id, state: 'failed', restartCount: 0 }],
+    },
+  });
+  const failedHistory = await repository.findById({ ...request, deploymentId: failed.id });
+  expect(failedHistory).toMatchObject({ state: 'failed', activated_at: null });
+
+  const firstAt = Value.Parse(TimestampSchema, '2026-01-01T10:00:00.000Z');
+  const laterAt = Value.Parse(TimestampSchema, '2026-01-01T10:05:00.000Z');
+  for (const at of [firstAt, laterAt]) {
+    const deployment = await service.createOrRollback(request);
+    await service.applyHostReport({
+      reported: {
+        ...host,
+        instances: [
+          {
+            appId: app.appId,
+            deploymentId: deployment.id,
+            state: 'running',
+            restartCount: 0,
+            lastHealthyAt: at,
+          },
+        ],
+      },
+    });
+  }
+  const [history] = await sql<{ first: Date | null; count: number }[]>`
+    SELECT min(activated_at) AS first, count(activated_at)::int AS count
+    FROM nibrun.deployments WHERE app_id = ${app.appId}
+  `;
+  expect(history).toEqual({ first: new Date(firstAt), count: 2 });
 });
 
 function deploymentReport(deploymentId: DeploymentId): ReportedDeployment {
