@@ -1,4 +1,4 @@
-import { allocatedCapacity } from '#lib/add-ons.ts';
+import { allocatedCapacity, monthlyPrice } from '#lib/add-ons.ts';
 import type { OwnerId } from '#lib/api/identifiers.ts';
 import type { AccountRepositoryContract } from '#repositories/account.repository.ts';
 import type { SubscriptionsRepositoryContract } from '#repositories/subscriptions.repository.ts';
@@ -12,6 +12,15 @@ export class AccountService extends Service {
     },
   ) {
     super();
+  }
+
+  async billing(ownerId: OwnerId) {
+    const { billing, purchased, limits } = await this.repos.subscriptions.capacity(ownerId);
+    return {
+      ...monthlyPrice({ planId: billing.planId, addOns: purchased }),
+      subscription: billing.subscription,
+      limits,
+    };
   }
 
   async get({ ownerId }: { ownerId: OwnerId }) {
