@@ -1,11 +1,16 @@
 import { ArrowLeftRightIcon, GlobeIcon, HardDriveIcon, PackageIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { PROVIDERS } from '#lib/providers.ts';
+
+const providerList = new Intl.ListFormat('en-US', { type: 'disjunction' }).format(
+  PROVIDERS.map(({ name }) => name),
+);
 
 const OFFERINGS: { icon: typeof GlobeIcon; name: string; detail: ReactNode }[] = [
   {
     icon: ArrowLeftRightIcon,
     name: 'No lock-in',
-    detail: 'Claude, ChatGPT, Cursor, Gemini CLI, or GitHub Copilot. Switch whenever you want.',
+    detail: `${providerList}. Switch whenever you want.`,
   },
   {
     icon: GlobeIcon,

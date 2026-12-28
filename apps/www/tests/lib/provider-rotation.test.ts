@@ -5,14 +5,7 @@ import {
   reshuffledProviderPairs,
   rollingProviderPairs,
 } from '#lib/provider-rotation.ts';
-
-const providers = [
-  { name: 'ChatGPT' },
-  { name: 'Claude' },
-  { name: 'Cursor' },
-  { name: 'Gemini CLI' },
-  { name: 'GitHub Copilot' },
-];
+import { PROVIDERS as providers } from '#lib/providers.ts';
 
 function pairKey(pair: { start: { name: string }; next: { name: string } }) {
   return `${pair.start.name}->${pair.next.name}`;
@@ -38,6 +31,9 @@ test('a manual roll advances only that provider and skips the one already showin
     'Cursor',
   );
   expect(nextProvider({ providers, current: providers[4]!, avoid: providers[0]! }).name).toBe(
+    'OpenCode',
+  );
+  expect(nextProvider({ providers, current: providers.at(-1)!, avoid: providers[0]! }).name).toBe(
     'Claude',
   );
 });
