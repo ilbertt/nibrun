@@ -1,6 +1,7 @@
 import { PRICING_PLANS } from '@repo/global-constants';
 import { Value } from '@sinclair/typebox/value';
 import { CurrentSubscriptionStatusSchema } from '#lib/api/account.ts';
+import type { BillingSelection } from '#lib/api/billing.ts';
 import type { Benefits } from '#lib/polar/benefits.ts';
 import type { SubscriptionRow } from '#repositories/subscriptions.repository.ts';
 
@@ -12,7 +13,6 @@ export function accountCapacity({
   benefits: Benefits | null;
 }) {
   const billing = currentBilling(subscription);
-  const plan = PRICING_PLANS[billing.planId];
   const paid = billing.subscription && subscription?.status === 'active' ? subscription : null;
   const purchased = {
     alwaysOn: paid?.purchased_always_on ?? 0,
@@ -22,14 +22,23 @@ export function accountCapacity({
     alwaysOn: benefits?.extra_always_on ?? 0,
     memoryMib: benefits?.extra_memory_mib ?? 0,
   };
-  const limits = {
+  const limits = selectionLimits({ planId: billing.planId, addOns: purchased, benefits });
+  return { billing, limits, purchased, complimentary };
+}
+
+export function selectionLimits({
+  planId,
+  addOns,
+  benefits,
+}: BillingSelection & { benefits: Benefits | null }) {
+  const plan = PRICING_PLANS[planId];
+  return {
     apps: plan.apps === null ? null : plan.apps + (benefits?.extra_apps ?? 0),
     awake: plan.awake,
-    alwaysOn: plan.alwaysOn + complimentary.alwaysOn + purchased.alwaysOn,
+    alwaysOn: plan.alwaysOn + (benefits?.extra_always_on ?? 0) + addOns.alwaysOn,
     customDomains: plan.customDomains + (benefits?.extra_custom_domains ?? 0),
-    extraMemoryMib: complimentary.memoryMib + purchased.memoryMib,
+    extraMemoryMib: (benefits?.extra_memory_mib ?? 0) + addOns.memoryMib,
   };
-  return { billing, limits, purchased, complimentary };
 }
 
 export function currentBilling(subscription: SubscriptionRow | null) {

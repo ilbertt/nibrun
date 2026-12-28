@@ -20,6 +20,11 @@ export interface ISelectAppAllocationsResult {
     memory_mib: number;
 }
 
+/** Result of query `SelectActiveExcessApp`. */
+export interface ISelectActiveExcessAppResult {
+    app_id: string | null;
+}
+
 /** Result of query `RegisterHost`. */
 export interface IRegisterHostResult {
     /** The canonical identity assigned by the control plane. */
@@ -1605,6 +1610,7 @@ export interface Queries {
     SetOperationContext: ISetOperationContextResult;
     SelectPlanProfile: ISelectPlanProfileResult;
     SelectAppAllocations: ISelectAppAllocationsResult;
+    SelectActiveExcessApp: ISelectActiveExcessAppResult;
     RegisterHost: IRegisterHostResult;
     SelectHostForIdentity: ISelectHostForIdentityResult;
     ObserveHostReport: IObserveHostReportResult;
