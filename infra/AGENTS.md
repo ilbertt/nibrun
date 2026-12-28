@@ -128,10 +128,13 @@ profile for AgentID review. Use the Developer tools category, `https://nibrun.co
 as the website, `https://app.nibrun.com/favicon.svg` as the logo, and the description
 “Deploy self-contained binaries to isolated microVMs with persistent storage.”
 
-Polar billing is disabled when all five settings are empty. Configure Actions variables
+Polar billing is disabled when all settings are empty. Configure Actions variables
 `API_POLAR_HOBBY_PRODUCT_ID` and `API_POLAR_PRO_PRODUCT_ID` and secrets
 `API_POLAR_ACCESS_TOKEN` and `API_POLAR_WEBHOOK_SECRET` together. The `API_POLAR_SERVER`
 variable defaults to `sandbox` when configured; set `production` explicitly for live billing.
+The optional Actions variable `POLAR_FREE_PRODUCT_ID` supplies the Free product for paid extras.
+Terraform passes it through deployment as `API_POLAR_FREE_PRODUCT_ID` until Compose
+maps it to `POLAR_FREE_PRODUCT_ID` inside the API container.
 Keep sandbox and production credentials, product IDs and databases separate. Terraform writes
 the two secrets to SSM; the control plane reads them directly. Clearing an enabled configuration
 removes those two parameters, so review the plan before approving a destructive apply.
