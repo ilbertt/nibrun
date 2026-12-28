@@ -1,6 +1,6 @@
 import { readdir, stat } from 'node:fs/promises';
 import { join, posix, resolve } from 'node:path';
-import { DASHBOARD_SITE, PRODUCT_NAME } from '@repo/global-constants';
+import { DASHBOARD_SITE, MCP_PATH, PRODUCT_NAME } from '@repo/global-constants';
 import { strToU8, zipSync } from 'fflate';
 import { createManifest } from '#manifest.ts';
 
@@ -12,6 +12,7 @@ const ZIP_COMPRESSION_LEVEL = 9;
 type ArchiveFiles = Record<string, Uint8Array>;
 
 export async function createPluginArchive() {
+  const oauthBase = new URL('/api/auth/oauth2/', DASHBOARD_SITE.url);
   const files: ArchiveFiles = {
     'plugin.json': jsonBytes(createManifest()),
     'mcp.json': jsonBytes({
@@ -19,11 +20,13 @@ export async function createPluginArchive() {
       mcpServers: {
         [PRODUCT_NAME]: {
           type: 'streamable-http',
-          url: new URL('/mcp', DASHBOARD_SITE.url).href,
+          url: new URL(MCP_PATH, DASHBOARD_SITE.url).href,
           extensions: {
             'com.openai': {
               auth: {
                 type: 'oauth',
+                authorizationUrl: new URL('authorize', oauthBase).href,
+                tokenUrl: new URL('token', oauthBase).href,
                 client: { mode: 'cimd' },
               },
             },
