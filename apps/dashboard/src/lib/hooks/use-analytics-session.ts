@@ -1,4 +1,5 @@
 import {
+  bindConnectAgentClick,
   setAnalyticsAccountId,
   setAnalyticsIdentityState,
   trackEvent,
@@ -39,6 +40,7 @@ export function useAnalyticsSession(): void {
     if (!pending) {
       return;
     }
+    bindConnectAgentClick();
     trackEvent({
       name: 'sign_in_completed',
       data: {

@@ -1,4 +1,4 @@
-import { trackEvent } from '@repo/analytics';
+import { recordConnectAgentClick } from '@repo/analytics';
 import { MCP_PATH, WWW_TAGLINE } from '@repo/global-constants';
 import { Button } from '@repo/ui/components/button';
 import { Link } from '@tanstack/react-router';
@@ -27,10 +27,6 @@ const PROVIDERS = [
 ];
 const ROTATION_INTERVAL_MS = 2400;
 const OPENING_PAIR = openingProviderPair({ providers: PROVIDERS });
-
-function trackConnectAgent(): void {
-  trackEvent({ name: 'connect_agent_clicked', data: {} });
-}
 
 function ProviderName({
   provider,
@@ -142,10 +138,10 @@ export function Hero() {
           size="lg"
           nativeButton={false}
           render={<a href={`${DASHBOARD_ORIGIN}${MCP_PATH}`} />}
-          onClick={trackConnectAgent}
+          onClick={recordConnectAgentClick}
           onAuxClick={(event) => {
             if (event.button === 1) {
-              trackConnectAgent();
+              recordConnectAgentClick();
             }
           }}
         >

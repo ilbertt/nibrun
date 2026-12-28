@@ -1,4 +1,5 @@
 import { afterAll, expect, test } from 'bun:test';
+import { bindConnectAgentClick, recordConnectAgentClick } from '#agent-funnel-browser.ts';
 import { readEntry, recordEntry } from '#entry.ts';
 import { analyticsIdentity } from '#identity.ts';
 import { setAnalyticsIdentityState, trackEvent } from '#track-event.ts';
@@ -327,6 +328,7 @@ test('homepage CTA tracking keeps campaign context and honors Do Not Track', asy
   const { location } = browser;
   const navigator = globalThis.navigator;
   const count = events.length;
+  const priorCookie = cookie;
   browser.location = {
     protocol: 'https:',
     hostname: 'nibrun.com',
@@ -334,19 +336,22 @@ test('homepage CTA tracking keeps campaign context and honors Do Not Track', asy
     href: 'https://nibrun.com/?utm_source=launch&code=PRIVATE',
   };
   try {
-    trackEvent({ name: 'connect_agent_clicked', data: {} });
+    recordConnectAgentClick();
     await Promise.resolve();
     Object.defineProperty(globalThis, 'navigator', {
       configurable: true,
       value: { doNotTrack: '1' },
     });
-    trackEvent({ name: 'connect_agent_clicked', data: {} });
+    const writtenCookie = cookie;
+    recordConnectAgentClick();
     await Promise.resolve();
+    expect(cookie).toBe(writtenCookie);
     expect(events.slice(count).map(({ name, url }) => ({ name, url }))).toEqual([
       { name: 'connect_agent_clicked', url: 'https://nibrun.com/www/?utm_source=launch' },
     ]);
   } finally {
     browser.location = location;
+    cookie = priorCookie;
     Object.defineProperty(globalThis, 'navigator', { configurable: true, value: navigator });
   }
 });
@@ -441,4 +446,50 @@ test('queued identification cannot restore an account after sign-out and honors 
     configurable: true,
     value: { doNotTrack: null },
   });
+});
+
+test('only a confirmed dashboard account can bind the homepage click and browser identity', async () => {
+  const { location } = browser;
+  const priorCookie = cookie;
+  const count = events.length;
+  const accountId = crypto.randomUUID();
+  browser.location = {
+    protocol: 'https:',
+    hostname: 'nibrun.com',
+    origin: 'https://nibrun.com',
+    href: 'https://nibrun.com/',
+  };
+  try {
+    recordConnectAgentClick();
+    await Promise.resolve();
+    expect(cookieWrite).toContain('Domain=nibrun.com; Path=/; Max-Age=3600; Secure; SameSite=Lax');
+    const clickId = cookie.split('=')[1];
+    expect(clickId).toBeDefined();
+
+    browser.location = {
+      protocol: 'https:',
+      hostname: 'app.nibrun.com',
+      origin: 'https://app.nibrun.com',
+      href: 'https://app.nibrun.com/consent?client_id=PRIVATE&code=SECRET',
+    };
+    bindConnectAgentClick();
+    await Promise.resolve();
+    expect(events.slice(count).map(({ name }) => name)).toEqual(['connect_agent_clicked']);
+
+    setAnalyticsAccountId(accountId);
+    bindConnectAgentClick();
+    await Promise.resolve();
+    const [click, binding] = events.slice(count);
+    expect(click?.data).toMatchObject({ click_id: clickId, account_id: undefined });
+    expect(binding).toMatchObject({
+      name: 'connect_agent_account_bound',
+      id: click?.id,
+      url: 'https://app.nibrun.com/dashboard/consent',
+      data: { click_id: clickId, account_id: accountId },
+    });
+  } finally {
+    setAnalyticsAccountId(undefined);
+    browser.location = location;
+    cookie = priorCookie;
+  }
 });

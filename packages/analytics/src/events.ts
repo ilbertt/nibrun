@@ -1,4 +1,5 @@
 import type { SignInProvider } from '@repo/api-constants';
+import type { AGENT_FUNNEL_BINDING, AGENT_FUNNEL_CLICK } from '#agent-funnel-events.ts';
 
 export type DeploymentContext = {
   identity_state: string;
@@ -25,7 +26,8 @@ export type AnalyticsEventData = {
 
   pricing_link_clicked: { cta_placement: 'header' };
   pricing_viewed: Record<string, never>;
-  connect_agent_clicked: Record<string, never>;
+  [AGENT_FUNNEL_CLICK]: { click_id: string };
+  [AGENT_FUNNEL_BINDING]: { click_id: string };
   deploy_cta_clicked: {
     cta_placement: 'header' | 'footer' | 'preset';
     preset_slug: string | undefined;
