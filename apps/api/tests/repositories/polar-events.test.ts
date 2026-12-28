@@ -1,7 +1,9 @@
 import { afterAll, afterEach, beforeAll, expect, mock, test } from 'bun:test';
 import { withTypes } from '@ilbertt/bun-sqlgen';
+import { Value } from '@sinclair/typebox/value';
 import type { SQL } from 'bun';
 import type { Queries } from '#db/queries.gen.ts';
+import { OwnerIdSchema } from '#lib/api/identifiers.ts';
 import { BadGatewayError } from '#lib/errors.ts';
 import { PolarWebhook } from '#lib/polar/webhook.ts';
 import { BillingOwnersRepository } from '#repositories/billing-owners.repository.ts';
@@ -30,6 +32,57 @@ beforeAll(async () => {
 afterAll(async () => {
   await stopTestDatabase(sql);
 }, DATABASE_START_TIMEOUT_MS);
+
+test('Free counts its zero-dollar base before granting paid extras and removes them on revocation', async () => {
+  const ownerId = Value.Parse(OwnerIdSchema, 'purchased');
+  await sql`INSERT INTO auth."user" (id, name, email, "emailVerified", "createdAt", "updatedAt")
+    VALUES (${ownerId}, 'Buyer', 'buyer@example.test', true, now(), now())`;
+  const customerId = crypto.randomUUID();
+  const free = crypto.randomUUID();
+  const row = {
+    id: crypto.randomUUID(),
+    customer_id: customerId,
+    customer: { external_id: ownerId },
+    product_id: free,
+    status: 'active',
+    units: 2,
+    metadata: { nibrun_always_on: 1, nibrun_memory_mib: 256 },
+    created_at: '2026-01-01T00:00:00Z',
+    current_period_end: '2099-01-01T00:00:00Z',
+    ends_at: null,
+    cancel_at_period_end: false,
+  };
+  const subscriptions = new SubscriptionsRepository(withTypes<Queries>(sql));
+  const polar = new PolarRepository(
+    mockPolar((request) => {
+      const items = new URL(request.url).pathname === '/v1/subscriptions/' ? [row] : [];
+      return Promise.resolve(Response.json({ items, pagination: { max_page: 1 } }));
+    }),
+  );
+  const sync = new SubscriptionSyncService({
+    polar,
+    subscriptions,
+    products: { ...sandbox.products, free },
+  });
+  const target = { ownerId, customerId };
+  await expect(sync.refresh(target)).rejects.toBeInstanceOf(BadGatewayError);
+  expect(await subscriptions.findByOwner({ ownerId })).toBeNull();
+  const baseAndTwoExtras = 3;
+  row.units = baseAndTwoExtras;
+  await sync.refresh(target);
+  const initial = { apps: 1, alwaysOn: 1, extraMemoryMib: 256, customDomains: 0 };
+  expect(await subscriptions.plan(ownerId)).toMatchObject(initial);
+  const upgrade = { memoryMib: 512, units: 4 };
+  row.metadata.nibrun_memory_mib = upgrade.memoryMib;
+  await sync.refresh(target);
+  expect(await subscriptions.plan(ownerId)).toMatchObject(initial);
+  row.units = upgrade.units;
+  await sync.refresh(target);
+  expect(await subscriptions.plan(ownerId)).toMatchObject({ ...initial, extraMemoryMib: 512 });
+  row.status = 'canceled';
+  await sync.refresh(target);
+  expect(await subscriptions.plan(ownerId)).toMatchObject({ alwaysOn: 0, extraMemoryMib: 0 });
+});
 
 test('concurrent signed deliveries persist one authoritative refresh without customer details', async () => {
   const typed = withTypes<Queries>(sql);

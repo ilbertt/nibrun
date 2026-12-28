@@ -88,6 +88,7 @@ function loadEnv(): Env {
       POLAR_SERVER: process.env.POLAR_SERVER,
       POLAR_ACCESS_TOKEN: process.env.POLAR_ACCESS_TOKEN,
       POLAR_WEBHOOK_SECRET: process.env.POLAR_WEBHOOK_SECRET,
+      POLAR_FREE_PRODUCT_ID: process.env.POLAR_FREE_PRODUCT_ID,
       POLAR_HOBBY_PRODUCT_ID: process.env.POLAR_HOBBY_PRODUCT_ID,
       POLAR_PRO_PRODUCT_ID: process.env.POLAR_PRO_PRODUCT_ID,
     }),

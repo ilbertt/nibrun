@@ -3,7 +3,7 @@ import { DEFAULT_INSTANCE_RESOURCES } from '@repo/api-constants';
 import type { AppId } from '@repo/protocol';
 import type { Queries } from '#db/queries.gen.ts';
 import type { OwnerId } from '#lib/api/identifiers.ts';
-import { ConflictError } from '#lib/errors.ts';
+import { MemoryLimitReachedError } from '#lib/app-quota.ts';
 
 const BASE = DEFAULT_INSTANCE_RESOURCES.memoryMib;
 type Pool = { tx: TypedSQL<Queries>; ownerId: OwnerId; extraMemoryMib: number };
@@ -30,7 +30,7 @@ export async function requireMemory(input: Pool & { appId: AppId; memoryMib: num
     }
   }
   if (used + input.memoryMib - BASE > input.extraMemoryMib) {
-    throw new ConflictError('Not enough additional memory available on this account.');
+    throw new MemoryLimitReachedError();
   }
 }
 

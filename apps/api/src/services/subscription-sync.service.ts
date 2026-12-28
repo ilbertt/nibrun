@@ -1,10 +1,11 @@
-import type { PaidPlanId } from '@repo/global-constants';
+import type { PlanId } from '@repo/global-constants';
 import { Value } from '@sinclair/typebox/value';
 import { CurrentSubscriptionStatusSchema } from '#lib/api/account.ts';
 import type { OwnerId } from '#lib/api/identifiers.ts';
 import { BadGatewayError } from '#lib/errors.ts';
 import { benefitTotals } from '#lib/polar/benefits.ts';
 import type { PolarConfig } from '#lib/polar/config.ts';
+import { purchasedAddOns } from '#lib/polar/purchases.ts';
 import type { BillingOwnersRepositoryContract } from '#repositories/billing-owners.repository.ts';
 import type { PolarRepositoryContract, PolarSubscription } from '#repositories/polar.repository.ts';
 import type { PolarEventsRepositoryContract } from '#repositories/polar-events.repository.ts';
@@ -42,7 +43,7 @@ function preferred({
 }
 
 export class SubscriptionSyncService extends Service {
-  private readonly plans = new Map<string, PaidPlanId>();
+  private readonly plans = new Map<string, PlanId>();
 
   constructor(
     private readonly deps: {
@@ -52,8 +53,11 @@ export class SubscriptionSyncService extends Service {
     },
   ) {
     super();
-    for (const planId of Object.keys(deps.products) as PaidPlanId[]) {
-      this.plans.set(deps.products[planId], planId);
+    for (const planId of Object.keys(deps.products) as PlanId[]) {
+      const product = deps.products[planId];
+      if (product) {
+        this.plans.set(product, planId);
+      }
     }
   }
 
@@ -101,7 +105,9 @@ export class SubscriptionSyncService extends Service {
       ...target,
       observedAt,
       benefits: benefitTotals(grants),
-      snapshot: selected ? this.snapshot({ selected, observedAt }) : null,
+      snapshot: selected
+        ? await this.snapshot({ selected, observedAt, ownerId: target.ownerId })
+        : null,
     });
   }
 
@@ -140,15 +146,27 @@ export class SubscriptionSyncService extends Service {
     }
   }
 
-  private snapshot({ selected, observedAt }: { selected: PolarSubscription; observedAt: Date }) {
+  private async snapshot({
+    selected,
+    observedAt,
+    ownerId,
+  }: {
+    selected: PolarSubscription;
+    observedAt: Date;
+    ownerId: OwnerId;
+  }) {
     const planId = this.plans.get(selected.product_id);
     if (!planId || !selected.current_period_end) {
       throw new BadGatewayError();
     }
+    const previous = await this.deps.subscriptions.findByOwner({ ownerId });
+    const purchased = purchasedAddOns({ selected, planId, previous });
     const snapshot: SubscriptionSnapshot = {
       polar_customer_id: selected.customer_id,
       polar_subscription_id: selected.id,
       plan_id: planId,
+      purchased_always_on: purchased.alwaysOn,
+      purchased_memory_mib: purchased.memoryMib,
       status: selected.status,
       current_period_end: new Date(selected.current_period_end),
       cancel_at_period_end: selected.cancel_at_period_end,

@@ -1490,6 +1490,8 @@ export interface ISelectOwnerSubscriptionResult {
     ends_at: ISubscriptionsColumns["ends_at"];
     /** Time the snapshot was observed at source, not its delivery time. */
     observed_at: ISubscriptionsColumns["observed_at"];
+    purchased_always_on: ISubscriptionsColumns["purchased_always_on"];
+    purchased_memory_mib: ISubscriptionsColumns["purchased_memory_mib"];
 }
 
 /** Result of query `SaveOwnerSubscription`. */
@@ -2618,7 +2620,7 @@ export interface ISubscriptionsColumns {
     owner_id: import("#lib/api/identifiers.ts").OwnerId;
     polar_customer_id: string;
     polar_subscription_id: string;
-    plan_id: import("@repo/global-constants").PaidPlanId;
+    plan_id: import("@repo/global-constants").PlanId;
     status: string;
     current_period_end: Date;
     cancel_at_period_end: boolean;
@@ -2628,6 +2630,8 @@ export interface ISubscriptionsColumns {
     /** Derived from the uuidv7 id; the moment the row was created. */
     created_at: Date;
     updated_at: Date;
+    purchased_always_on: number;
+    purchased_memory_mib: number;
 }
 
 /** Schema of `subscriptions`. */
@@ -3521,7 +3525,9 @@ export const schema = {
             ends_at: { _columnName: "ends_at", _foreignKeys: {} },
             observed_at: { _columnName: "observed_at", _foreignKeys: {} },
             created_at: { _columnName: "created_at", _foreignKeys: {} },
-            updated_at: { _columnName: "updated_at", _foreignKeys: {} }
+            updated_at: { _columnName: "updated_at", _foreignKeys: {} },
+            purchased_always_on: { _columnName: "purchased_always_on", _foreignKeys: {} },
+            purchased_memory_mib: { _columnName: "purchased_memory_mib", _foreignKeys: {} }
         },
         _indexes: {
             subscriptions_owner_id_key: { _indexName: "subscriptions_owner_id_key" },
@@ -3539,6 +3545,8 @@ export const schema = {
             subscriptions_plan_id_check: { _constraintName: "subscriptions_plan_id_check" },
             subscriptions_polar_customer_id_key: { _constraintName: "subscriptions_polar_customer_id_key" },
             subscriptions_polar_subscription_id_key: { _constraintName: "subscriptions_polar_subscription_id_key" },
+            subscriptions_purchased_always_on_check: { _constraintName: "subscriptions_purchased_always_on_check" },
+            subscriptions_purchased_memory_mib_check: { _constraintName: "subscriptions_purchased_memory_mib_check" },
             subscriptions_status_check: { _constraintName: "subscriptions_status_check" }
         }
     },

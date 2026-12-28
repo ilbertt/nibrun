@@ -20,6 +20,19 @@ test('billing is optional but partial or ambiguous settings cannot enable it', (
     POLAR_PRO_PRODUCT_ID: sandbox.products.pro,
   };
   expect(polarConfig(env)).toEqual(sandbox);
+  const free = crypto.randomUUID();
+  expect(polarConfig({ ...env, POLAR_FREE_PRODUCT_ID: free.toUpperCase() })?.products.free).toBe(
+    free,
+  );
+  expect(polarConfig({ ...env, POLAR_FREE_PRODUCT_ID: '' })).toEqual(sandbox);
+  expect(() => polarConfig({ POLAR_FREE_PRODUCT_ID: free })).toThrow();
+  for (const id of [
+    'invalid',
+    env.POLAR_PRO_PRODUCT_ID,
+    env.POLAR_HOBBY_PRODUCT_ID.toUpperCase(),
+  ]) {
+    expect(() => polarConfig({ ...env, POLAR_FREE_PRODUCT_ID: id })).toThrow();
+  }
   expect(() => polarConfig({ ...env, POLAR_WEBHOOK_SECRET: '' })).toThrow();
   expect(() => polarConfig({ ...env, POLAR_SERVER: 'other' })).toThrow();
   expect(() => polarConfig({ ...env, POLAR_PRO_PRODUCT_ID: sandbox.products.hobby })).toThrow();

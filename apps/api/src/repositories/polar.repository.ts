@@ -1,14 +1,20 @@
 import type { models } from '@polar-sh/sdk/2026-10';
 import { createCheckouts } from '@polar-sh/sdk/2026-10/services/checkouts';
 import { createCustomerSessions } from '@polar-sh/sdk/2026-10/services/customer_sessions';
-import { listSubscriptions } from '@polar-sh/sdk/2026-10/services/subscriptions';
+import {
+  getSubscriptions,
+  listSubscriptions,
+  updateSubscriptions,
+} from '@polar-sh/sdk/2026-10/services/subscriptions';
 import type { models as grantModels } from '@polar-sh/sdk/2027-01';
 import { listBenefitGrants } from '@polar-sh/sdk/2027-01/services/benefit_grants';
 import { Type } from '@sinclair/typebox';
 import { Value } from '@sinclair/typebox/value';
+import type { AddOns } from '#lib/api/billing.ts';
 import type { OwnerId } from '#lib/api/identifiers.ts';
 import { BadGatewayError } from '#lib/errors.ts';
 import { type createPolarClient, polarRequest } from '#lib/polar/client.ts';
+import { purchaseMetadata } from '#lib/polar/purchases.ts';
 
 const PAGE_SIZE = 100;
 const Id = Type.String({ format: 'uuid' });
@@ -49,7 +55,15 @@ function validSubscription(row: PolarSubscription) {
   );
 }
 
-type Checkout = { ownerId: OwnerId; productId: string; returnUrl: string };
+type CheckoutAddOns = AddOns & { units: number };
+type Checkout = {
+  ownerId: OwnerId;
+  productId: string;
+  returnUrl: string;
+  addOns?: CheckoutAddOns;
+};
+type UpdateUnits = { subscriptionId: string; units: number };
+type SetMix = { subscription: PolarSubscription; addOns: AddOns };
 type Portal = Pick<Checkout, 'ownerId' | 'returnUrl'>;
 const SessionUrl = Type.String({ pattern: '^https://[^/]+/' });
 
@@ -61,14 +75,53 @@ function sessionUrl(url: string) {
 }
 
 export abstract class PolarRepositoryContract {
+  abstract subscription(id: string): Promise<PolarSubscription>;
+  abstract setMix(input: SetMix): Promise<PolarSubscription>;
+  abstract cancelAtRenewal(id: string): Promise<PolarSubscription>;
   abstract grants(ownerId: OwnerId | null): AsyncIterable<PolarGrant>;
   abstract subscriptions(ownerId: OwnerId | null): AsyncIterable<PolarSubscription>;
+  abstract updateUnits(input: UpdateUnits): Promise<PolarSubscription>;
   abstract checkout(input: Checkout): Promise<string>;
   abstract portal(input: Portal): Promise<string>;
 }
 
 export class PolarRepository implements PolarRepositoryContract {
   constructor(private readonly client: ReturnType<typeof createPolarClient>) {}
+
+  async subscription(id: string) {
+    const row = await polarRequest(() => getSubscriptions(this.client.billing)(id));
+    if (!validSubscription(row) || row.id !== id) {
+      throw new BadGatewayError('Invalid Polar subscription.');
+    }
+    return row;
+  }
+
+  async setMix({ subscription, addOns }: SetMix) {
+    const metadata = purchaseMetadata(addOns);
+    const row = await polarRequest(() =>
+      updateSubscriptions(this.client.billing)(subscription.id, {
+        metadata: { ...subscription.metadata, ...metadata },
+      }),
+    );
+    if (
+      !validSubscription(row) ||
+      row.id !== subscription.id ||
+      !Object.entries(metadata).every(([key, value]) => row.metadata?.[key] === value)
+    ) {
+      throw new BadGatewayError('Unconfirmed Polar add-ons.');
+    }
+    return row;
+  }
+
+  async cancelAtRenewal(id: string) {
+    const row = await polarRequest(() =>
+      updateSubscriptions(this.client.billing)(id, { cancel_at_period_end: true }),
+    );
+    if (!validSubscription(row) || row.id !== id || !row.cancel_at_period_end) {
+      throw new BadGatewayError('Unconfirmed Polar cancellation.');
+    }
+    return row;
+  }
 
   async *grants(ownerId: OwnerId | null) {
     const list = listBenefitGrants(this.client.grants);
@@ -100,16 +153,32 @@ export class PolarRepository implements PolarRepositoryContract {
     return sessionUrl(result?.customer_portal_url);
   }
 
-  async checkout({ ownerId, productId, returnUrl }: Checkout) {
+  async updateUnits({ subscriptionId, units }: UpdateUnits) {
+    const result = await polarRequest(() =>
+      updateSubscriptions(this.client.billing)(subscriptionId, {
+        units,
+        // Never defer payment for extra capacity to the next renewal.
+        proration_behavior: 'invoice',
+      }),
+    );
+    if (!validSubscription(result) || result.id !== subscriptionId || result.units !== units) {
+      throw new BadGatewayError('Invalid Polar subscription.');
+    }
+    return result;
+  }
+
+  async checkout({ ownerId, productId, returnUrl, addOns }: Checkout) {
+    const units = addOns === undefined ? 1 : addOns.units;
     const result = await polarRequest(() =>
       createCheckouts(this.client.billing)({
         products: [productId],
         external_customer_id: ownerId,
         success_url: returnUrl,
         return_url: returnUrl,
-        units: 1,
-        min_units: 1,
-        max_units: 1,
+        units,
+        min_units: units,
+        max_units: units,
+        ...(addOns && { metadata: purchaseMetadata(addOns) }),
       }),
     );
     return sessionUrl(result?.url);

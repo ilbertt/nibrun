@@ -1,3 +1,4 @@
+import { allocatedCapacity } from '#lib/add-ons.ts';
 import type { OwnerId } from '#lib/api/identifiers.ts';
 import type { AccountRepositoryContract } from '#repositories/account.repository.ts';
 import type { SubscriptionsRepositoryContract } from '#repositories/subscriptions.repository.ts';
@@ -14,7 +15,7 @@ export class AccountService extends Service {
   }
 
   async get({ ownerId }: { ownerId: OwnerId }) {
-    const [profile, { billing, limits }, apps] = await Promise.all([
+    const [profile, { billing, limits, purchased, complimentary }, apps] = await Promise.all([
       this.repos.account.profile({ ownerId }),
       this.repos.subscriptions.capacity(ownerId),
       this.repos.account.allocations({ ownerId }),
@@ -23,7 +24,17 @@ export class AccountService extends Service {
       throw new Error('Missing account profile.');
     }
 
+    const allocated = allocatedCapacity(apps);
     return {
+      capacity: {
+        purchased,
+        complimentary,
+        allocated,
+        available: {
+          alwaysOn: Math.max(0, limits.alwaysOn - allocated.alwaysOn),
+          memoryMib: Math.max(0, limits.extraMemoryMib - allocated.memoryMib),
+        },
+      },
       billing,
       limits,
       features: {
