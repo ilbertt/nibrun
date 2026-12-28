@@ -113,7 +113,7 @@ nib run "docker.io/library/nginx@sha256:<digest>" --image --program /usr/sbin/ng
 ## Connect an assistant
 
 Open https://app.nibrun.com/mcp and use the server URL on that page to connect ChatGPT, Claude,
-Cursor, Gemini CLI, GitHub Copilot, Google Antigravity, Hermes Agent, OmO, OpenCode or Pi.
+Cursor, Gemini CLI, GitHub Copilot, Google Antigravity, Hermes Agent, OmO, OpenClaw, OpenCode or Pi.
 
 The connector can list apps, deploy a binary or a public image, prepare an app so environment
 values are entered in the dashboard, update startup settings, read logs and files, and query

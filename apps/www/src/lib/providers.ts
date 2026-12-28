@@ -8,6 +8,7 @@ import antigravityIcon from '#assets/providers/google-antigravity.svg';
 import hermesAgentIcon from '#assets/providers/hermes-agent.png';
 import hermesAgentDarkIcon from '#assets/providers/hermes-agent-dark.png';
 import omoIcon from '#assets/providers/omo.svg';
+import openClawIcon from '#assets/providers/openclaw.svg';
 import openCodeIcon from '#assets/providers/opencode.svg';
 import openCodeDarkIcon from '#assets/providers/opencode-dark.svg';
 import piIcon from '#assets/providers/pi.svg';
@@ -21,6 +22,7 @@ export const PROVIDERS = [
   { name: 'Google Antigravity', icon: antigravityIcon },
   { name: 'Hermes Agent', icon: hermesAgentIcon, darkIcon: hermesAgentDarkIcon },
   { name: 'OmO', icon: omoIcon },
+  { name: 'OpenClaw', icon: openClawIcon },
   { name: 'OpenCode', icon: openCodeIcon, darkIcon: openCodeDarkIcon },
   { name: 'Pi', icon: piIcon },
 ];
