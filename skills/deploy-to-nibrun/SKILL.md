@@ -12,7 +12,7 @@ Build for Linux x86_64, deploy through nibrun's MCP server or CLI, then ask the 
 
 What that path does not need is below it: [copying an app](#copying-an-app), [the guest contract](#the-binary-guest-contract),
 [naming a runtime value](#naming-a-runtime-value), [a second public port](#a-second-public-port),
-[scheduled jobs](#scheduled-jobs), and [what nibrun does not do](#tradeoffs).
+[crons](#crons), and [what nibrun does not do](#tradeoffs).
 
 Never ask users to paste credentials into chat or pass them through MCP, command arguments,
 source files, compiled binaries or archives. Users enter credentials directly in the nibrun
@@ -490,23 +490,23 @@ expects its own variable names can reference them:
 nib apps update --app my-app --env 'ANNOUNCED_IP=${NIBRUN_PUBLIC_IPV4}'
 ```
 
-## Scheduled jobs
+## Crons
 
-Only add or change a schedule when the user requests it. Keep schedules in the deployed
-application, not on the local machine. See [nibrun's scheduling guide](https://nibrun.com/blog/cron-jobs-through-crontab)
-for registration and execution limits. A new deployment clears prior schedules; the app
-registers its own schedules at startup. Check the app's **Crons** tab after deployment.
+Only add or change crons when the user requests it. Keep them in the deployed app, not on
+the local machine. Each deployment clears the app's crons, so the app registers them at
+startup. See [nibrun's guide to crons](https://nibrun.com/blog/cron-jobs-through-crontab)
+for registration and execution limits.
 
-The limit is **10 jobs per app**, in **UTC**. Registration replaces the entire schedule.
-Runs can overlap; missed runs are not replayed and failures are not retried. Inspect the
-current schedule with `nib apps crons --app my-app`.
+The limit is **10 crons per app**, in **UTC**. Registration replaces all of the app's crons.
+Runs can overlap; missed runs are not replayed and failures are not retried. After deployment,
+check the app's **Crons** tab or run `nib apps crons --app my-app`.
 
 ## Tradeoffs
 
 Worth saying out loud before recommending it:
 
 - **New apps sleep after five minutes without incoming traffic.** The next request wakes them.
-  In-process timers and outbound polling pause while asleep; [scheduled jobs](#scheduled-jobs)
+  In-process timers and outbound polling pause while asleep; [crons](#crons)
   can wake the app and keep it awake until they finish. Owners cannot change activation through
   the CLI, API or dashboard. For an always-on app, email [hello@nibrun.com](mailto:hello@nibrun.com).
 - **One microVM per app, one size.** No horizontal scaling, no load balancing, no resizing.
