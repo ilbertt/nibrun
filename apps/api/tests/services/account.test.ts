@@ -44,6 +44,12 @@ test('Free benefits belong to the account while usage follows the selected app',
   await sql`UPDATE nibrun.apps SET activation = 'always' WHERE id = ${appId}`;
   expect(await service.get({ ownerId })).toEqual({
     billing: { planId: 'free', subscription: null },
+    capacity: {
+      purchased: { alwaysOn: 0, memoryMib: 0 },
+      complimentary: { alwaysOn: 1, memoryMib: 256 },
+      allocated: { alwaysOn: 1, memoryMib: 0 },
+      available: { alwaysOn: 0, memoryMib: 256 },
+    },
     limits: { apps: 8, awake: 1, alwaysOn: 1, customDomains: 2, extraMemoryMib: 256 },
     features: { customDomains: true, customBuckets: true },
     allocations: [{ appId, alwaysOn: true, memoryMib: 256 }],
@@ -66,6 +72,10 @@ test('extra memory use does not create an always-on slot', async () => {
   expect((await service.get({ ownerId })).allocations).toEqual([
     { appId, alwaysOn: false, memoryMib: 512 },
   ]);
+  expect((await service.get({ ownerId })).capacity).toMatchObject({
+    allocated: { alwaysOn: 0, memoryMib: 256 },
+    available: { alwaysOn: 0, memoryMib: 0 },
+  });
 });
 
 test('a scheduled cancellation keeps paid access until the earlier of the period or access end', async () => {
@@ -86,6 +96,12 @@ test('a scheduled cancellation keeps paid access until the earlier of the period
         currentPeriodEnd: periodEnd.toISOString(),
         cancelAtPeriodEnd: true,
       },
+    },
+    capacity: {
+      purchased: { alwaysOn: 0, memoryMib: 0 },
+      complimentary: { alwaysOn: 1, memoryMib: 0 },
+      allocated: { alwaysOn: 0, memoryMib: 0 },
+      available: { alwaysOn: 6, memoryMib: 0 },
     },
     limits: { apps: null, awake: 15, alwaysOn: 6, customDomains: 2, extraMemoryMib: 0 },
     features: { customDomains: true, customBuckets: false },
