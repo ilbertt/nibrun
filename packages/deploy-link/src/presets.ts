@@ -117,7 +117,7 @@ export const DEPLOY_PRESETS = {
   pocketbase: {
     isRecommended: true,
     projectUrl: 'https://ganigeorgiev.com/pocketbase/pocketbase',
-    version: 'v0.43.3',
+    version: 'v0.44.0',
     markdownContent: pocketbasePage,
     category: DeployCategory.Backends,
     title: 'PocketBase',
@@ -125,8 +125,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'pocketbase',
       binary:
-        'https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.3/pocketbase_0.43.3_linux_amd64.zip',
-      sha256: '9e34bd66faa6fbb972d17964f980a47947c1f1e8175edaecc9ad02845f07f607',
+        'https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.44.0/pocketbase_0.44.0_linux_amd64.zip',
+      sha256: '0faf1f63189a89603050739ae7242db383112c076a7fb40edeb5cea052e41bd0',
       port: 8090,
       arg: ['serve', '--http=0.0.0.0:8090', '--dir=./data/pb_data', '--publicDir=./data/pb_public'],
       minimal: true,
@@ -284,7 +284,7 @@ export const DEPLOY_PRESETS = {
   bugstage: {
     isRecommended: false,
     projectUrl: 'https://bugstage.dev',
-    version: 'v0.2.3',
+    version: 'v0.2.4',
     markdownContent: bugstagePage,
     category: DeployCategory.DeveloperTools,
     title: 'BugStage',
@@ -292,8 +292,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'bugstage',
       binary:
-        'https://ganigeorgiev.com/meta/bugstage/bugstage/download/v0.2.3/bugstage_0.2.3_linux_amd64.zip',
-      sha256: 'b3f30f5c06cd09ecc963e801a2efeed2f7acada30e7d429f0c6f0b5eb50700ea',
+        'https://ganigeorgiev.com/meta/bugstage/bugstage/download/v0.2.4/bugstage_0.2.4_linux_amd64.zip',
+      sha256: '98127546bf02ccd075a293880721965f9e5044eb42ae7448948128d16c743946',
       port: 8090,
       arg: ['serve', '--http=0.0.0.0:8090', '--dir=./data/pb_data', '--ssh=127.0.0.1:8022'],
       minimal: true,
@@ -931,7 +931,7 @@ export const DEPLOY_PRESETS = {
   plaintext: {
     isRecommended: false,
     projectUrl: 'https://getplaintext.org/',
-    version: 'v0.1.27',
+    version: 'v0.1.31',
     markdownContent: plaintextPage,
     title: 'Plaintext',
     subtitle: 'A self-hosted password manager with end-to-end encrypted vaults.',
@@ -939,8 +939,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'plaintext',
       binary:
-        'https://github.com/backmeupplz/plaintext/releases/download/v0.1.27/plaintext-server-x86_64-unknown-linux-musl.tar.gz',
-      sha256: '62a48a0aac5be0b144517d95b39e7424ee1ce6500faf92db2ac822f79b5ca9d5',
+        'https://github.com/backmeupplz/plaintext/releases/download/v0.1.31/plaintext-server-x86_64-unknown-linux-musl.tar.gz',
+      sha256: '95e3aaebc537db3a49f683571a08be8860a7fa917067d6e0b6711a20667c8363',
       port: 8080,
       env: [
         `PLAINTEXT_ADDR=0.0.0.0:${interpolableRuntimeValue(RUNTIME_VALUES.HTTP_PORT.name)}`,
