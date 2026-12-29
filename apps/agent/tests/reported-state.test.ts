@@ -23,7 +23,18 @@ function context(value: NibrunnerReport) {
 }
 
 test('engine observations become a valid API report without leaking engine-only metadata', async () => {
-  const raw = engineReport();
+  const raw = engineReport({
+    capabilities: {
+      activationGroups: {
+        version: 1,
+        enabled: false,
+        scope: 'host',
+        policies: ['lru', 'fifo', 'none'],
+        constraints: ['minIdleMs', 'minResidencyMs'],
+      },
+    },
+  });
+  raw.instances[0]!.validatedAt = OBSERVED_AT;
   const original = structuredClone(raw);
   const report = await runScoped(nibrunnerReportedState(context(raw)));
   expect(isValidMessage({ schema: HostReportedStateSchema, value: report })).toBe(true);
@@ -31,7 +42,9 @@ test('engine observations become a valid API report without leaking engine-only 
   expect(report.instances[0]?.artifactDigest).toBe(ARTIFACT_DIGEST);
   expect(report.instances[0]).not.toHaveProperty('layerDigests');
   expect(report.instances[0]).not.toHaveProperty('convergedAt');
+  expect(report.instances[0]).not.toHaveProperty('validatedAt');
   expect(report.instances[0]).not.toHaveProperty('lastHealthyAt');
+  expect(report).not.toHaveProperty('capabilities');
   expect(report).not.toHaveProperty('message');
   expect(report).not.toHaveProperty('acceptedRevision');
   expect(raw).toEqual(original);
