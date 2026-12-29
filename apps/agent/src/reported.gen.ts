@@ -1,5 +1,5 @@
 /**
- * Generated from https://raw.githubusercontent.com/ilbertt/nibrunner/v2026.12.3/crates/protocol/schema/reported.schema.json
+ * Generated from https://raw.githubusercontent.com/ilbertt/nibrunner/v2026.12.4/crates/protocol/schema/reported.schema.json
  * Run bun run --filter @repo/internal-scripts generate-nibrunner-types; do not edit.
  */
 
@@ -14,6 +14,28 @@ export type Revision = string;
 /**
  * an identifier
  */
+export type AppId = string;
+/**
+ * The current condition preventing progress for the group.
+ */
+export type ActivationGroupBlockedReason =
+  | 'all-busy'
+  | 'pinned-capacity'
+  | 'no-eviction'
+  | 'unknown-occupancy'
+  | 'minimum-residency'
+  | 'minimum-idle'
+  | 'snapshot-backoff';
+/**
+ * an identifier
+ */
+export type ActivationGroupId = string;
+export type ActivationGroupConstraint = 'minIdleMs' | 'minResidencyMs';
+export type ActivationGroupPolicy = 'lru' | 'fifo' | 'none';
+export type ActivationGroupScope = 'host';
+/**
+ * an identifier
+ */
 export type CheckpointId = string;
 export type StateMessage = string;
 /**
@@ -25,10 +47,6 @@ export type CheckpointState = 'pending' | 'ready' | 'deleted' | 'failed';
  * an identifier
  */
 export type VolumeId = string;
-/**
- * an identifier
- */
-export type AppId = string;
 /**
  * an identifier
  */
@@ -54,6 +72,14 @@ export type HostId = string;
 export type Ipv4Address = string;
 export type HostPort = number;
 /**
+ * Why the last request to activate the deployment was refused.
+ */
+export type ActivationRefusalReason =
+  | 'group-timeout'
+  | 'group-queue-full'
+  | 'host-memory'
+  | 'snapshot-failed';
+/**
  * How a tenant process ended: the code it exited with, or the signal that killed it.
  */
 export type TenantExit =
@@ -63,6 +89,10 @@ export type TenantExit =
   | {
       signal: number;
     };
+/**
+ * Why a deployment is waiting before its first boot.
+ */
+export type PendingReason = 'activation-group-full';
 export type InstanceState =
   | 'pending'
   | 'starting'
@@ -96,7 +126,9 @@ export interface HostReportedState {
    * what this host is converging on, beside the digest that is this host's.
    */
   acceptedRevision?: Revision | null;
+  activationGroups?: ReportedActivationGroup[];
   allocatable: HostCapacity;
+  capabilities?: HostCapabilities | null;
   capacity: HostCapacity1;
   checkpoints: ReportedCheckpoint[];
   cron: CronListing[] | null;
@@ -115,6 +147,29 @@ export interface HostReportedState {
   volumes: ReportedVolume[];
   [k: string]: unknown;
 }
+export interface ReportedActivationGroup {
+  activeAppIds: AppId[];
+  blockedReason?: ActivationGroupBlockedReason | null;
+  id: ActivationGroupId;
+  maxActive: number;
+  /**
+   * Active and reserved members together exceed `maxActive`.
+   */
+  overCapacity: boolean;
+  /**
+   * Members entitled to capacity, which can include active and reserved members.
+   */
+  pinnedAppIds: AppId[];
+  /**
+   * Members with a startup reservation. Disjoint from `activeAppIds`.
+   */
+  reservedAppIds: AppId[];
+  /**
+   * Distinct queued members in scheduling order.
+   */
+  waitingAppIds: AppId[];
+  [k: string]: unknown;
+}
 /**
  * What is left once every booted app is taken off.
  */
@@ -122,6 +177,21 @@ export interface HostCapacity {
   cacheBytes: number;
   memoryMib: number;
   vcpuCount: number;
+  [k: string]: unknown;
+}
+export interface HostCapabilities {
+  activationGroups?: ActivationGroupCapability | null;
+  [k: string]: unknown;
+}
+export interface ActivationGroupCapability {
+  constraints: ActivationGroupConstraint[];
+  /**
+   * Whether this host currently accepts and enforces activation groups.
+   */
+  enabled: boolean;
+  policies: ActivationGroupPolicy[];
+  scope: ActivationGroupScope;
+  version: number;
   [k: string]: unknown;
 }
 /**
@@ -182,6 +252,10 @@ export interface ReportedInstance {
   deploymentId: DeploymentId;
   guestIpv4?: Ipv4Address | null;
   hostPort?: HostPort | null;
+  /**
+   * The latest refusal for this `deploymentId`.
+   */
+  lastActivationRefusal?: ReportedActivationRefusal | null;
   lastExitCode?: number | null;
   /**
    * The last of those restarts. Absent until there has been one.
@@ -192,6 +266,7 @@ export interface ReportedInstance {
    */
   layerDigests?: Sha256Digest[];
   message?: StateMessage | null;
+  pendingReason?: PendingReason | null;
   /**
    * Times the supervisor inside the guest has restarted the tenant since this host last booted
    * the app afresh. A restore from a snapshot keeps the count; a cold boot starts it over.
@@ -199,6 +274,11 @@ export interface ReportedInstance {
   restartCount: number;
   startedAt?: Timestamp | null;
   state: InstanceState;
+  /**
+   * When this host first observed the deployment pass its configured readiness check.
+   * Retained across later state changes for that deployment.
+   */
+  validatedAt?: Timestamp | null;
   [k: string]: unknown;
 }
 export interface ComputeUsage {
@@ -206,6 +286,11 @@ export interface ComputeUsage {
   measuredAt: Timestamp;
   memoryTotalBytes: number;
   memoryUsedBytes: number;
+  [k: string]: unknown;
+}
+export interface ReportedActivationRefusal {
+  at: Timestamp;
+  reason: ActivationRefusalReason;
   [k: string]: unknown;
 }
 /**

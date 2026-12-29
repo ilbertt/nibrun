@@ -1,5 +1,5 @@
 /**
- * Generated from https://raw.githubusercontent.com/ilbertt/nibrunner/v2026.12.3/crates/protocol/schema/desired.schema.json
+ * Generated from https://raw.githubusercontent.com/ilbertt/nibrunner/v2026.12.4/crates/protocol/schema/desired.schema.json
  * Run bun run --filter @repo/internal-scripts generate-nibrunner-types; do not edit.
  */
 
@@ -33,6 +33,95 @@ export type ObjectKey = string;
  * an identifier
  */
 export type HostId = string;
+export type DesiredInstance = {
+  /**
+   * The access policy for every HTTP hostname.
+   */
+  access:
+    | {
+        kind: 'public';
+        [k: string]: unknown;
+      }
+    | {
+        audiences: string[];
+        issuer: string;
+        kind: 'jwt';
+        /**
+         * Supplied PEM public keys or an HTTPS JWKS endpoint.
+         */
+        publicKeys:
+          | string[]
+          | {
+              url: string;
+            };
+        token: JwtTokenSource;
+      };
+  /**
+   * What puts this instance to sleep and what tells the host it is ready. A `sleepWhen` other
+   * than `never` is refused on anything but an `on-request` instance.
+   */
+  activation?: ActivationPolicy | null;
+  /**
+   * An ID in this document's `activationGroups`. An `on-request` member must use traffic-idle
+   * sleep, including the default, and cannot expose raw ports.
+   */
+  activationGroup?: ActivationGroupId | null;
+  appId: AppId;
+  config: AppConfig;
+  /**
+   * A running instance is replaced when this changes, and only then: a new layer or config
+   * under the same `deploymentId` is not picked up.
+   */
+  deploymentId: string;
+  desiredState: DesiredInstanceState;
+  /**
+   * What the HTTP proxy routes to this app's `httpPort`. Empty for an app nothing outside needs
+   * to reach by name.
+   */
+  hostnames: AppHostname[];
+  /**
+   * How long an `on-request` instance stays up after its last request before it sleeps: the
+   * older spelling of `activation.sleepWhen`, refused beside it. 300000 when neither is named.
+   */
+  idleTimeoutMs?: IdleTimeoutMs | null;
+  /**
+   * The root filesystem, bottom layer first. At least one; at most `MAX_LAYERS`.
+   *
+   * @minItems 1
+   * @maxItems 8
+   */
+  layers:
+    | [DesiredLayer]
+    | [DesiredLayer, DesiredLayer]
+    | [DesiredLayer, DesiredLayer, DesiredLayer]
+    | [DesiredLayer, DesiredLayer, DesiredLayer, DesiredLayer]
+    | [DesiredLayer, DesiredLayer, DesiredLayer, DesiredLayer, DesiredLayer]
+    | [DesiredLayer, DesiredLayer, DesiredLayer, DesiredLayer, DesiredLayer, DesiredLayer]
+    | [
+        DesiredLayer,
+        DesiredLayer,
+        DesiredLayer,
+        DesiredLayer,
+        DesiredLayer,
+        DesiredLayer,
+        DesiredLayer,
+      ]
+    | [
+        DesiredLayer,
+        DesiredLayer,
+        DesiredLayer,
+        DesiredLayer,
+        DesiredLayer,
+        DesiredLayer,
+        DesiredLayer,
+        DesiredLayer,
+      ];
+  /**
+   * an identifier
+   */
+  volumeId: string;
+  [k: string]: unknown;
+};
 export type JwtTokenFormat = 'raw' | 'bearer';
 /**
  * What puts a running microVM back to sleep. Only an `on-request` instance may carry one that
@@ -56,6 +145,10 @@ export type SleepPolicy =
     };
 export type IdleTimeoutMs = number;
 export type MaxLifetimeMs = number;
+/**
+ * an identifier
+ */
+export type ActivationGroupId = string;
 /**
  * The arguments the binary is started with.
  *
@@ -180,6 +273,11 @@ export type S3VolumeAuth =
  * `paths.desired_state_file` names and converges on every change to it.
  */
 export interface HostDesiredState {
+  /**
+   * Host-local activation groups. A nonempty list requires the host to report
+   * `capabilities.activationGroups.enabled` and support the selected policies and constraints.
+   */
+  activationGroups?: ActivationGroup[];
   checkpoints: DesiredCheckpoint[];
   exports: DesiredExport[];
   hostId: HostId;
@@ -194,6 +292,43 @@ export interface HostDesiredState {
   revision: string;
   volumes: DesiredVolume[];
   [k: string]: unknown;
+}
+export interface ActivationGroup {
+  constraints?: ActivationGroupConstraints;
+  /**
+   * How to select an eligible on-request member to free a place.
+   */
+  eviction:
+    | {
+        kind: 'lru';
+      }
+    | {
+        kind: 'fifo';
+      }
+    | {
+        kind: 'none';
+      };
+  /**
+   * An opaque ID unique within this host's desired state.
+   */
+  id: string;
+  /**
+   * Maximum number of active members, including all desired-running members.
+   */
+  maxActive: number;
+}
+/**
+ * Minimum idle and ready durations for eviction. Both default to zero.
+ */
+export interface ActivationGroupConstraints {
+  /**
+   * Milliseconds since last completed use required for eviction.
+   */
+  minIdleMs?: number;
+  /**
+   * Milliseconds since becoming ready required for eviction.
+   */
+  minResidencyMs?: number;
 }
 export interface DesiredCheckpoint {
   checkpointId: CheckpointId;
@@ -213,90 +348,6 @@ export interface DesiredExport {
 }
 export interface TenantEnvironment {
   [k: string]: TenantValue;
-}
-export interface DesiredInstance {
-  /**
-   * The access policy for every HTTP hostname.
-   */
-  access:
-    | {
-        kind: 'public';
-        [k: string]: unknown;
-      }
-    | {
-        audiences: string[];
-        issuer: string;
-        kind: 'jwt';
-        /**
-         * Supplied PEM public keys or an HTTPS JWKS endpoint.
-         */
-        publicKeys:
-          | string[]
-          | {
-              url: string;
-            };
-        token: JwtTokenSource;
-      };
-  /**
-   * What puts this instance to sleep and what tells the host it is ready. A `sleepWhen` other
-   * than `never` is refused on anything but an `on-request` instance.
-   */
-  activation?: ActivationPolicy | null;
-  appId: AppId;
-  config: AppConfig;
-  /**
-   * A running instance is replaced when this changes, and only then: a new layer or config
-   * under the same `deploymentId` is not picked up.
-   */
-  deploymentId: string;
-  desiredState: DesiredInstanceState;
-  /**
-   * What the HTTP proxy routes to this app's `httpPort`. Empty for an app nothing outside needs
-   * to reach by name.
-   */
-  hostnames: AppHostname[];
-  /**
-   * How long an `on-request` instance stays up after its last request before it sleeps: the
-   * older spelling of `activation.sleepWhen`, refused beside it. 300000 when neither is named.
-   */
-  idleTimeoutMs?: IdleTimeoutMs | null;
-  /**
-   * The root filesystem, bottom layer first. At least one; at most `MAX_LAYERS`.
-   *
-   * @minItems 1
-   * @maxItems 8
-   */
-  layers:
-    | [DesiredLayer]
-    | [DesiredLayer, DesiredLayer]
-    | [DesiredLayer, DesiredLayer, DesiredLayer]
-    | [DesiredLayer, DesiredLayer, DesiredLayer, DesiredLayer]
-    | [DesiredLayer, DesiredLayer, DesiredLayer, DesiredLayer, DesiredLayer]
-    | [DesiredLayer, DesiredLayer, DesiredLayer, DesiredLayer, DesiredLayer, DesiredLayer]
-    | [
-        DesiredLayer,
-        DesiredLayer,
-        DesiredLayer,
-        DesiredLayer,
-        DesiredLayer,
-        DesiredLayer,
-        DesiredLayer,
-      ]
-    | [
-        DesiredLayer,
-        DesiredLayer,
-        DesiredLayer,
-        DesiredLayer,
-        DesiredLayer,
-        DesiredLayer,
-        DesiredLayer,
-        DesiredLayer,
-      ];
-  /**
-   * an identifier
-   */
-  volumeId: string;
-  [k: string]: unknown;
 }
 export interface JwtTokenSource {
   format: JwtTokenFormat;

@@ -13,6 +13,17 @@ import {
 } from '#tests/support/fixtures.ts';
 import { s3Storage } from '#tests/support/s3-storage.ts';
 
+test.each(['on-request', 'running', 'stopped'] as const)(
+  '%s instances keep their activation mode without joining a group',
+  (mode) => {
+    const desired = desiredState({ instances: [desiredInstance({ desiredState: mode })] });
+    const converted = nibrunnerDesiredState({ desired, revision: 'ungrouped' });
+    expect(converted).not.toHaveProperty('activationGroups');
+    expect(converted.instances[0]?.desiredState).toBe(mode);
+    expect(converted.instances[0]).not.toHaveProperty('activationGroup');
+  },
+);
+
 test('an empty initialization archive creates data under /app/data without wrapping argv', async () => {
   const desired = desiredState({ volumes: [desiredVolume()], instances: [desiredInstance()] });
   const converted = nibrunnerDesiredState({ desired, revision: 'revision-1' });
