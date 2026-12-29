@@ -5,6 +5,10 @@ max_concurrent_vm_starts = 2
 max_jobs_per_app = 10
 time_zone = "UTC"
 
+[activation_groups]
+wait_timeout_ms = 10000
+max_waiting_per_group = 32
+
 [host_storage]
 device = "{{HOST_STORAGE_DEVICE}}"
 mount_point = "/data"

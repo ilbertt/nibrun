@@ -27,7 +27,7 @@ test('engine observations become a valid API report without leaking engine-only 
     capabilities: {
       activationGroups: {
         version: 1,
-        enabled: false,
+        enabled: true,
         scope: 'host',
         policies: ['lru', 'fifo', 'none'],
         constraints: ['minIdleMs', 'minResidencyMs'],
