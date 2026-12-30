@@ -43,6 +43,7 @@ export function nibrunnerDesiredState({
   return {
     hostId: desired.hostId,
     revision,
+    activationGroups: desired.activationGroups,
     volumes: desired.volumes.map(nibrunnerVolume),
     instances: desired.instances.map(nibrunnerInstance),
     checkpoints: desired.checkpoints,

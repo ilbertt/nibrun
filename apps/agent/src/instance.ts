@@ -69,6 +69,7 @@ export function nibrunnerInstance(instance: DesiredInstance): NibrunnerInstance 
     deploymentId: instance.deploymentId,
     volumeId: instance.volumeId,
     desiredState: instance.desiredState,
+    activationGroup: instance.activationGroup,
     ...(instance.idleTimeoutMs === undefined ? {} : { idleTimeoutMs: instance.idleTimeoutMs }),
     layers: layersFor(instance.artifact),
     config: {
