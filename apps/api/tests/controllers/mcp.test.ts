@@ -10,6 +10,7 @@ import {
   SERVER_INFO_META_KEY,
 } from '@modelcontextprotocol/server';
 import { DEFAULT_LOG_TIMERANGE, MCP_TOOL_NAMES } from '@repo/api-constants';
+import { MCP_SERVER_CARD_PATH } from '@repo/global-constants';
 import { AppIdSchema, DirectoryListingSchema, TenantLogRecordSchema } from '@repo/protocol';
 import { HranaStmtResultSchema, HranaStmtSchema } from '@repo/sqlite';
 import { PROVIDERS } from '@repo/ui/lib/providers';
@@ -353,6 +354,16 @@ test.each(['text/html', 'text/html,application/xhtml+xml,*/*;q=0.8'])(
     expect(html).toContain(`claude mcp add --transport http nibrun ${MCP_RESOURCE.href}</code>`);
   },
 );
+
+test('the setup page shows the server card description before the skills', async () => {
+  const page = await send({ url: MCP_URL, headers: { ...HEADERS, accept: 'text/html' } });
+  const card = await send({ url: `${ORIGIN}${MCP_SERVER_CARD_PATH}`, headers: HEADERS });
+  const { description } = await card.json();
+  const html = await page.text();
+  const details = html.split('MCP server details')[1]?.split('id="skills"')[0];
+  expect(details).toContain(Bun.escapeHTML(description));
+  expect(details).toContain(`href="${MCP_SERVER_CARD_PATH}"`);
+});
 
 test('the setup page offers the complete MCP resource for each skill to copy', async () => {
   const page = await send({ url: MCP_URL, headers: { ...HEADERS, accept: 'text/html' } });

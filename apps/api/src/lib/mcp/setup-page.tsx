@@ -11,6 +11,7 @@ import { PROVIDERS } from '@repo/ui/lib/providers';
 import { cn } from '@repo/ui/lib/utils';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MCP_RESOURCE } from '#lib/mcp/auth.ts';
+import { MCP_SERVER_INFO } from '#lib/mcp/server-info.ts';
 import { setupPageScript } from '#lib/mcp/setup-page-script.ts';
 import { MCP_SKILLS } from '#lib/mcp/skills.ts';
 import { MCP_TOOLS } from '#lib/mcp/tools/registry.ts';
@@ -97,6 +98,7 @@ export function renderMcpSetupPage(stylesheets: readonly string[]): string {
         <main className="mx-auto w-full max-w-4xl px-4 pb-16 sm:px-6">
           <SetupHero />
           <ClientSetup />
+          <ServerDetails />
           <SkillCatalog />
           <ToolCatalog />
         </main>
@@ -288,6 +290,27 @@ function CopyControls({
   );
 }
 
+function ServerDetails() {
+  return (
+    <section aria-labelledby="server-details-title" className="pb-10">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-border/20 border-b pb-4">
+        <h2 id="server-details-title" className="font-medium text-2xl max-[360px]:text-xl">
+          MCP server details
+        </h2>
+        <a
+          className="text-muted-foreground text-sm underline underline-offset-4 hover:text-foreground"
+          href={MCP_SERVER_CARD_PATH}
+        >
+          Server card
+        </a>
+      </div>
+      <p className="mt-4 text-pretty text-muted-foreground text-sm sm:text-base">
+        {MCP_SERVER_INFO.description}
+      </p>
+    </section>
+  );
+}
+
 function SkillCatalog() {
   return (
     <section id="skills" aria-labelledby="skills-title" className="scroll-mt-6 pb-10">
@@ -339,12 +362,6 @@ function ToolCatalog() {
         ))}
       </ul>
       <p className="text-muted-foreground text-sm" role="status" data-no-tools />
-      <a
-        className="mt-6 inline-block text-muted-foreground text-sm underline underline-offset-4 hover:text-foreground"
-        href={MCP_SERVER_CARD_PATH}
-      >
-        MCP server card
-      </a>
     </section>
   );
 }
