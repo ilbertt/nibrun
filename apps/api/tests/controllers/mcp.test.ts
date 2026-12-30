@@ -326,6 +326,9 @@ test.each(['text/html', 'text/html,application/xhtml+xml,*/*;q=0.8'])(
       expect(icons[agents.indexOf(provider.name)]).toBe(provider.icon);
     }
     expect(agents).toContain('Claude Code');
+    expect(agents).toContain('Other agent');
+    expect(html).toContain('add a remote HTTP server named nibrun');
+    expect(html).toContain(`data-copy="${MCP_RESOURCE.href}"`);
     expect(links.map((link) => link.href)).toContain(
       'https://chatgpt.com/plugins/plugin_asdk_app_6adb2f973720819180a2f5f120acf928',
     );

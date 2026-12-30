@@ -8,6 +8,7 @@ import { PageBackdrop } from '@repo/ui/custom/page-backdrop';
 import { ProviderIcon } from '@repo/ui/custom/provider-icon';
 import { themeScript } from '@repo/ui/custom/theme-script';
 import { PROVIDERS } from '@repo/ui/lib/providers';
+import { cn } from '@repo/ui/lib/utils';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MCP_RESOURCE } from '#lib/mcp/auth.ts';
 import { setupPageScript } from '#lib/mcp/setup-page-script.ts';
@@ -15,9 +16,13 @@ import { MCP_TOOLS } from '#lib/mcp/tools/registry.ts';
 
 const TITLE = 'Connect to nibrun with MCP';
 const ENDPOINT = MCP_RESOURCE.href;
-const CLIENTS = PROVIDERS.flatMap((provider) =>
-  provider.name === 'Claude' ? [provider, { ...provider, name: 'Claude Code' }] : [provider],
-);
+const OTHER_AGENT = 'Other agent';
+const CLIENTS = [
+  ...PROVIDERS.flatMap((provider) =>
+    provider.name === 'Claude' ? [provider, { ...provider, name: 'Claude Code' }] : [provider],
+  ),
+  { name: OTHER_AGENT },
+];
 const CLAUDE_CONNECTOR = new URL('https://claude.ai/customize/connectors');
 CLAUDE_CONNECTOR.search = new URLSearchParams({
   modal: 'add-custom-connector',
@@ -105,11 +110,18 @@ function SetupHero() {
 function ClientSetup() {
   return (
     <section id="setup" aria-label="Agent setup" className="pb-14 sm:pb-20">
-      <fieldset className="grid min-w-0 grid-cols-3 gap-x-2 gap-y-3 sm:grid-cols-6 sm:gap-x-3 sm:gap-y-4">
+      <fieldset className="grid min-w-0 grid-cols-3 gap-x-2 gap-y-3 sm:grid-cols-7 sm:gap-x-3 sm:gap-y-4">
         <legend className="sr-only">Choose your agent</legend>
         {CLIENTS.map((client) => (
           <div className="group contents" key={client.name}>
-            <label className="key-face relative flex cursor-pointer flex-col items-center gap-2 rounded-4xl border border-border/40 bg-card px-1 py-3 text-center font-medium text-xs leading-tight transition-colors hover:border-primary has-checked:border-primary has-checked:bg-primary/10 has-focus-visible:outline-2 has-focus-visible:outline-offset-4 md:text-sm md:leading-tight">
+            <label
+              className={cn(
+                'key-face relative flex cursor-pointer items-center gap-2 rounded-4xl border border-border/40 bg-card px-1 py-3 text-center font-medium text-xs leading-tight transition-colors hover:border-primary has-checked:border-primary has-checked:bg-primary/10 has-focus-visible:outline-2 has-focus-visible:outline-offset-4 md:text-sm md:leading-tight',
+                client.name === OTHER_AGENT
+                  ? 'col-span-full justify-center sm:col-span-2 sm:flex-col'
+                  : 'flex-col',
+              )}
+            >
               <input
                 type="radio"
                 name="agent"
@@ -118,7 +130,11 @@ function ClientSetup() {
                 className="peer sr-only"
               />
               <span className="absolute top-2 right-2 hidden size-2 rounded-full bg-primary peer-checked:block" />
-              <ProviderIcon provider={client} className="size-6 sm:size-8" />
+              {'icon' in client ? (
+                <ProviderIcon provider={client} className="size-6 sm:size-8" />
+              ) : (
+                <McpMark className="size-6 sm:size-8" />
+              )}
               {client.name}
             </label>
             <div className="panel-face order-last col-span-full mt-2 hidden min-w-0 flex-col items-start justify-between gap-4 rounded-4xl border bg-card p-5 group-has-checked:flex sm:mt-3 sm:flex-row sm:items-center sm:gap-8 sm:p-7">
@@ -145,7 +161,9 @@ function ClientInstructions({ name }: { name: string }) {
   return (
     <>
       <div className="grid w-full min-w-0 gap-2">
-        <h2 className="font-semibold text-xl tracking-tight">Connect {name}</h2>
+        <h2 className="font-semibold text-xl tracking-tight">
+          {name === OTHER_AGENT ? 'Connect another agent' : `Connect ${name}`}
+        </h2>
         <p className="text-muted-foreground text-sm">{step} Sign in to nibrun to approve access.</p>
         {command && <CopyableCode value={command} label="command" />}
       </div>
@@ -160,6 +178,10 @@ function ClientInstructions({ name }: { name: string }) {
 
 function connectionInstructions(name: string) {
   switch (name) {
+    case OTHER_AGENT:
+      return {
+        step: 'In your agent’s MCP settings, add a remote HTTP server named nibrun. Paste the URL below and choose OAuth if prompted.',
+      };
     case 'ChatGPT':
       return {
         step: 'Open the nibrun app in ChatGPT and select Connect.',
