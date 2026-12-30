@@ -104,28 +104,36 @@ test('plain Free and unconfigured Free checkout never create Polar customers', a
   ).rejects.toBeInstanceOf(NotFoundError);
 });
 
-test('a current plan blocks a second checkout even before the webhook arrives', async () => {
-  const service = billing(() =>
-    Promise.resolve(
-      Response.json({
-        pagination: { max_page: 1 },
-        items: [
-          {
-            id: crypto.randomUUID(),
-            customer_id: crypto.randomUUID(),
-            customer: { external_id: ownerId },
-            product_id: sandbox.products.hobby,
-            status: 'active',
-            created_at: '2026-01-01T00:00:00Z',
-            current_period_end: '2099-01-01T00:00:00Z',
-            ends_at: null,
-            cancel_at_period_end: false,
-          },
-        ],
-      }),
-    ),
-  );
-  await expect(service.checkout({ ownerId, planId: 'pro' })).rejects.toBeInstanceOf(ConflictError);
+test.each(['active', 'past_due', 'paused'])(
+  'a %s subscription blocks another checkout even before the webhook arrives',
+  async (status) => {
+    const service = billing(() =>
+      Promise.resolve(
+        Response.json({
+          pagination: { max_page: 1 },
+          items: [
+            {
+              id: crypto.randomUUID(),
+              customer_id: crypto.randomUUID(),
+              customer: { external_id: ownerId },
+              product_id: sandbox.products.hobby,
+              status,
+              created_at: '2026-01-01T00:00:00Z',
+              current_period_end: '2099-01-01T00:00:00Z',
+              ends_at: null,
+              cancel_at_period_end: false,
+            },
+          ],
+        }),
+      ),
+    );
+    await expect(service.checkout({ ownerId, planId: 'pro' })).rejects.toBeInstanceOf(
+      ConflictError,
+    );
+  },
+);
+
+test('checkout is unavailable when billing is disabled', async () => {
   await expect(
     new BillingService(null).checkout({ ownerId, planId: 'pro' }),
   ).rejects.toBeInstanceOf(NotFoundError);

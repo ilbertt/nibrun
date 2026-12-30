@@ -61,9 +61,12 @@ export const BillingPreviewSchema = Type.Object({
   }),
 });
 
+export const RecoveryStatusSchema = stringEnum(['past_due', 'paused'] as const);
+
 export const BillingSchema = Type.Object({
   ...BillingPreviewSchema.properties,
   subscription: AccountSchema.properties.billing.properties.subscription,
+  recoveryStatus: Type.Union([RecoveryStatusSchema, Type.Null()]),
   limits: AccountSchema.properties.limits,
 });
 

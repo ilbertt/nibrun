@@ -1,7 +1,7 @@
 import { PRICING_PLANS } from '@repo/global-constants';
 import { Value } from '@sinclair/typebox/value';
 import { CurrentSubscriptionStatusSchema } from '#lib/api/account.ts';
-import type { BillingSelection } from '#lib/api/billing.ts';
+import { type BillingSelection, RecoveryStatusSchema } from '#lib/api/billing.ts';
 import type { Benefits } from '#lib/polar/benefits.ts';
 import type { SubscriptionRow } from '#repositories/subscriptions.repository.ts';
 
@@ -36,7 +36,9 @@ export function accountCapacity({
     memoryMib: benefits?.extra_memory_mib ?? 0,
   };
   const limits = selectionLimits({ planId: billing.planId, addOns: purchased, benefits });
-  return { billing, limits, purchased, complimentary };
+  const status = subscription?.status;
+  const recoveryStatus = Value.Check(RecoveryStatusSchema, status) ? status : null;
+  return { billing, limits, purchased, complimentary, recoveryStatus };
 }
 
 export function selectionLimits({

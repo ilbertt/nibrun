@@ -1,7 +1,7 @@
 import { Value } from '@sinclair/typebox/value';
 import { billingUnits, isPlainFree } from '#lib/add-ons.ts';
 import { CurrentSubscriptionStatusSchema } from '#lib/api/account.ts';
-import type { Checkout } from '#lib/api/billing.ts';
+import { type Checkout, RecoveryStatusSchema } from '#lib/api/billing.ts';
 import type { OwnerId } from '#lib/api/identifiers.ts';
 import { BadGatewayError, BadRequestError, ConflictError, NotFoundError } from '#lib/errors.ts';
 import type { PolarConfig } from '#lib/polar/config.ts';
@@ -66,8 +66,7 @@ export class BillingService extends Service {
       if (
         Object.values(products).includes(subscription.product_id) &&
         (Value.Check(CurrentSubscriptionStatusSchema, subscription.status) ||
-          subscription.status === 'past_due' ||
-          subscription.status === 'paused')
+          Value.Check(RecoveryStatusSchema, subscription.status))
       ) {
         throw new ConflictError('Manage your existing subscription in the billing portal.');
       }

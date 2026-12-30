@@ -167,6 +167,67 @@ test('concurrent signed deliveries persist one authoritative refresh without cus
   await events.complete(late);
 });
 
+test('a later canceled checkout cannot hide an overdue subscription or its recovery', async () => {
+  const typed = withTypes<Queries>(sql);
+  const ownerId = Value.Parse(OwnerIdSchema, 'recovering');
+  await sql`INSERT INTO auth."user" (id, name, email, "emailVerified", "createdAt", "updatedAt")
+    VALUES (${ownerId}, 'Recovering', 'recovering@example.test', true, now(), now())`;
+  const customerId = crypto.randomUUID();
+  const renewal = {
+    id: crypto.randomUUID(),
+    customer_id: customerId,
+    customer: { external_id: ownerId },
+    product_id: sandbox.products.hobby,
+    status: 'past_due',
+    created_at: '2026-01-01T00:00:00Z',
+    current_period_end: '2099-01-01T00:00:00Z',
+    ends_at: null,
+    cancel_at_period_end: false,
+  };
+  const canceled = {
+    ...renewal,
+    id: crypto.randomUUID(),
+    status: 'canceled',
+    created_at: '2026-02-01T00:00:00Z',
+  };
+  const polar = new PolarRepository(
+    mockPolar((request) => {
+      const items =
+        new URL(request.url).pathname === '/v1/subscriptions/' ? [renewal, canceled] : [];
+      return Promise.resolve(Response.json({ items, pagination: { max_page: 1 } }));
+    }),
+  );
+  const subscriptions = new SubscriptionsRepository(typed);
+  const events = new PolarEventsRepository(typed);
+  const service = new PolarWebhooksService({
+    sync: new SubscriptionSyncService({ polar, subscriptions, products: sandbox.products }),
+    webhook: new PolarWebhook(sandbox.webhookSecret),
+    owners: new BillingOwnersRepository(typed),
+    events,
+  });
+  async function deliver(type: string) {
+    const body = JSON.stringify({ type, data: renewal });
+    await service.receive(
+      new Request('https://example.test/', {
+        method: 'POST',
+        headers: signedHeaders({ body }),
+        body,
+      }),
+    );
+  }
+  await deliver('subscription.past_due');
+  expect(await subscriptions.capacity(ownerId)).toMatchObject({
+    billing: { planId: 'free', subscription: null },
+    recoveryStatus: 'past_due',
+  });
+  renewal.status = 'active';
+  await deliver('subscription.active');
+  expect(await subscriptions.capacity(ownerId)).toMatchObject({
+    billing: { planId: 'hobby', subscription: { status: 'active' } },
+    recoveryStatus: null,
+  });
+});
+
 test('a complete scan recovers a failed delivery and discovers missed subscriptions', async () => {
   const typed = withTypes<Queries>(sql);
   const owners = new BillingOwnersRepository(typed);

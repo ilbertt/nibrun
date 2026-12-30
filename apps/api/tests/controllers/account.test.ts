@@ -28,6 +28,7 @@ test('billing only exposes the signed-in owner’s subscription and recurring su
     baseMonthlyUsd: 5,
     addOnsMonthlyUsd: 2,
     monthlyUsd: 7,
+    recoveryStatus: null,
     subscription: {
       status: 'active',
       currentPeriodEnd: '2099-01-01T00:00:00Z',
