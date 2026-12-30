@@ -14,6 +14,8 @@ export {
 export {
   DESIRED_INSTANCE_STATES,
   DESIRED_PRESENCE,
+  type DesiredActivationGroup,
+  DesiredActivationGroupSchema,
   type DesiredArtifact,
   DesiredArtifactSchema,
   type DesiredCheckpoint,
@@ -206,6 +208,8 @@ export {
   HostVersionsSchema,
 } from '#schemas/host.ts';
 export {
+  type ActivationGroupId,
+  ActivationGroupIdSchema,
   type AppId,
   AppIdSchema,
   type CheckpointId,
