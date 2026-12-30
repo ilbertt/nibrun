@@ -5,7 +5,14 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/brand/**",
-        "$TURBO_ROOT$/packages/global-constants/src/**"
+        "$TURBO_ROOT$/packages/global-constants/src/**",
+        "$TURBO_ROOT$/packages/ui/**"
+      ]
+    },
+    "test": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/ui/src/lib/providers.ts"
       ]
     }
   }

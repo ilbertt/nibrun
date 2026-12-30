@@ -1,11 +1,11 @@
 import { expect, test } from 'bun:test';
+import { PROVIDERS as providers } from '@repo/ui/lib/providers';
 import {
   nextProvider,
   openingProviderPair,
   reshuffledProviderPairs,
   rollingProviderPairs,
 } from '#lib/provider-rotation.ts';
-import { PROVIDERS as providers } from '#lib/providers.ts';
 
 function pairKey(pair: { start: { name: string }; next: { name: string } }) {
   return `${pair.start.name}->${pair.next.name}`;

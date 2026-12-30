@@ -1,6 +1,6 @@
+import { PROVIDERS } from '@repo/ui/lib/providers';
 import { ArrowLeftRightIcon, GlobeIcon, HardDriveIcon, PackageIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { PROVIDERS } from '#lib/providers.ts';
 
 const providerList = new Intl.ListFormat('en-US', { type: 'disjunction' }).format(
   PROVIDERS.map(({ name }) => name),

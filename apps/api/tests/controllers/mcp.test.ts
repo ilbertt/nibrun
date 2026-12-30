@@ -12,6 +12,7 @@ import {
 import { DEFAULT_LOG_TIMERANGE, MCP_TOOL_NAMES } from '@repo/api-constants';
 import { AppIdSchema, DirectoryListingSchema, TenantLogRecordSchema } from '@repo/protocol';
 import { HranaStmtResultSchema, HranaStmtSchema } from '@repo/sqlite';
+import { PROVIDERS } from '@repo/ui/lib/providers';
 import { Type } from '@sinclair/typebox';
 import { Value } from '@sinclair/typebox/value';
 import { StatusMap } from 'elysia';
@@ -300,23 +301,46 @@ test.each(['text/html', 'text/html,application/xhtml+xml,*/*;q=0.8'])(
     expect(response.headers.get('vary')).toContain('Accept');
     const html = await response.text();
     expect(html).toContain('Model Context Protocol');
-    const links: string[] = [];
+    const links: URL[] = [];
+    const agents: string[] = [];
+    const icons: string[] = [];
     new HTMLRewriter()
+      .on('#setup input[name="agent"]', {
+        element(input) {
+          agents.push(input.getAttribute('value')!);
+        },
+      })
+      .on('#setup img[src]', {
+        element(img) {
+          icons.push(img.getAttribute('src')!);
+        },
+      })
       .on('#setup a[href]', {
         element(link) {
-          links.push(link.getAttribute('href')!);
+          links.push(new URL(link.getAttribute('href')!.replaceAll('&amp;', '&')));
         },
       })
       .transform(html);
-    expect(links[0]).toBe(
+    for (const provider of PROVIDERS) {
+      expect(agents).toContain(provider.name);
+      expect(icons[agents.indexOf(provider.name)]).toBe(provider.icon);
+    }
+    expect(agents).toContain('Claude Code');
+    expect(links.map((link) => link.href)).toContain(
       'https://chatgpt.com/plugins/plugin_asdk_app_6adb2f973720819180a2f5f120acf928',
     );
-    const connector = new URL(links[1]!.replaceAll('&amp;', '&'));
+    const connector = links.find((link) => link.hostname === 'claude.ai')!;
     expect(connector.origin + connector.pathname).toBe('https://claude.ai/customize/connectors');
     expect(Object.fromEntries(connector.searchParams)).toEqual({
       modal: 'add-custom-connector',
       connectorName: 'nibrun',
       connectorUrl: MCP_RESOURCE.href,
+    });
+    const cursor = links.find((link) => link.protocol === 'cursor:')!;
+    expect(cursor.hostname + cursor.pathname).toBe('anysphere.cursor-deeplink/mcp/install');
+    expect(cursor.searchParams.get('name')).toBe('nibrun');
+    expect(JSON.parse(atob(cursor.searchParams.get('config')!))).toEqual({
+      url: MCP_RESOURCE.href,
     });
     expect(html).toContain(`claude mcp add --transport http nibrun ${MCP_RESOURCE.href}</code>`);
   },
