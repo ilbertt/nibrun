@@ -28,6 +28,11 @@ export async function upgradeCli({ binary }: { binary: string }): Promise<void> 
  * `execPath` there is Bun itself, and Bun is not what anybody asked to have replaced.
  */
 export function installedBinary(): string {
+  if (process.platform === 'win32') {
+    throw new UsageError(
+      'On Windows, download the latest nib executable from the nibrun GitHub releases and replace your copy after it exits.',
+    );
+  }
   if (!Bun.main.startsWith(COMPILED_ROOT)) {
     throw new UsageError(
       `This ${PROGRAM_NAME} runs from source rather than from a release, so there is nothing to upgrade.`,

@@ -132,7 +132,7 @@ the layout under `src/commands/` is the command tree.
   package directory, so relative paths resolve against `packages/cli` rather than
   the caller's shell — pass absolute ones until the CLI ships as a real `bin`.
 - `bun run build` compiles one binary per released platform into `dist/`, named
-  `nib-<os>-<arch>`, and a `checksums.txt` over them. Both names are what a
+  `nib-<os>-<arch>` (`.exe` on Windows), and a `checksums.txt` over them. Both names are what a
   release asset is downloaded as, so renaming either breaks whatever already
   points at the old one.
 - **CLI releases use `cli-vYEAR.MONTH.BUILD`** (for example, `cli-v2026.9.0`).
@@ -142,7 +142,8 @@ the layout under `src/commands/` is the command tree.
   the tag that PR names is what builds the binaries and cuts the release.
   `cliff.toml` scopes both to commits touching this package, which is why the
   release commit has to touch it — a tag outside that filter is not a release.
-- **`nib upgrade` runs `install.sh`**, fetched from nibrun.com and piped to `sh`
+- **On Windows, install and update by downloading the executable from the release.**
+  On macOS and Linux, **`nib upgrade` runs `install.sh`**, fetched from nibrun.com and piped to `sh`
   exactly as the documented `curl … | sh` pipes it — `apps/www/public/install.sh`
   is a symlink to this package's copy, so the two are one file. Which release is
   newest, the checksum and the rename into place are all the script's and are not
