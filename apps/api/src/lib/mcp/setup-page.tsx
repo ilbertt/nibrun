@@ -255,19 +255,26 @@ function CopyableCode({ value, label }: { value: string; label: string }) {
   return (
     <div className="code-surface flex min-w-0 max-w-full items-center justify-between gap-2 py-2 pr-2 pl-3 text-start sm:shrink-0">
       <code className="wrap-anywhere min-w-0 font-mono text-xs sm:text-sm">{value}</code>
-      <div data-copy-controls hidden>
-        <Button
-          variant="outline"
-          size="sm"
-          className="min-w-16"
-          type="button"
-          data-copy={value}
-          aria-label={`Copy ${label}`}
-        >
-          Copy
-        </Button>
-        <span className="sr-only" role="status" />
-      </div>
+      <CopyControls value={value} label={label} />
+    </div>
+  );
+}
+
+function CopyControls({ value, label }: { value: string; label: string }) {
+  return (
+    <div data-copy-controls hidden>
+      <Button
+        variant="outline"
+        size="sm"
+        className="min-w-18"
+        type="button"
+        data-copy={value}
+        aria-label={`Copy ${label}`}
+        title={`Copy ${label}`}
+      >
+        Copy
+      </Button>
+      <span className="sr-only" role="status" />
     </div>
   );
 }
@@ -279,12 +286,25 @@ function SkillCatalog() {
         Skills <span className="text-muted-foreground">{MCP_SKILLS.length}</span>
       </h2>
       <ul className="mt-3">
-        {MCP_SKILLS.map(({ uri, frontmatter }) => (
-          <li key={uri} data-mcp-skill={frontmatter.name}>
+        {MCP_SKILLS.map(({ descriptor: { uri, frontmatter }, text }) => (
+          <li
+            key={uri}
+            data-mcp-skill={frontmatter.name}
+            className="group/skill relative [&_summary]:pr-22"
+          >
             <CatalogEntry
               title={frontmatter.name}
               description={frontmatter.description}
               toolName={undefined}
+            />
+            <div className="absolute top-5 right-0 group-has-open/skill:top-2 sm:top-6 sm:group-has-open/skill:top-3">
+              <CopyControls value={text} label={`${frontmatter.name} SKILL.md`} />
+            </div>
+            <textarea
+              hidden
+              readOnly
+              aria-label={`${frontmatter.name} SKILL.md`}
+              className="code-surface h-40 w-full p-3 font-mono text-xs"
             />
           </li>
         ))}

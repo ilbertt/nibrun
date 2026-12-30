@@ -354,6 +354,30 @@ test.each(['text/html', 'text/html,application/xhtml+xml,*/*;q=0.8'])(
   },
 );
 
+test('the setup page offers the complete MCP resource for each skill to copy', async () => {
+  const page = await send({ url: MCP_URL, headers: { ...HEADERS, accept: 'text/html' } });
+  const copies = new Map<string, string>();
+  await new HTMLRewriter()
+    .on('[data-mcp-skill] button[data-copy]', {
+      element(button) {
+        copies.set(button.getAttribute('aria-label')!, button.getAttribute('data-copy')!);
+      },
+    })
+    .transform(page)
+    .text();
+
+  const token = await accessToken();
+  const { result } = await rpcBody(await rpc({ method: 'skills/list', token }));
+  expect(copies.size).toBe(result.skills.length);
+  for (const { uri, frontmatter } of result.skills) {
+    const resource = await rpc({ method: 'resources/read', params: { uri }, token });
+    const {
+      result: { contents },
+    } = await rpcBody(resource);
+    expect(copies.get(`Copy ${frontmatter.name} SKILL.md`)).toBe(Bun.escapeHTML(contents[0].text));
+  }
+});
+
 test('the public setup catalog shows the names and descriptions from skills/list', async () => {
   const page = await send({ url: MCP_URL, headers: { ...HEADERS, accept: 'text/html' } });
   const catalog: { name: string; description: string }[] = [];
