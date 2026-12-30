@@ -2,7 +2,6 @@ import { MCP_SERVER_CARD_PATH, PRODUCT_NAME, WWW_SITE } from '@repo/global-const
 import { Button } from '@repo/ui/components/button';
 import { Input } from '@repo/ui/components/input';
 import { BrandMark } from '@repo/ui/custom/brand-mark';
-import { McpCatalogIcon, type McpCatalogKind } from '@repo/ui/custom/mcp-catalog-icon';
 import { McpMark } from '@repo/ui/custom/mcp-mark';
 import { NibrunMark } from '@repo/ui/custom/nibrun-mark';
 import { PageBackdrop } from '@repo/ui/custom/page-backdrop';
@@ -302,12 +301,8 @@ function SkillCatalog() {
             data-mcp-skill={frontmatter.name}
             className="group/skill relative min-[360px]:[&_summary]:pr-34"
           >
-            <CatalogEntry
-              kind="skill"
-              name={frontmatter.name}
-              description={frontmatter.description}
-            />
-            <div className="top-5 right-0 group-has-open/skill:top-2 max-[360px]:pb-3 max-[360px]:pl-11 sm:top-6 sm:group-has-open/skill:top-3 min-[360px]:absolute">
+            <CatalogEntry name={frontmatter.name} description={frontmatter.description} />
+            <div className="top-5 right-0 group-has-open/skill:top-2 max-[360px]:pb-3 sm:top-6 sm:group-has-open/skill:top-3 min-[360px]:absolute">
               <CopyControls value={text} label={`SKILL.md for ${frontmatter.name}`}>
                 Copy SKILL.md
               </CopyControls>
@@ -339,7 +334,7 @@ function ToolCatalog() {
       <ul className="mt-3">
         {MCP_TOOLS.map(({ name, config: { description } }) => (
           <li key={name} data-mcp-tool={name}>
-            <CatalogEntry kind="tool" name={name} description={description} />
+            <CatalogEntry name={name} description={description} />
           </li>
         ))}
       </ul>
@@ -354,19 +349,10 @@ function ToolCatalog() {
   );
 }
 
-function CatalogEntry({
-  kind,
-  name,
-  description,
-}: {
-  kind: McpCatalogKind;
-  name: string;
-  description: string;
-}) {
+function CatalogEntry({ name, description }: { name: string; description: string }) {
   return (
-    <details className="group rounded-4xl open:bg-muted/70 hover:bg-muted/70">
-      <summary className="flex cursor-pointer list-none items-center gap-3 px-2 py-3 group-open:pb-1 sm:gap-4 sm:px-3 [&::-webkit-details-marker]:hidden">
-        <McpCatalogIcon kind={kind} />
+    <details className="group -mx-2 rounded-4xl px-2 open:bg-muted/70 hover:bg-muted/70">
+      <summary className="flex cursor-pointer list-none items-center gap-3 py-3 group-open:pb-1 sm:gap-4 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1">
           <span data-catalog-name className="wrap-anywhere font-medium text-base sm:text-lg">
             {name}
@@ -386,7 +372,7 @@ function CatalogEntry({
           <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" />
         </svg>
       </summary>
-      <p className="wrap-anywhere pr-6 pb-3 pl-11 text-muted-foreground text-sm sm:pl-13 sm:text-base">
+      <p className="wrap-anywhere pr-6 pb-3 text-muted-foreground text-sm sm:text-base">
         {description}
       </p>
     </details>
