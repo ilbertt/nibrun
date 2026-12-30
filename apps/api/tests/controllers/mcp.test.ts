@@ -349,13 +349,42 @@ test.each(['text/html', 'text/html,application/xhtml+xml,*/*;q=0.8'])(
   },
 );
 
-test('the public setup catalog matches the MCP tools advertised to clients', async () => {
+test('the public setup catalog shows the names and descriptions from skills/list', async () => {
+  const page = await send({ url: MCP_URL, headers: { ...HEADERS, accept: 'text/html' } });
+  const catalog: { name: string; description: string }[] = [];
+  await new HTMLRewriter()
+    .on('[data-mcp-skill]', {
+      element(row) {
+        catalog.push({ name: row.getAttribute('data-mcp-skill')!, description: '' });
+      },
+    })
+    .on('[data-mcp-skill] p', {
+      text(chunk) {
+        catalog.at(-1)!.description += chunk.text;
+      },
+    })
+    .transform(page)
+    .text();
+
+  const listing = await rpc({ method: 'skills/list', token: await accessToken() });
+  const { result } = await rpcBody(listing);
+  expect(result.skills).toEqual(
+    catalog.map((skill) =>
+      expect.objectContaining({ frontmatter: expect.objectContaining(skill) }),
+    ),
+  );
+});
+
+test('the public setup catalog shows the tools/list names in code next to each title', async () => {
   const page = await send({ url: MCP_URL, headers: { ...HEADERS, accept: 'text/html' } });
   const catalog: string[] = [];
   await new HTMLRewriter()
-    .on('[data-mcp-tool]', {
-      element(row) {
-        catalog.push(row.getAttribute('data-mcp-tool') ?? '');
+    .on('[data-mcp-tool] summary code', {
+      element() {
+        catalog.push('');
+      },
+      text(chunk) {
+        catalog[catalog.length - 1] += chunk.text;
       },
     })
     .transform(page)

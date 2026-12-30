@@ -12,6 +12,7 @@ import { cn } from '@repo/ui/lib/utils';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MCP_RESOURCE } from '#lib/mcp/auth.ts';
 import { setupPageScript } from '#lib/mcp/setup-page-script.ts';
+import { MCP_SKILLS } from '#lib/mcp/skills.ts';
 import { MCP_TOOLS } from '#lib/mcp/tools/registry.ts';
 
 const TITLE = 'Connect to nibrun with MCP';
@@ -61,12 +62,27 @@ export function renderMcpSetupPage(stylesheets: readonly string[]): string {
       </head>
       <body>
         <PageBackdrop />
-        <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-6 pt-5">
+        <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-1 px-4 pt-5 sm:px-6">
           <a href={WWW_SITE.url}>
             <BrandMark />
           </a>
-          <nav className="flex items-center gap-2">
-            <Button size="sm" variant="ghost" nativeButton={false} render={<a href="#tools" />}>
+          <nav className="flex items-center sm:gap-2">
+            <Button
+              size="sm"
+              variant="ghost"
+              className="px-2"
+              nativeButton={false}
+              render={<a href="#skills" />}
+            >
+              Skills
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="px-2"
+              nativeButton={false}
+              render={<a href="#tools" />}
+            >
               Tools
             </Button>
             <Button size="sm" nativeButton={false} render={<a href="/" />}>
@@ -77,6 +93,7 @@ export function renderMcpSetupPage(stylesheets: readonly string[]): string {
         <main className="mx-auto w-full max-w-4xl px-4 pb-16 sm:px-6">
           <SetupHero />
           <ClientSetup />
+          <SkillCatalog />
           <ToolCatalog />
         </main>
         <script>{setupPageScript}</script>
@@ -270,41 +287,42 @@ function CopyableCode({ value, label }: { value: string; label: string }) {
   );
 }
 
+function SkillCatalog() {
+  return (
+    <section id="skills" aria-labelledby="skills-title" className="scroll-mt-6 pb-10">
+      <h2 id="skills-title" className="border-border/20 border-b pb-4 font-medium text-2xl">
+        Skills <span className="text-muted-foreground">{MCP_SKILLS.length}</span>
+      </h2>
+      <ul className="mt-3">
+        {MCP_SKILLS.map(({ uri, frontmatter }) => (
+          <li key={uri} data-mcp-skill={frontmatter.name}>
+            <CatalogEntry
+              title={frontmatter.name}
+              description={frontmatter.description}
+              toolName={undefined}
+            />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function ToolCatalog() {
   return (
-    <section id="tools" aria-labelledby="tools-title" className="border-border/40 border-t pt-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="tools-title" className="font-semibold text-2xl tracking-tight sm:text-3xl">
-          What your agent can do<span className="text-primary">.</span>
+    <section id="tools" aria-labelledby="tools-title" className="scroll-mt-6">
+      <div className="flex items-center justify-between gap-3 border-border/20 border-b pb-4">
+        <h2 id="tools-title" className="shrink-0 font-medium text-2xl">
+          Tools <span className="text-muted-foreground">{MCP_TOOLS.length}</span>
         </h2>
-        <div className="w-full sm:w-56" data-tool-search hidden>
-          <Input
-            type="search"
-            aria-label="Filter tools"
-            placeholder={`Filter ${MCP_TOOLS.length} tools`}
-          />
+        <div className="min-w-0 max-w-56" data-tool-search hidden>
+          <Input type="search" aria-label="Filter tools" placeholder="Filter tools" />
         </div>
       </div>
-      <ul className="mt-6 divide-y divide-border/20">
+      <ul className="mt-3">
         {MCP_TOOLS.map(({ name, config: { title, description } }) => (
           <li key={name} data-mcp-tool={name}>
-            <details className="group">
-              <summary className="grid cursor-pointer list-none grid-cols-[auto_1fr] items-center gap-x-3 py-4 font-medium hover:text-primary sm:grid-cols-[auto_1fr_auto] [&::-webkit-details-marker]:hidden">
-                <span
-                  aria-hidden="true"
-                  className="font-mono text-primary text-xl group-open:rotate-45"
-                >
-                  +
-                </span>
-                {title}
-                <code className="col-start-2 font-mono text-muted-foreground text-xs sm:col-start-3">
-                  {name}
-                </code>
-              </summary>
-              <p className="wrap-anywhere pb-5 pl-6 text-muted-foreground text-sm leading-relaxed">
-                {description}
-              </p>
-            </details>
+            <CatalogEntry title={title} description={description} toolName={name} />
           </li>
         ))}
       </ul>
@@ -316,5 +334,75 @@ function ToolCatalog() {
         MCP server card
       </a>
     </section>
+  );
+}
+
+function CatalogEntry({
+  title,
+  description,
+  toolName,
+}: {
+  title: string;
+  description: string;
+  toolName: string | undefined;
+}) {
+  return (
+    <details className="group rounded-4xl open:bg-muted/70 hover:bg-muted/70">
+      <summary className="flex cursor-pointer list-none items-center gap-3 px-2 py-3 group-open:pb-1 sm:gap-4 sm:px-3 [&::-webkit-details-marker]:hidden">
+        <CatalogIcon kind={toolName ? 'tool' : 'skill'} />
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="wrap-anywhere font-medium text-base sm:text-lg">{title}</span>
+            {toolName && (
+              <code className="wrap-anywhere rounded-xl border border-border/20 bg-card px-1.5 py-0.5 font-mono text-muted-foreground text-xs">
+                {toolName}
+              </code>
+            )}
+          </span>
+          <span
+            aria-hidden="true"
+            className="mt-1 block truncate text-muted-foreground text-sm group-open:hidden sm:text-base"
+          >
+            {description}
+          </span>
+        </span>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          className="size-4 shrink-0 text-muted-foreground group-open:rotate-180"
+        >
+          <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        </svg>
+      </summary>
+      <p className="wrap-anywhere pr-6 pb-3 pl-11 text-muted-foreground text-sm sm:pl-13 sm:text-base">
+        {description}
+      </p>
+    </details>
+  );
+}
+
+function CatalogIcon({ kind }: { kind: 'skill' | 'tool' }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 shrink-0">
+      {kind === 'skill' ? (
+        <>
+          <path fill="#9277df" d="m3 11 9 5 9-5v6l-9 5-9-5z" />
+          <path fill="#ff896f" d="m3 6 9 5 9-5v6l-9 5-9-5z" />
+          <path fill="#ffcb80" d="m3 6 9-5 9 5-9 5z" />
+          <path fill="white" opacity=".3" d="m3 6 9 5v11l-9-5z" />
+        </>
+      ) : (
+        <>
+          <rect x="2" y="3" width="20" height="18" rx="4" className="fill-primary/20" />
+          <path
+            d="m9 8-4 4 4 4m6-8 4 4-4 4"
+            fill="none"
+            className="stroke-primary"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+        </>
+      )}
+    </svg>
   );
 }
