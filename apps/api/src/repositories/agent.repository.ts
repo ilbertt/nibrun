@@ -31,7 +31,6 @@ export type HostObservation = {
 type DesiredStateInput = {
   hostId: HostId;
   retainedDeploymentsPerApp: number;
-  includeActivationGroups?: boolean;
 };
 
 export abstract class AgentRepositoryContract {
@@ -158,7 +157,6 @@ export class AgentRepository extends Repository implements AgentRepositoryContra
     sql,
     hostId,
     retainedDeploymentsPerApp,
-    includeActivationGroups,
   }: DesiredStateInput & { sql: TypedTransactionSQL<Queries> }): Promise<HostDesiredState> {
     // An artifact still awaiting its upload cannot be deployed or exported — the deployment
     // that would name it is refused — so what reaches a host here always has its bytes.
@@ -206,8 +204,7 @@ export class AgentRepository extends Repository implements AgentRepositoryContra
           WHERE id IN (SELECT deployment_id FROM nibrun.app_hosts WHERE host_id = ${hostId})
           ORDER BY app_id, id
         `,
-      includeActivationGroups
-        ? sql.SelectDesiredActivationGroups`
+      sql.SelectDesiredActivationGroups`
           SELECT a.id AS app_id, p.id AS group_id,
                  s.plan_id, s.status, s.current_period_end, s.ends_at, s.cancel_at_period_end,
                  s.purchased_always_on, s.purchased_memory_mib,
@@ -218,8 +215,7 @@ export class AgentRepository extends Repository implements AgentRepositoryContra
           LEFT JOIN nibrun.subscriptions s ON s.owner_id = p.owner_id
           LEFT JOIN nibrun.polar_benefits b ON b.owner_id = p.owner_id
           WHERE h.host_id = ${hostId}
-        `
-        : undefined,
+        `,
       sql.SelectDesiredVolumes`
           SELECT v.app_id, v.state,
                  v.seed_digest, v.seed_size_bytes, v.seed_object_key, v.seed_original_file_name,
@@ -284,9 +280,7 @@ export class AgentRepository extends Repository implements AgentRepositoryContra
       hostId,
       retainedArtifactDigests: retainedArtifacts.map((row) => row.digest),
       volumes: volumes.map((row) => toDesiredVolume({ row, secretsKey: this.#secretsKey })),
-      ...(activationRows
-        ? groupDesiredInstances({ instances, rows: activationRows })
-        : { instances }),
+      ...groupDesiredInstances({ instances, rows: activationRows }),
       checkpoints: [],
       exports: exports.map((row) =>
         toDesiredExport({ row, environments: exportEnvironments, secretsKey: this.#secretsKey }),

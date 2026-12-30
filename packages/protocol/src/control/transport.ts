@@ -42,10 +42,7 @@ export const AGENT_ROUTES = {
   sqliteQueryResult: '/sqlite-query-result',
 } as const;
 
-export const DesiredStateRequestSchema = Type.Object({
-  // Both the bridge and its local engine must support the policy before the API can send groups.
-  supportsLruActivationGroups: Type.Optional(Type.Boolean()),
-});
+export const DesiredStateRequestSchema = Type.Object({});
 export type DesiredStateRequest = typeof DesiredStateRequestSchema.static;
 export const DesiredStateResponseSchema = HostDesiredStateSchema;
 export type DesiredStateResponse = typeof DesiredStateResponseSchema.static;

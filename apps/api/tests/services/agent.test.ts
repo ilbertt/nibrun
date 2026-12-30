@@ -68,6 +68,7 @@ class FakeAgentRepository implements AgentRepositoryContract {
   desiredState({ hostId }: { hostId: HostId }): Promise<HostDesiredState> {
     return Promise.resolve({
       hostId,
+      activationGroups: [],
       volumes: [],
       instances: [],
       checkpoints: [],
@@ -266,6 +267,7 @@ describe('a host is told the whole of what it should be running', () => {
 
     expect(await service.desiredState({ hostId })).toEqual({
       hostId,
+      activationGroups: [],
       volumes: [],
       instances: [],
       checkpoints: [],

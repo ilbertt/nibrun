@@ -33,6 +33,7 @@ function hexDigest(length: number = SHA256_HEX_LENGTH) {
 function desiredState(): HostDesiredState {
   return {
     hostId: Value.Parse(HostIdSchema, 'host_1'),
+    activationGroups: [],
     volumes: [
       {
         volumeId: Value.Parse(VolumeIdSchema, 'vol_1'),

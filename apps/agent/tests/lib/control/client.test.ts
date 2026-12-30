@@ -31,6 +31,7 @@ const IN_FLIGHT: Duration.DurationInput = '20 millis';
 
 const VALID_DESIRED_STATE = {
   hostId: 'host-1',
+  activationGroups: [],
   volumes: [],
   instances: [],
   checkpoints: [],
@@ -99,6 +100,14 @@ describe('every request identifies the protocol it speaks', () => {
     expect(call?.method).toBe('POST');
     expect(call?.headers[PROTOCOL_VERSION_HEADER]).toBe(String(PROTOCOL_VERSION));
     expect(call?.headers.authorization).toBe(`Bearer ${SESSION_TOKEN}`);
+  });
+
+  test('an agent deployed before the API can still poll for desired state', async () => {
+    const { activationGroups, ...body } = VALID_DESIRED_STATE;
+    const state = await runScoped(
+      Effect.flatMap(controlPlane({ body }), ({ client }) => desiredState(client)),
+    );
+    expect(state.activationGroups).toEqual([]);
   });
 
   test('a binary from an older control plane gets an explicit executable kind', async () => {

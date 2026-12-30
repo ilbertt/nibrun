@@ -178,7 +178,7 @@ export type DesiredExport = typeof DesiredExportSchema.static;
  */
 export const HostDesiredStateSchema = Type.Object({
   hostId: HostIdSchema,
-  activationGroups: Type.Optional(Type.Array(DesiredActivationGroupSchema)),
+  activationGroups: Type.Array(DesiredActivationGroupSchema, { default: [] }),
   volumes: Type.Array(DesiredVolumeSchema),
   instances: Type.Array(DesiredInstanceSchema),
   checkpoints: Type.Array(DesiredCheckpointSchema),
