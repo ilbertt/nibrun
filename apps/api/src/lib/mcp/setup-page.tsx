@@ -2,6 +2,7 @@ import { MCP_SERVER_CARD_PATH, PRODUCT_NAME, WWW_SITE } from '@repo/global-const
 import { Button } from '@repo/ui/components/button';
 import { Input } from '@repo/ui/components/input';
 import { BrandMark } from '@repo/ui/custom/brand-mark';
+import { McpCatalogIcon } from '@repo/ui/custom/mcp-catalog-icon';
 import { McpMark } from '@repo/ui/custom/mcp-mark';
 import { NibrunMark } from '@repo/ui/custom/nibrun-mark';
 import { PageBackdrop } from '@repo/ui/custom/page-backdrop';
@@ -333,7 +334,7 @@ function CatalogEntry({
   return (
     <details className="group rounded-4xl open:bg-muted/70 hover:bg-muted/70">
       <summary className="flex cursor-pointer list-none items-center gap-3 px-2 py-3 group-open:pb-1 sm:gap-4 sm:px-3 [&::-webkit-details-marker]:hidden">
-        <CatalogIcon kind={toolName ? 'tool' : 'skill'} />
+        <McpCatalogIcon kind={toolName ? 'tool' : 'skill'} />
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="wrap-anywhere font-medium text-base sm:text-lg">{title}</span>
@@ -362,31 +363,5 @@ function CatalogEntry({
         {description}
       </p>
     </details>
-  );
-}
-
-function CatalogIcon({ kind }: { kind: 'skill' | 'tool' }) {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 shrink-0">
-      {kind === 'skill' ? (
-        <>
-          <path fill="#9277df" d="m3 11 9 5 9-5v6l-9 5-9-5z" />
-          <path fill="#ff896f" d="m3 6 9 5 9-5v6l-9 5-9-5z" />
-          <path fill="#ffcb80" d="m3 6 9-5 9 5-9 5z" />
-          <path fill="white" opacity=".3" d="m3 6 9 5v11l-9-5z" />
-        </>
-      ) : (
-        <>
-          <rect x="2" y="3" width="20" height="18" rx="4" className="fill-primary/20" />
-          <path
-            d="m9 8-4 4 4 4m6-8 4 4-4 4"
-            fill="none"
-            className="stroke-primary"
-            strokeWidth="2"
-            strokeLinejoin="round"
-          />
-        </>
-      )}
-    </svg>
   );
 }
