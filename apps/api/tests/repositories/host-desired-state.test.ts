@@ -142,10 +142,11 @@ test('one host-local group per owner tracks capacity changes without redeploymen
   ]);
   expect(JSON.stringify(await poll())).toBe(JSON.stringify(desired));
 
+  await grant({ sql, ownerId, benefits: { extra_apps: 19, extra_always_on: 1 } });
   await sql`UPDATE nibrun.subscriptions SET ends_at = now() WHERE owner_id = ${ownerId}`;
   await sql`UPDATE nibrun.apps SET state = 'suspended' WHERE id = ${free.appId}`;
   const expired = await poll();
-  expect(expired.activationGroups).toEqual([{ ...paidGroup, maxActive: 2 }, freeGroup]);
+  expect(expired.activationGroups).toEqual([{ ...paidGroup, maxActive: 20 }, freeGroup]);
   expect(expired.instances.slice(0, 2)).toEqual(desired.instances.slice(0, 2));
   expect(expired.instances[2]).toMatchObject({
     appId: free.appId,
