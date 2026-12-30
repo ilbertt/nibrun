@@ -150,7 +150,7 @@ export const makeControlPlaneClient = ({ baseUrl }: { baseUrl: string }) => {
           decode(() =>
             parseMessage({
               schema: DesiredStateResponseSchema,
-              // Older control planes send executable artifacts without a kind.
+              // The bridge can deploy before the API starts emitting new fields.
               value: Value.Default(DesiredStateResponseSchema, value),
             }),
           ),

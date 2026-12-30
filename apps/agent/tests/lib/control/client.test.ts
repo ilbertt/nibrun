@@ -102,6 +102,14 @@ describe('every request identifies the protocol it speaks', () => {
     expect(call?.headers.authorization).toBe(`Bearer ${SESSION_TOKEN}`);
   });
 
+  test('an agent deployed before the API can still poll for desired state', async () => {
+    const { activationGroups, ...body } = VALID_DESIRED_STATE;
+    const state = await runScoped(
+      Effect.flatMap(controlPlane({ body }), ({ client }) => desiredState(client)),
+    );
+    expect(state.activationGroups).toEqual([]);
+  });
+
   test('a binary from an older control plane gets an explicit executable kind', async () => {
     const binary = artifact();
     const body = {
