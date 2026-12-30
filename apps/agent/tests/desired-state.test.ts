@@ -1,5 +1,11 @@
 import { expect, test } from 'bun:test';
-import { AppIdSchema, ExportIdSchema, SecretStringSchema, VolumeIdSchema } from '@repo/protocol';
+import {
+  ActivationGroupIdSchema,
+  AppIdSchema,
+  ExportIdSchema,
+  SecretStringSchema,
+  VolumeIdSchema,
+} from '@repo/protocol';
 import { Value } from '@sinclair/typebox/value';
 import { emptyDataArchive } from '#artifact.ts';
 import { nibrunnerDesiredState } from '#desired-state.ts';
@@ -18,11 +24,32 @@ test.each(['on-request', 'running', 'stopped'] as const)(
   (mode) => {
     const desired = desiredState({ instances: [desiredInstance({ desiredState: mode })] });
     const converted = nibrunnerDesiredState({ desired, revision: 'ungrouped' });
-    expect(converted).not.toHaveProperty('activationGroups');
+    expect(converted.activationGroups).toEqual([]);
     expect(converted.instances[0]?.desiredState).toBe(mode);
     expect(converted.instances[0]).not.toHaveProperty('activationGroup');
   },
 );
+
+test('running and on-request instances share the group supplied by the API', () => {
+  const activationGroup = Value.Parse(ActivationGroupIdSchema, 'shared');
+  const desired = desiredState({
+    activationGroups: [{ id: activationGroup, maxActive: 2, eviction: { kind: 'lru' } }],
+    instances: [
+      desiredInstance({ desiredState: 'running', activationGroup }),
+      desiredInstance({
+        appId: Value.Parse(AppIdSchema, 'second'),
+        desiredState: 'on-request',
+        activationGroup,
+      }),
+    ],
+  });
+  const converted = nibrunnerDesiredState({ desired, revision: 'grouped' });
+  expect(converted.activationGroups).toEqual(desired.activationGroups);
+  expect(converted.instances).toMatchObject([
+    { desiredState: 'running', activationGroup },
+    { desiredState: 'on-request', activationGroup },
+  ]);
+});
 
 test('an empty initialization archive creates data under /app/data without wrapping argv', async () => {
   const desired = desiredState({ volumes: [desiredVolume()], instances: [desiredInstance()] });
