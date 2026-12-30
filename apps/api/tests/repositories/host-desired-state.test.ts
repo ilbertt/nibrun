@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { withTypes } from '@ilbertt/bun-sqlgen';
 import type { AppAccessPolicy } from '@repo/protocol';
-import { type HostId, Sha256DigestSchema } from '@repo/protocol';
+import { HostDesiredStateSchema, type HostId, Sha256DigestSchema } from '@repo/protocol';
 import { Value } from '@sinclair/typebox/value';
 import type { SQL } from 'bun';
 import type { Queries } from '#db/queries.gen.ts';
@@ -14,11 +14,13 @@ import { AppsRepository } from '#repositories/apps.repository.ts';
 import { DeploymentHostsRepository } from '#repositories/deployment-hosts.repository.ts';
 import { DeploymentsRepository } from '#repositories/deployments.repository.ts';
 import { ExportsRepository } from '#repositories/exports.repository.ts';
+import { grant } from '#tests/support/benefits.ts';
 import { startTestDatabase, stopTestDatabase } from '#tests/support/database.ts';
 import { createDeployedApp } from '#tests/support/deployed-app.ts';
 import { registerHost, TEST_HOST_ID } from '#tests/support/hosts.ts';
 import { ociImage } from '#tests/support/oci-image.ts';
 import { TEST_SECRETS_KEY } from '#tests/support/secrets.ts';
+import { subscribe } from '#tests/support/subscription.ts';
 
 const DATABASE_START_TIMEOUT_MS = 180_000;
 let SOURCE_HOST: HostId;
@@ -104,6 +106,59 @@ test('a standby host receives no apps, volumes or exports', async () => {
     checkpoints: [],
     exports: [],
   });
+});
+
+test('one host-local group per owner tracks capacity changes without redeployment', async () => {
+  const hostId = await registerHost({ sql, originId: 'group-host' });
+  const first = await createDeployedApp({ sql, name: 'pinned', hostId });
+  const second = await createDeployedApp({ sql, name: 'dynamic', hostId });
+  const free = await createDeployedApp({ sql, name: 'free', hostId });
+  const { ownerId } = first;
+  await sql`UPDATE nibrun.apps SET owner_id = ${ownerId} WHERE id = ${second.appId}`;
+  await sql`UPDATE nibrun.apps SET activation = 'always' WHERE id = ${first.appId}`;
+  await subscribe({ sql, ownerId, plan: 'hobby' });
+  await grant({ sql, ownerId, benefits: { extra_always_on: 1 } });
+  await sql`UPDATE nibrun.subscriptions SET purchased_always_on = 2 WHERE owner_id = ${ownerId}`;
+
+  const input = { hostId, retainedDeploymentsPerApp: 2 };
+  const legacy = await repository().desiredState(input);
+  expect(legacy).not.toHaveProperty('activationGroups');
+  for (const instance of legacy.instances) {
+    expect(instance).not.toHaveProperty('activationGroup');
+  }
+  function poll() {
+    return repository().desiredState({ ...input, includeActivationGroups: true });
+  }
+  const desired = await poll();
+  expect(Value.Check(HostDesiredStateSchema, desired)).toBe(true);
+  const [paidGroup, freeGroup] = desired.activationGroups ?? [];
+  expect(desired.activationGroups).toHaveLength(2);
+  if (!paidGroup || !freeGroup) {
+    throw new Error('Expected both owners to have an activation group.');
+  }
+  expect(paidGroup).toMatchObject({ maxActive: 8, eviction: { kind: 'lru' } });
+  expect(freeGroup.maxActive).toBe(1);
+  expect(paidGroup.id).not.toBe(freeGroup.id);
+  expect(paidGroup.id).not.toBe(ownerId);
+  expect(desired.instances).toMatchObject([
+    { appId: first.appId, desiredState: 'running', activationGroup: paidGroup.id },
+    { appId: second.appId, desiredState: 'on-request', activationGroup: paidGroup.id },
+    { appId: free.appId, activationGroup: freeGroup.id },
+  ]);
+  expect(JSON.stringify(await poll())).toBe(JSON.stringify(desired));
+
+  await sql`UPDATE nibrun.subscriptions SET ends_at = now() WHERE owner_id = ${ownerId}`;
+  await sql`UPDATE nibrun.apps SET state = 'suspended' WHERE id = ${free.appId}`;
+  const expired = await poll();
+  expect(expired.activationGroups).toEqual([{ ...paidGroup, maxActive: 2 }]);
+  expect(expired.instances.slice(0, 2)).toEqual(desired.instances.slice(0, 2));
+  expect(expired.instances[2]).not.toHaveProperty('activationGroup');
+
+  await grant({ sql, ownerId, benefits: {} });
+  await sql`UPDATE nibrun.apps SET activation = 'always' WHERE id = ${second.appId}`;
+  expect((await poll()).activationGroups).toEqual([{ ...paidGroup, maxActive: 2 }]);
+  await sql`UPDATE nibrun.apps SET activation = 'on-request' WHERE owner_id = ${ownerId}`;
+  expect((await poll()).activationGroups).toEqual([{ ...paidGroup, maxActive: 1 }]);
 });
 
 test('a stored OCI image and its export reach the assigned host', async () => {

@@ -11,6 +11,7 @@ import { TimestampSchema } from '@repo/protocol';
 import { Value } from '@sinclair/typebox/value';
 import type { Queries } from '#db/queries.gen.ts';
 import { AgentSessions } from '#lib/agent/sessions.ts';
+import { groupDesiredInstances } from '#lib/deployments/activation-groups.ts';
 import {
   environmentByDeployment,
   hostnamesByApp,
@@ -27,6 +28,12 @@ export type HostObservation = {
   state: HostState;
 };
 
+type DesiredStateInput = {
+  hostId: HostId;
+  retainedDeploymentsPerApp: number;
+  includeActivationGroups?: boolean;
+};
+
 export abstract class AgentRepositoryContract {
   abstract registerHost(input: { originId: string }): Promise<HostId | undefined>;
   abstract hostForIdentity(input: { identity: string }): Promise<HostId | undefined>;
@@ -36,10 +43,7 @@ export abstract class AgentRepositoryContract {
     expiresAt: Date;
   }): Promise<boolean>;
   abstract hostForSession(input: { sessionToken: string }): Promise<HostId | undefined>;
-  abstract desiredState(input: {
-    hostId: HostId;
-    retainedDeploymentsPerApp: number;
-  }): Promise<HostDesiredState>;
+  abstract desiredState(input: DesiredStateInput): Promise<HostDesiredState>;
   abstract observeReport(input: { reported: HostReportedState }): Promise<boolean>;
   abstract lastObservation(): Promise<HostObservation | undefined>;
 }
@@ -143,16 +147,10 @@ export class AgentRepository extends Repository implements AgentRepositoryContra
     return host?.id;
   }
 
-  desiredState({
-    hostId,
-    retainedDeploymentsPerApp,
-  }: {
-    hostId: HostId;
-    retainedDeploymentsPerApp: number;
-  }): Promise<HostDesiredState> {
+  desiredState(input: DesiredStateInput): Promise<HostDesiredState> {
     // A handoff must not split one desired document across two host assignments.
     return this.sql.begin('ISOLATION LEVEL REPEATABLE READ, READ ONLY', (sql) =>
-      this.selectDesiredState({ sql, hostId, retainedDeploymentsPerApp }),
+      this.selectDesiredState({ sql, ...input }),
     );
   }
 
@@ -160,11 +158,8 @@ export class AgentRepository extends Repository implements AgentRepositoryContra
     sql,
     hostId,
     retainedDeploymentsPerApp,
-  }: {
-    sql: TypedTransactionSQL<Queries>;
-    hostId: HostId;
-    retainedDeploymentsPerApp: number;
-  }): Promise<HostDesiredState> {
+    includeActivationGroups,
+  }: DesiredStateInput & { sql: TypedTransactionSQL<Queries> }): Promise<HostDesiredState> {
     // An artifact still awaiting its upload cannot be deployed or exported — the deployment
     // that would name it is refused — so what reaches a host here always has its bytes.
     //
@@ -173,6 +168,7 @@ export class AgentRepository extends Repository implements AgentRepositoryContra
     const [
       retainedArtifacts,
       deployments,
+      activationRows,
       volumes,
       hostnameRows,
       environmentRows,
@@ -210,6 +206,20 @@ export class AgentRepository extends Repository implements AgentRepositoryContra
           WHERE id IN (SELECT deployment_id FROM nibrun.app_hosts WHERE host_id = ${hostId})
           ORDER BY app_id, id
         `,
+      includeActivationGroups
+        ? sql.SelectDesiredActivationGroups`
+          SELECT a.id AS app_id, p.id AS group_id,
+                 s.plan_id, s.status, s.current_period_end, s.ends_at, s.cancel_at_period_end,
+                 s.purchased_always_on, s.purchased_memory_mib,
+                 b.extra_apps, b.extra_always_on, b.extra_memory_mib, b.extra_custom_domains
+          FROM nibrun.app_hosts h
+          JOIN nibrun.apps a ON a.id = h.app_id
+          JOIN nibrun.profiles p ON p.owner_id = a.owner_id
+          LEFT JOIN nibrun.subscriptions s ON s.owner_id = p.owner_id
+          LEFT JOIN nibrun.polar_benefits b ON b.owner_id = p.owner_id
+          WHERE h.host_id = ${hostId}
+        `
+        : undefined,
       sql.SelectDesiredVolumes`
           SELECT v.app_id, v.state,
                  v.seed_digest, v.seed_size_bytes, v.seed_object_key, v.seed_original_file_name,
@@ -266,14 +276,17 @@ export class AgentRepository extends Repository implements AgentRepositoryContra
     const hostnames = hostnamesByApp(hostnameRows);
     const environments = environmentByDeployment(environmentRows);
     const exportEnvironments = environmentByExport(exportEnvironmentRows);
+    const instances = deployments.map((row) =>
+      toDesiredInstance({ row, hostnames, environments, secretsKey: this.#secretsKey }),
+    );
 
     return {
       hostId,
       retainedArtifactDigests: retainedArtifacts.map((row) => row.digest),
       volumes: volumes.map((row) => toDesiredVolume({ row, secretsKey: this.#secretsKey })),
-      instances: deployments.map((row) =>
-        toDesiredInstance({ row, hostnames, environments, secretsKey: this.#secretsKey }),
-      ),
+      ...(activationRows
+        ? groupDesiredInstances({ instances, rows: activationRows })
+        : { instances }),
       checkpoints: [],
       exports: exports.map((row) =>
         toDesiredExport({ row, environments: exportEnvironments, secretsKey: this.#secretsKey }),
