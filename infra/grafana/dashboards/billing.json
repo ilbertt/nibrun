@@ -1,0 +1,144 @@
+{
+  "uid": "nibrun-billing",
+  "title": "Billing",
+  "description": "Polar delivery, reconciliation and payment recovery. Counts only; no customer identifiers.",
+  "schemaVersion": 41,
+  "version": 1,
+  "editable": false,
+  "timezone": "browser",
+  "tags": ["nibrun", "billing"],
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "annotations": { "list": [] },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Firing alerts",
+      "description": "Check the API metrics listener, webhook signatures and Polar reconciliation logs. This dashboard does not send notifications.",
+      "type": "stat",
+      "datasource": { "type": "prometheus", "uid": "nibrunner-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (alertname) (ALERTS{alertname=~\"Billing.*\",alertstate=\"firing\"}) or on() vector(0)",
+          "legendFormat": "{{alertname}}",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": { "0": { "text": "None" }, "1": { "text": "Firing" } }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 1 }
+            ]
+          }
+        }
+      },
+      "options": { "textMode": "value_and_name", "graphMode": "none" },
+      "gridPos": { "h": 4, "w": 16, "x": 0, "y": 0 }
+    },
+    {
+      "id": 2,
+      "title": "Billing integration",
+      "type": "stat",
+      "datasource": { "type": "prometheus", "uid": "nibrunner-prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "nibrun_billing_enabled", "instant": true }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unavailable",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": { "text": "Disabled", "color": "orange" },
+                "1": { "text": "Enabled", "color": "green" }
+              }
+            }
+          ]
+        }
+      },
+      "options": { "textMode": "value", "graphMode": "none" },
+      "gridPos": { "h": 4, "w": 8, "x": 16, "y": 0 }
+    },
+    {
+      "id": 3,
+      "title": "Sync and delivery lag",
+      "description": "A sync runs at startup and 15 minutes after each pass. Partial refreshes do not count as success.",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "nibrunner-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time() - (nibrun_billing_reconcile_last_success_timestamp_seconds > 0)",
+          "legendFormat": "Last complete sync"
+        },
+        {
+          "refId": "B",
+          "expr": "nibrun_billing_oldest_pending_seconds",
+          "legendFormat": "Oldest pending event"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s", "min": 0 } },
+      "options": { "tooltip": { "mode": "multi" } },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 }
+    },
+    {
+      "id": 4,
+      "title": "Delivery and sync failures",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "nibrunner-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "nibrun_billing_pending_events",
+          "legendFormat": "Pending events"
+        },
+        {
+          "refId": "B",
+          "expr": "nibrun_billing_reconcile_failed_customers",
+          "legendFormat": "Failed refreshes on last pass"
+        },
+        {
+          "refId": "C",
+          "expr": "increase(nibrun_billing_webhook_failures_total[10m])",
+          "legendFormat": "Webhook failures in 10 min"
+        }
+      ],
+      "fieldConfig": { "defaults": { "min": 0, "decimals": 0 } },
+      "options": { "tooltip": { "mode": "multi" } },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 }
+    },
+    {
+      "id": 5,
+      "title": "Subscriptions needing customer action",
+      "description": "An individual declined payment is a customer recovery state, not an infrastructure incident.",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "nibrunner-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "nibrun_billing_past_due",
+          "legendFormat": "Past due"
+        },
+        {
+          "refId": "B",
+          "expr": "nibrun_billing_paused",
+          "legendFormat": "Paused"
+        }
+      ],
+      "fieldConfig": { "defaults": { "min": 0, "decimals": 0 } },
+      "options": { "tooltip": { "mode": "multi" } },
+      "gridPos": { "h": 7, "w": 24, "x": 0, "y": 12 }
+    }
+  ]
+}

@@ -20,6 +20,24 @@ export abstract class PolarEventsRepositoryContract {
 }
 
 export class PolarEventsRepository extends Repository implements PolarEventsRepositoryContract {
+  async health() {
+    const [health] = await this.sql.PolarBillingHealth`
+      /* @notNull pending */
+      /* @notNull oldest_seconds */
+      /* @notNull past_due */
+      /* @notNull paused */
+      SELECT count(*)::int AS pending,
+             COALESCE(extract(epoch FROM now() - min(updated_at)), 0)::int AS oldest_seconds,
+             (SELECT count(*)::int FROM nibrun.subscriptions WHERE status = 'past_due') AS past_due,
+             (SELECT count(*)::int FROM nibrun.subscriptions WHERE status = 'paused') AS paused
+      FROM nibrun.polar_events WHERE processed_at IS NULL
+    `;
+    if (!health) {
+      throw new Error('Missing Polar billing health.');
+    }
+    return health;
+  }
+
   pending(before: string) {
     return this.sql.PendingPolarCustomers`
       SELECT DISTINCT owner_id, customer_id FROM nibrun.polar_events

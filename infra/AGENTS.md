@@ -227,6 +227,17 @@ proxy boundary, disables its login form and basic authentication, and creates no
 user. Production publishes no Grafana host port.
 The operations dashboard and data source are file-provisioned under `infra/grafana/`.
 
+The **Billing** dashboard reads `ALERTS` and aggregate metrics from the same
+Prometheus. The API's separate metrics listener is only for the Compose network;
+never publish it or proxy it through Caddy. Alerts appear in Grafana only.
+Check the metrics target and Postgres first when data is missing. For stuck
+events or a stale sync, check the API's Polar logs and provider availability.
+Reconciliation retries every 15 minutes. A partial failure does not count as a
+healthy pass. For repeated webhook failures check signatures and delivery status
+in Polar. Never replay a charge to repair entitlement state.
+Validate from `infra/prometheus/` with `promtool check config prometheus.yml`
+and `promtool test rules billing.test.yml`.
+
 The control-plane `docker-metrics` container uses Alloy's built-in cAdvisor exporter to send
 container CPU, memory, network, filesystem usage and disk I/O metrics directly to Prometheus.
 It has no published ports and binds its diagnostic listener to loopback. Its privileged access

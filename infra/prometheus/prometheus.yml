@@ -1,4 +1,9 @@
 global:
   scrape_interval: 30s
   evaluation_interval: 30s
-scrape_configs: []
+scrape_configs:
+  - job_name: nibrun-billing
+    static_configs:
+      - targets: ['api:9301']
+rule_files:
+  - billing.rules.yml
