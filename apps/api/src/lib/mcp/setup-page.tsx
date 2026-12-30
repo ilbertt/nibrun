@@ -1,18 +1,30 @@
 import { MCP_SERVER_CARD_PATH, PRODUCT_NAME, WWW_SITE } from '@repo/global-constants';
 import { Button } from '@repo/ui/components/button';
-import { Card, CardContent } from '@repo/ui/components/card';
 import { Input } from '@repo/ui/components/input';
 import { BrandMark } from '@repo/ui/custom/brand-mark';
+import { McpCatalogIcon } from '@repo/ui/custom/mcp-catalog-icon';
+import { McpMark } from '@repo/ui/custom/mcp-mark';
 import { NibrunMark } from '@repo/ui/custom/nibrun-mark';
 import { PageBackdrop } from '@repo/ui/custom/page-backdrop';
+import { ProviderIcon } from '@repo/ui/custom/provider-icon';
 import { themeScript } from '@repo/ui/custom/theme-script';
+import { PROVIDERS } from '@repo/ui/lib/providers';
+import { cn } from '@repo/ui/lib/utils';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MCP_RESOURCE } from '#lib/mcp/auth.ts';
 import { setupPageScript } from '#lib/mcp/setup-page-script.ts';
+import { MCP_SKILLS } from '#lib/mcp/skills.ts';
 import { MCP_TOOLS } from '#lib/mcp/tools/registry.ts';
 
 const TITLE = 'Connect to nibrun with MCP';
 const ENDPOINT = MCP_RESOURCE.href;
+const OTHER_AGENT = 'Other agent';
+const CLIENTS = [
+  ...PROVIDERS.flatMap((provider) =>
+    provider.name === 'Claude' ? [provider, { ...provider, name: 'Claude Code' }] : [provider],
+  ),
+  { name: OTHER_AGENT },
+];
 const CLAUDE_CONNECTOR = new URL('https://claude.ai/customize/connectors');
 CLAUDE_CONNECTOR.search = new URLSearchParams({
   modal: 'add-custom-connector',
@@ -41,6 +53,10 @@ export function renderMcpSetupPage(stylesheets: readonly string[]): string {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta
+          name="description"
+          content="Connect your agent to nibrun with the Model Context Protocol and explore available skills and tools."
+        />
         <title>{TITLE}</title>
         <link rel="canonical" href={ENDPOINT} />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -51,17 +67,38 @@ export function renderMcpSetupPage(stylesheets: readonly string[]): string {
       </head>
       <body>
         <PageBackdrop />
-        <header className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-6 pt-5 pb-8">
+        <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-1 px-4 pt-5 sm:px-6">
           <a href={WWW_SITE.url}>
             <BrandMark />
           </a>
-          <Button variant="ghost" nativeButton={false} render={<a href={MCP_SERVER_CARD_PATH} />}>
-            Server card
-          </Button>
+          <nav className="flex items-center sm:gap-2">
+            <Button
+              size="sm"
+              variant="ghost"
+              className="px-2"
+              nativeButton={false}
+              render={<a href="#skills" />}
+            >
+              Skills
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="px-2"
+              nativeButton={false}
+              render={<a href="#tools" />}
+            >
+              Tools
+            </Button>
+            <Button size="sm" nativeButton={false} render={<a href="/" />}>
+              Dashboard
+            </Button>
+          </nav>
         </header>
-        <main className="mx-auto w-full max-w-3xl px-6 pb-16">
+        <main className="mx-auto w-full max-w-4xl px-4 pb-16 sm:px-6">
           <SetupHero />
           <ClientSetup />
+          <SkillCatalog />
           <ToolCatalog />
         </main>
         <script>{setupPageScript}</script>
@@ -73,127 +110,278 @@ export function renderMcpSetupPage(stylesheets: readonly string[]): string {
 
 function SetupHero() {
   return (
-    <Card>
-      <CardContent className="flex flex-col items-center gap-5 py-5 text-center sm:py-8">
-        <NibrunMark className="size-12" />
-        <div className="flex flex-col items-center gap-3">
-          <h1 className="text-balance font-semibold text-4xl tracking-tight sm:text-5xl">
-            {TITLE}
-          </h1>
-          <p className="max-w-md text-pretty text-base text-muted-foreground">
-            Use the Model Context Protocol to deploy apps and inspect logs, files and SQLite
-            databases from your AI.
-          </p>
+    <div className="flex flex-col items-center gap-3 pt-8 pb-6 text-center sm:gap-4 sm:pt-12 sm:pb-8">
+      <div aria-hidden="true" className="mb-2 flex items-center">
+        <NibrunMark className="key-face size-10 -rotate-6 rounded-4xl border sm:size-12" />
+        <div className="relative flex w-16 justify-center border-primary border-t-2 border-dotted">
+          <span className="absolute -top-1.5 size-2.5 rounded-full bg-primary motion-safe:animate-live-halo" />
+          <span className="absolute -top-1.5 size-2.5 rounded-full bg-primary" />
         </div>
-        <CopyableCode value={ENDPOINT} label="server URL" />
-        <Button
-          size="lg"
-          className="bg-foreground text-background hover:bg-foreground/85"
-          nativeButton={false}
-          render={<a href="#setup" />}
-        >
-          Set up your client
-        </Button>
-      </CardContent>
-    </Card>
+        <McpMark className="key-face size-10 rotate-6 rounded-4xl border bg-card p-1.5 sm:size-12" />
+      </div>
+      <h1 className="text-balance font-semibold text-[min(9.4vw,3.75rem)] leading-none tracking-tight">
+        Connect your agent<span className="text-primary">.</span>
+      </h1>
+    </div>
   );
 }
 
 function ClientSetup() {
   return (
-    <section id="setup" aria-labelledby="setup-title" className="py-12">
-      <h2 id="setup-title" className="mb-4 font-semibold text-2xl tracking-tight">
-        Connect your AI
-      </h2>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Button
-          size="lg"
-          variant="outline"
-          nativeButton={false}
-          render={
-            <a href="https://chatgpt.com/plugins/plugin_asdk_app_6adb2f973720819180a2f5f120acf928" />
-          }
-        >
-          Open in ChatGPT
-        </Button>
-        <Button
-          size="lg"
-          variant="outline"
-          nativeButton={false}
-          render={<a href={CLAUDE_CONNECTOR.href} />}
-        >
-          Add to Claude
-        </Button>
-      </div>
-      <p className="mt-4 text-muted-foreground text-sm">
-        Sign in with your nibrun account to authorize the connection.
-      </p>
-      <div className="mt-8 grid gap-6">
-        <div className="grid gap-2">
-          <h3 className="font-semibold text-lg">Claude Code</h3>
-          <p className="text-muted-foreground text-sm">Run this command in your terminal:</p>
-          <CopyableCode
-            value={`claude mcp add --transport http ${PRODUCT_NAME} ${ENDPOINT}`}
-            label="command"
-          />
-          <p className="text-muted-foreground text-sm">
-            Open <code>/mcp</code> in Claude Code, select nibrun and follow the sign-in prompt.
-          </p>
-        </div>
-        <div>
-          <h3 className="mb-2 font-semibold text-lg">Other MCP clients</h3>
-          <p className="text-muted-foreground text-sm">
-            Add the server URL above as a remote HTTP server, then authorize the connection with
-            your nibrun account.
-          </p>
-        </div>
-      </div>
+    <section id="setup" aria-label="Agent setup" className="pb-14 sm:pb-20">
+      <fieldset className="grid min-w-0 grid-cols-3 gap-x-2 gap-y-3 sm:grid-cols-7 sm:gap-x-3 sm:gap-y-4">
+        <legend className="sr-only">Choose your agent</legend>
+        {CLIENTS.map((client) => (
+          <div className="group contents" key={client.name}>
+            <label
+              className={cn(
+                'key-face relative flex cursor-pointer items-center gap-2 rounded-4xl border border-border/40 bg-card px-1 py-3 text-center font-medium text-xs leading-tight transition-colors hover:border-primary has-checked:border-primary has-checked:bg-primary/10 has-focus-visible:outline-2 has-focus-visible:outline-offset-4 md:text-sm md:leading-tight',
+                client.name === OTHER_AGENT
+                  ? 'col-span-full justify-center sm:col-span-2 sm:flex-col'
+                  : 'flex-col',
+              )}
+            >
+              <input
+                type="radio"
+                name="agent"
+                value={client.name}
+                defaultChecked={client === CLIENTS[0]}
+                className="peer sr-only"
+              />
+              <span className="absolute top-2 right-2 hidden size-2 rounded-full bg-primary peer-checked:block" />
+              {'icon' in client ? (
+                <ProviderIcon provider={client} className="size-6 sm:size-8" />
+              ) : (
+                <McpMark className="size-6 sm:size-8" />
+              )}
+              {client.name}
+            </label>
+            <div className="panel-face order-last col-span-full mt-2 hidden min-h-24 min-w-0 flex-col items-center justify-center gap-2 rounded-4xl border bg-card px-3 py-5 group-has-checked:flex sm:mt-3 sm:px-6">
+              <ClientAction name={client.name} />
+            </div>
+          </div>
+        ))}
+      </fieldset>
     </section>
+  );
+}
+
+function ClientAction({ name }: { name: string }) {
+  switch (name) {
+    case 'ChatGPT':
+      return (
+        <ConnectLink
+          label="Open in ChatGPT"
+          href="https://chatgpt.com/plugins/plugin_asdk_app_6adb2f973720819180a2f5f120acf928"
+        />
+      );
+    case 'Claude':
+      return <ConnectLink label="Add to Claude" href={CLAUDE_CONNECTOR.href} />;
+    case 'Cursor': {
+      const params = new URLSearchParams({
+        name: PRODUCT_NAME,
+        config: btoa(JSON.stringify({ url: ENDPOINT })),
+      });
+      return (
+        <ConnectLink
+          label="Add to Cursor"
+          href={`cursor://anysphere.cursor-deeplink/mcp/install?${params}`}
+        />
+      );
+    }
+    case 'Claude Code':
+      return (
+        <SetupCommand
+          command={`claude mcp add --transport http ${PRODUCT_NAME} ${ENDPOINT}`}
+          next={`/mcp → ${PRODUCT_NAME}`}
+        />
+      );
+    case 'Gemini CLI':
+      return (
+        <SetupCommand
+          command={`gemini mcp add --transport http ${PRODUCT_NAME} ${ENDPOINT}`}
+          next={`/mcp auth ${PRODUCT_NAME}`}
+        />
+      );
+    case 'Hermes Agent':
+      return (
+        <SetupCommand
+          command={`hermes mcp add ${PRODUCT_NAME} --url ${ENDPOINT} --auth oauth`}
+          next={undefined}
+        />
+      );
+    case 'OpenClaw':
+      return (
+        <SetupCommand
+          command={`openclaw mcp add ${PRODUCT_NAME} --url ${ENDPOINT} --transport streamable-http --auth oauth`}
+          next={`openclaw mcp login ${PRODUCT_NAME}`}
+        />
+      );
+    case 'OmO':
+    case 'OpenCode':
+      return (
+        <SetupCommand
+          command={`opencode mcp add ${PRODUCT_NAME} --url ${ENDPOINT}`}
+          next={`opencode mcp auth ${PRODUCT_NAME}`}
+        />
+      );
+    default:
+      return <CopyableCode value={ENDPOINT} label="server URL" />;
+  }
+}
+
+function ConnectLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Button size="lg" nativeButton={false} render={<a href={href} />}>
+      {label}
+    </Button>
+  );
+}
+
+function SetupCommand({ command, next }: { command: string; next: string | undefined }) {
+  return (
+    <>
+      <CopyableCode value={command} label="command" />
+      {next && (
+        <span className="text-muted-foreground text-sm">
+          Then <code>{next}</code>
+        </span>
+      )}
+    </>
   );
 }
 
 function CopyableCode({ value, label }: { value: string; label: string }) {
   return (
-    <div className="code-surface flex min-w-0 max-w-full flex-wrap items-center justify-between gap-2 px-3 py-2 text-start">
-      <code className="wrap-anywhere min-w-0 font-mono text-sm">{value}</code>
-      <div data-copy-controls hidden>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="min-w-16"
-          type="button"
-          data-copy={value}
-          aria-label={`Copy ${label}`}
-        >
-          Copy
-        </Button>
-        <span className="sr-only" role="status" />
-      </div>
+    <div className="code-surface flex min-w-0 max-w-full items-center justify-between gap-2 py-2 pr-2 pl-3 text-start sm:shrink-0">
+      <code className="wrap-anywhere min-w-0 font-mono text-xs sm:text-sm">{value}</code>
+      <CopyControls value={value} label={label} />
     </div>
+  );
+}
+
+function CopyControls({ value, label }: { value: string; label: string }) {
+  return (
+    <div data-copy-controls hidden>
+      <Button
+        variant="outline"
+        size="sm"
+        className="min-w-18"
+        type="button"
+        data-copy={value}
+        aria-label={`Copy ${label}`}
+        title={`Copy ${label}`}
+      >
+        Copy
+      </Button>
+      <span className="sr-only" role="status" />
+    </div>
+  );
+}
+
+function SkillCatalog() {
+  return (
+    <section id="skills" aria-labelledby="skills-title" className="scroll-mt-6 pb-10">
+      <h2 id="skills-title" className="border-border/20 border-b pb-4 font-medium text-2xl">
+        Skills <span className="text-muted-foreground">{MCP_SKILLS.length}</span>
+      </h2>
+      <ul className="mt-3">
+        {MCP_SKILLS.map(({ descriptor: { uri, frontmatter }, text }) => (
+          <li
+            key={uri}
+            data-mcp-skill={frontmatter.name}
+            className="group/skill relative [&_summary]:pr-22"
+          >
+            <CatalogEntry
+              title={frontmatter.name}
+              description={frontmatter.description}
+              toolName={undefined}
+            />
+            <div className="absolute top-5 right-0 group-has-open/skill:top-2 sm:top-6 sm:group-has-open/skill:top-3">
+              <CopyControls value={text} label={`${frontmatter.name} SKILL.md`} />
+            </div>
+            <textarea
+              hidden
+              readOnly
+              aria-label={`${frontmatter.name} SKILL.md`}
+              className="code-surface h-40 w-full p-3 font-mono text-xs"
+            />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
 function ToolCatalog() {
   return (
-    <section aria-labelledby="tools-title" className="border-border/60 border-t pt-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="tools-title" className="font-semibold text-2xl tracking-tight">
-          {`Tools (${MCP_TOOLS.length})`}
+    <section id="tools" aria-labelledby="tools-title" className="scroll-mt-6">
+      <div className="flex items-center justify-between gap-3 border-border/20 border-b pb-4">
+        <h2 id="tools-title" className="shrink-0 font-medium text-2xl">
+          Tools <span className="text-muted-foreground">{MCP_TOOLS.length}</span>
         </h2>
-        <div className="w-full sm:w-56" data-tool-search hidden>
+        <div className="min-w-0 max-w-56" data-tool-search hidden>
           <Input type="search" aria-label="Filter tools" placeholder="Filter tools" />
         </div>
       </div>
-      <ul className="mt-4 divide-y divide-border/40">
+      <ul className="mt-3">
         {MCP_TOOLS.map(({ name, config: { title, description } }) => (
-          <li key={name} data-mcp-tool={name} className="py-4">
-            <h3 className="font-semibold text-lg">{title}</h3>
-            <code className="wrap-anywhere font-mono text-muted-foreground text-xs">{name}</code>
-            <p className="mt-2 text-muted-foreground text-sm">{description}</p>
+          <li key={name} data-mcp-tool={name}>
+            <CatalogEntry title={title} description={description} toolName={name} />
           </li>
         ))}
       </ul>
       <p className="text-muted-foreground text-sm" role="status" data-no-tools />
+      <a
+        className="mt-6 inline-block text-muted-foreground text-sm underline underline-offset-4 hover:text-foreground"
+        href={MCP_SERVER_CARD_PATH}
+      >
+        MCP server card
+      </a>
     </section>
+  );
+}
+
+function CatalogEntry({
+  title,
+  description,
+  toolName,
+}: {
+  title: string;
+  description: string;
+  toolName: string | undefined;
+}) {
+  return (
+    <details className="group rounded-4xl open:bg-muted/70 hover:bg-muted/70">
+      <summary className="flex cursor-pointer list-none items-center gap-3 px-2 py-3 group-open:pb-1 sm:gap-4 sm:px-3 [&::-webkit-details-marker]:hidden">
+        <McpCatalogIcon kind={toolName ? 'tool' : 'skill'} />
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="wrap-anywhere font-medium text-base sm:text-lg">{title}</span>
+            {toolName && (
+              <code className="wrap-anywhere rounded-xl border border-border/20 bg-card px-1.5 py-0.5 font-mono text-muted-foreground text-xs">
+                {toolName}
+              </code>
+            )}
+          </span>
+          <span
+            aria-hidden="true"
+            className="mt-1 block truncate text-muted-foreground text-sm group-open:hidden sm:text-base"
+          >
+            {description}
+          </span>
+        </span>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          className="size-4 shrink-0 text-muted-foreground group-open:rotate-180"
+        >
+          <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        </svg>
+      </summary>
+      <p className="wrap-anywhere pr-6 pb-3 pl-11 text-muted-foreground text-sm sm:pl-13 sm:text-base">
+        {description}
+      </p>
+    </details>
   );
 }

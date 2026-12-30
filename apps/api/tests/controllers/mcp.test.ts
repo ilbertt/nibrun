@@ -12,6 +12,7 @@ import {
 import { DEFAULT_LOG_TIMERANGE, MCP_TOOL_NAMES } from '@repo/api-constants';
 import { AppIdSchema, DirectoryListingSchema, TenantLogRecordSchema } from '@repo/protocol';
 import { HranaStmtResultSchema, HranaStmtSchema } from '@repo/sqlite';
+import { PROVIDERS } from '@repo/ui/lib/providers';
 import { Type } from '@sinclair/typebox';
 import { Value } from '@sinclair/typebox/value';
 import { StatusMap } from 'elysia';
@@ -300,35 +301,119 @@ test.each(['text/html', 'text/html,application/xhtml+xml,*/*;q=0.8'])(
     expect(response.headers.get('vary')).toContain('Accept');
     const html = await response.text();
     expect(html).toContain('Model Context Protocol');
-    const links: string[] = [];
+    const links: URL[] = [];
+    const agents: string[] = [];
+    const icons: string[] = [];
+    const copyValues = new Map<string, string>();
     new HTMLRewriter()
+      .on('#setup input[name="agent"]', {
+        element(input) {
+          agents.push(input.getAttribute('value')!);
+        },
+      })
+      .on('#setup img[src]', {
+        element(img) {
+          icons.push(img.getAttribute('src')!);
+        },
+      })
+      .on('#setup fieldset [data-copy]', {
+        element(button) {
+          copyValues.set(agents.at(-1)!, button.getAttribute('data-copy')!);
+        },
+      })
       .on('#setup a[href]', {
         element(link) {
-          links.push(link.getAttribute('href')!);
+          links.push(new URL(link.getAttribute('href')!.replaceAll('&amp;', '&')));
         },
       })
       .transform(html);
-    expect(links[0]).toBe(
+    for (const provider of PROVIDERS) {
+      expect(agents).toContain(provider.name);
+      expect(icons[agents.indexOf(provider.name)]).toBe(provider.icon);
+    }
+    expect(agents).toContain('Claude Code');
+    expect(agents).toContain('Other agent');
+    expect(copyValues.get('Other agent')).toBe(MCP_RESOURCE.href);
+    expect(links.map((link) => link.href)).toContain(
       'https://chatgpt.com/plugins/plugin_asdk_app_6adb2f973720819180a2f5f120acf928',
     );
-    const connector = new URL(links[1]!.replaceAll('&amp;', '&'));
+    const connector = links.find((link) => link.hostname === 'claude.ai')!;
     expect(connector.origin + connector.pathname).toBe('https://claude.ai/customize/connectors');
     expect(Object.fromEntries(connector.searchParams)).toEqual({
       modal: 'add-custom-connector',
       connectorName: 'nibrun',
       connectorUrl: MCP_RESOURCE.href,
     });
+    const cursor = links.find((link) => link.protocol === 'cursor:')!;
+    expect(cursor.hostname + cursor.pathname).toBe('anysphere.cursor-deeplink/mcp/install');
+    expect(cursor.searchParams.get('name')).toBe('nibrun');
+    expect(JSON.parse(atob(cursor.searchParams.get('config')!))).toEqual({
+      url: MCP_RESOURCE.href,
+    });
     expect(html).toContain(`claude mcp add --transport http nibrun ${MCP_RESOURCE.href}</code>`);
   },
 );
 
-test('the public setup catalog matches the MCP tools advertised to clients', async () => {
+test('the setup page offers the complete MCP resource for each skill to copy', async () => {
+  const page = await send({ url: MCP_URL, headers: { ...HEADERS, accept: 'text/html' } });
+  const copies = new Map<string, string>();
+  await new HTMLRewriter()
+    .on('[data-mcp-skill] button[data-copy]', {
+      element(button) {
+        copies.set(button.getAttribute('aria-label')!, button.getAttribute('data-copy')!);
+      },
+    })
+    .transform(page)
+    .text();
+
+  const token = await accessToken();
+  const { result } = await rpcBody(await rpc({ method: 'skills/list', token }));
+  expect(copies.size).toBe(result.skills.length);
+  for (const { uri, frontmatter } of result.skills) {
+    const resource = await rpc({ method: 'resources/read', params: { uri }, token });
+    const {
+      result: { contents },
+    } = await rpcBody(resource);
+    expect(copies.get(`Copy ${frontmatter.name} SKILL.md`)).toBe(Bun.escapeHTML(contents[0].text));
+  }
+});
+
+test('the public setup catalog shows the names and descriptions from skills/list', async () => {
+  const page = await send({ url: MCP_URL, headers: { ...HEADERS, accept: 'text/html' } });
+  const catalog: { name: string; description: string }[] = [];
+  await new HTMLRewriter()
+    .on('[data-mcp-skill]', {
+      element(row) {
+        catalog.push({ name: row.getAttribute('data-mcp-skill')!, description: '' });
+      },
+    })
+    .on('[data-mcp-skill] p', {
+      text(chunk) {
+        catalog.at(-1)!.description += chunk.text;
+      },
+    })
+    .transform(page)
+    .text();
+
+  const listing = await rpc({ method: 'skills/list', token: await accessToken() });
+  const { result } = await rpcBody(listing);
+  expect(result.skills).toEqual(
+    catalog.map((skill) =>
+      expect.objectContaining({ frontmatter: expect.objectContaining(skill) }),
+    ),
+  );
+});
+
+test('the public setup catalog shows the tools/list names in code next to each title', async () => {
   const page = await send({ url: MCP_URL, headers: { ...HEADERS, accept: 'text/html' } });
   const catalog: string[] = [];
   await new HTMLRewriter()
-    .on('[data-mcp-tool]', {
-      element(row) {
-        catalog.push(row.getAttribute('data-mcp-tool') ?? '');
+    .on('[data-mcp-tool] summary code', {
+      element() {
+        catalog.push('');
+      },
+      text(chunk) {
+        catalog[catalog.length - 1] += chunk.text;
       },
     })
     .transform(page)

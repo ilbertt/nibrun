@@ -1,6 +1,8 @@
 import { recordConnectAgentClick } from '@repo/analytics';
 import { MCP_PATH, WWW_TAGLINE } from '@repo/global-constants';
 import { Button } from '@repo/ui/components/button';
+import { ProviderIcon } from '@repo/ui/custom/provider-icon';
+import { PROVIDERS, type Provider } from '@repo/ui/lib/providers';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 
@@ -11,18 +13,11 @@ import {
   reshuffledProviderPairs,
   rollingProviderPairs,
 } from '#lib/provider-rotation.ts';
-import { PROVIDERS } from '#lib/providers.ts';
 
 const ROTATION_INTERVAL_MS = 2400;
 const OPENING_PAIR = openingProviderPair({ providers: PROVIDERS });
 
-function ProviderName({
-  provider,
-  onRoll,
-}: {
-  provider: (typeof PROVIDERS)[number];
-  onRoll: () => void;
-}) {
+function ProviderName({ provider, onRoll }: { provider: Provider; onRoll: () => void }) {
   return (
     <button
       type="button"
@@ -31,18 +26,7 @@ function ProviderName({
       className="inline-flex cursor-pointer appearance-none items-center overflow-hidden border-0 bg-transparent p-0 align-bottom font-[inherit] font-semibold text-[length:inherit] text-foreground"
     >
       <span key={provider.name} className="provider-name inline-flex items-center gap-[0.3em]">
-        <picture className="scheme-light-dark size-[1.1em] shrink-0">
-          {provider.darkIcon && (
-            <source media="(prefers-color-scheme: dark)" srcSet={provider.darkIcon} />
-          )}
-          <img
-            className="size-full object-contain"
-            src={provider.icon}
-            alt=""
-            width={24}
-            height={24}
-          />
-        </picture>
+        <ProviderIcon provider={provider} className="size-[1.1em]" />
         {provider.name}
       </span>
     </button>

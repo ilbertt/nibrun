@@ -10,6 +10,8 @@ export const DEPLOY_TO_NIBRUN_SKILL_URI = 'skill://nibrun/deploy-to-nibrun/SKILL
 const skills = new Map(
   await Promise.all([...getSkills()].filter(([path]) => path.endsWith('/SKILL.md')).map(readSkill)),
 );
+export const MCP_SKILLS = [...skills.values()];
+const skillDescriptors = MCP_SKILLS.map(({ descriptor }) => descriptor);
 
 async function readSkill([, file]: [string, Blob]) {
   const text = await file.text();
@@ -47,7 +49,7 @@ export function registerSkills({ server }: { server: McpServer }) {
     }
     return {
       resultType: 'complete',
-      skills: [...skills.values()].map(({ descriptor }) => descriptor),
+      skills: skillDescriptors,
       ttlMs: 0,
       cacheScope: 'public',
     };
@@ -59,7 +61,7 @@ export function registerSkills({ server }: { server: McpServer }) {
     }
     return { resultType: 'complete', skill: skill.descriptor };
   });
-  for (const { descriptor, text } of skills.values()) {
+  for (const { descriptor, text } of MCP_SKILLS) {
     const { uri, frontmatter } = descriptor;
     server.registerResource(
       frontmatter.name,

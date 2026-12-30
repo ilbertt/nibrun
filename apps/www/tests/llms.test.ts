@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { WWW_SITE } from '@repo/global-constants';
-import { PROVIDERS } from '#lib/providers.ts';
+import { PROVIDERS } from '@repo/ui/lib/providers';
 
 const siteDirectory = join(import.meta.dirname, '..');
 const llmsTxt = await Bun.file(join(siteDirectory, 'public/llms.txt')).text();
