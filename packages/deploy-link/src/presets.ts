@@ -135,7 +135,7 @@ export const DEPLOY_PRESETS = {
   pocketone: {
     isRecommended: false,
     projectUrl: 'https://github.com/pocketonehq/pocketone',
-    version: 'v0.0.1-alpha.18',
+    version: 'v0.0.1-alpha.20',
     markdownContent: pocketonePage,
     category: DeployCategory.Backends,
     title: 'PocketOne',
@@ -143,8 +143,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'pocketone',
       binary:
-        'https://github.com/pocketonehq/pocketone/releases/download/v0.0.1-alpha.18/pocketone_0.0.1-alpha.18_linux_amd64.zip',
-      sha256: 'db83764fd2ad19831da42399897d1f1198c4fb6b9ff3340651718229aad853be',
+        'https://github.com/pocketonehq/pocketone/releases/download/v0.0.1-alpha.20/pocketone_0.0.1-alpha.20_linux_amd64.zip',
+      sha256: 'ccf62a0d235bff3f418ceb532529b6699dd6cdc91ab2407e877caa5935cb9c10',
       port: 8090,
       arg: [
         'serve',
@@ -931,7 +931,7 @@ export const DEPLOY_PRESETS = {
   plaintext: {
     isRecommended: false,
     projectUrl: 'https://getplaintext.org/',
-    version: 'v0.1.31',
+    version: 'v0.1.33',
     markdownContent: plaintextPage,
     title: 'Plaintext',
     subtitle: 'A self-hosted password manager with end-to-end encrypted vaults.',
@@ -939,8 +939,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'plaintext',
       binary:
-        'https://github.com/backmeupplz/plaintext/releases/download/v0.1.31/plaintext-server-x86_64-unknown-linux-musl.tar.gz',
-      sha256: '95e3aaebc537db3a49f683571a08be8860a7fa917067d6e0b6711a20667c8363',
+        'https://github.com/backmeupplz/plaintext/releases/download/v0.1.33/plaintext-server-x86_64-unknown-linux-musl.tar.gz',
+      sha256: '48fc92f6c1baf0fd0a8b7f35240df8e33d154d37446b0740f4909f117f60b689',
       port: 8080,
       env: [
         `PLAINTEXT_ADDR=0.0.0.0:${interpolableRuntimeValue(RUNTIME_VALUES.HTTP_PORT.name)}`,
