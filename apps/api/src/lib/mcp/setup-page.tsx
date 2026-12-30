@@ -2,7 +2,7 @@ import { MCP_SERVER_CARD_PATH, PRODUCT_NAME, WWW_SITE } from '@repo/global-const
 import { Button } from '@repo/ui/components/button';
 import { Input } from '@repo/ui/components/input';
 import { BrandMark } from '@repo/ui/custom/brand-mark';
-import { McpCatalogIcon } from '@repo/ui/custom/mcp-catalog-icon';
+import { McpCatalogIcon, type McpCatalogKind } from '@repo/ui/custom/mcp-catalog-icon';
 import { McpMark } from '@repo/ui/custom/mcp-mark';
 import { NibrunMark } from '@repo/ui/custom/nibrun-mark';
 import { PageBackdrop } from '@repo/ui/custom/page-backdrop';
@@ -293,9 +293,9 @@ function SkillCatalog() {
             className="group/skill relative [&_summary]:pr-22"
           >
             <CatalogEntry
-              title={frontmatter.name}
+              kind="skill"
+              name={frontmatter.name}
               description={frontmatter.description}
-              toolName={undefined}
             />
             <div className="absolute top-5 right-0 group-has-open/skill:top-2 sm:top-6 sm:group-has-open/skill:top-3">
               <CopyControls value={text} label={`${frontmatter.name} SKILL.md`} />
@@ -325,9 +325,9 @@ function ToolCatalog() {
         </div>
       </div>
       <ul className="mt-3">
-        {MCP_TOOLS.map(({ name, config: { title, description } }) => (
+        {MCP_TOOLS.map(({ name, config: { description } }) => (
           <li key={name} data-mcp-tool={name}>
-            <CatalogEntry title={title} description={description} toolName={name} />
+            <CatalogEntry kind="tool" name={name} description={description} />
           </li>
         ))}
       </ul>
@@ -343,26 +343,21 @@ function ToolCatalog() {
 }
 
 function CatalogEntry({
-  title,
+  kind,
+  name,
   description,
-  toolName,
 }: {
-  title: string;
+  kind: McpCatalogKind;
+  name: string;
   description: string;
-  toolName: string | undefined;
 }) {
   return (
     <details className="group rounded-4xl open:bg-muted/70 hover:bg-muted/70">
       <summary className="flex cursor-pointer list-none items-center gap-3 px-2 py-3 group-open:pb-1 sm:gap-4 sm:px-3 [&::-webkit-details-marker]:hidden">
-        <McpCatalogIcon kind={toolName ? 'tool' : 'skill'} />
+        <McpCatalogIcon kind={kind} />
         <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="wrap-anywhere font-medium text-base sm:text-lg">{title}</span>
-            {toolName && (
-              <code className="wrap-anywhere rounded-xl border border-border/20 bg-card px-1.5 py-0.5 font-mono text-muted-foreground text-xs">
-                {toolName}
-              </code>
-            )}
+          <span data-catalog-name className="wrap-anywhere font-medium text-base sm:text-lg">
+            {name}
           </span>
           <span
             aria-hidden="true"

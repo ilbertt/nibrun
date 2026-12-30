@@ -404,11 +404,11 @@ test('the public setup catalog shows the names and descriptions from skills/list
   );
 });
 
-test('the public setup catalog shows the tools/list names in code next to each title', async () => {
+test('the public setup catalog labels tools with their plain tools/list names', async () => {
   const page = await send({ url: MCP_URL, headers: { ...HEADERS, accept: 'text/html' } });
   const catalog: string[] = [];
   await new HTMLRewriter()
-    .on('[data-mcp-tool] summary code', {
+    .on('[data-mcp-tool] summary span[data-catalog-name]', {
       element() {
         catalog.push('');
       },
