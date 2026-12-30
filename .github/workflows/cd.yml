@@ -227,7 +227,6 @@ jobs:
         run: bun run --filter @repo/internal-scripts publish-nibrunner-guest-image
 
   deploy-nibrunner-host:
-    # Older APIs omit activationGroup on stopped instances, invalidating the entire poll.
     needs: [terraform, publish-agent, publish-nibrunner-guest-image, deploy-api]
     runs-on: ubuntu-latest
     env:
