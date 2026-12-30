@@ -145,15 +145,19 @@ test('one host-local group per owner tracks capacity changes without redeploymen
   await sql`UPDATE nibrun.subscriptions SET ends_at = now() WHERE owner_id = ${ownerId}`;
   await sql`UPDATE nibrun.apps SET state = 'suspended' WHERE id = ${free.appId}`;
   const expired = await poll();
-  expect(expired.activationGroups).toEqual([{ ...paidGroup, maxActive: 2 }]);
+  expect(expired.activationGroups).toEqual([{ ...paidGroup, maxActive: 2 }, freeGroup]);
   expect(expired.instances.slice(0, 2)).toEqual(desired.instances.slice(0, 2));
-  expect(expired.instances[2]).not.toHaveProperty('activationGroup');
+  expect(expired.instances[2]).toMatchObject({
+    appId: free.appId,
+    desiredState: 'stopped',
+    activationGroup: freeGroup.id,
+  });
 
   await grant({ sql, ownerId, benefits: {} });
   await sql`UPDATE nibrun.apps SET activation = 'always' WHERE id = ${second.appId}`;
-  expect((await poll()).activationGroups).toEqual([{ ...paidGroup, maxActive: 2 }]);
+  expect((await poll()).activationGroups).toEqual([{ ...paidGroup, maxActive: 2 }, freeGroup]);
   await sql`UPDATE nibrun.apps SET activation = 'on-request' WHERE owner_id = ${ownerId}`;
-  expect((await poll()).activationGroups).toEqual([{ ...paidGroup, maxActive: 1 }]);
+  expect((await poll()).activationGroups).toEqual([{ ...paidGroup, maxActive: 1 }, freeGroup]);
 });
 
 test('a stored OCI image and its export reach the assigned host', async () => {

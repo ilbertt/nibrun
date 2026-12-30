@@ -22,6 +22,7 @@ import {
 import { toVolumeStorage } from '#lib/volume-storage.ts';
 
 export type DesiredDeploymentRow = Queries['SelectDesiredDeployments'];
+export type UngroupedInstance = Omit<DesiredInstance, 'activationGroup'>;
 
 export type DesiredHostnameRow = Queries['SelectDesiredHostnames'];
 
@@ -102,7 +103,7 @@ export function toDesiredInstance({
   hostnames: Map<AppId, AppHostname[]>;
   environments: Map<string, SealedEnvironment>;
   secretsKey: TenantSecretsKey;
-}): DesiredInstance {
+}): UngroupedInstance {
   const desiredState = desiredInstanceState(row);
   return {
     appId: row.app_id,

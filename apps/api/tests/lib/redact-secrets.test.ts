@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { DEFAULT_INSTANCE_RESOURCES } from '@repo/api-constants';
 import {
+  ActivationGroupIdSchema,
   AppIdSchema,
   DeploymentIdSchema,
   ExportIdSchema,
@@ -31,9 +32,10 @@ function hexDigest(length: number = SHA256_HEX_LENGTH) {
 }
 
 function desiredState(): HostDesiredState {
+  const activationGroup = Value.Parse(ActivationGroupIdSchema, 'group_1');
   return {
     hostId: Value.Parse(HostIdSchema, 'host_1'),
-    activationGroups: [],
+    activationGroups: [{ id: activationGroup, maxActive: 1, eviction: { kind: 'lru' } }],
     volumes: [
       {
         volumeId: Value.Parse(VolumeIdSchema, 'vol_1'),
@@ -48,6 +50,7 @@ function desiredState(): HostDesiredState {
         deploymentId: Value.Parse(DeploymentIdSchema, 'dep_1'),
         volumeId: Value.Parse(VolumeIdSchema, 'vol_1'),
         desiredState: 'running',
+        activationGroup,
         artifact: {
           kind: 'executable',
           digest: Value.Parse(Sha256DigestSchema, hexDigest()),

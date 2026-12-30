@@ -2,26 +2,23 @@ import {
   type ActivationGroupId,
   ActivationGroupIdSchema,
   type DesiredActivationGroup,
-  type DesiredInstance,
 } from '@repo/protocol';
 import { Value } from '@sinclair/typebox/value';
 import type { Queries } from '#db/queries.gen.ts';
 import { accountCapacity } from '#lib/account-plan.ts';
+import type { UngroupedInstance } from '#lib/deployments/desired-state.ts';
 
 export function groupDesiredInstances({
   instances,
   rows,
 }: {
-  instances: DesiredInstance[];
+  instances: UngroupedInstance[];
   rows: Queries['SelectDesiredActivationGroups'][];
 }) {
   const byApp = new Map(rows.map((row) => [row.app_id, row]));
   const groups = new Map<ActivationGroupId, DesiredActivationGroup>();
   const pinned = new Map<ActivationGroupId, number>();
   const members = instances.map((instance) => {
-    if (instance.desiredState === 'stopped') {
-      return instance;
-    }
     const row = byApp.get(instance.appId);
     if (!row) {
       throw new Error('Missing activation group for desired instance.');

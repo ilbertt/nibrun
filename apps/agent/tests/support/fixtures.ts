@@ -1,4 +1,5 @@
 import {
+  ActivationGroupIdSchema,
   type AgentPollSettings,
   type AppHostname,
   AppIdSchema,
@@ -51,6 +52,7 @@ export const POLL_SETTINGS_FIXTURE: AgentPollSettings = {
 };
 
 export const APP_ID = Value.Parse(AppIdSchema, 'app-1');
+const ACTIVATION_GROUP_ID = Value.Parse(ActivationGroupIdSchema, 'group-1');
 export const VOLUME_ID = Value.Parse(VolumeIdSchema, 'vol-1');
 export const DEPLOYMENT_ID = Value.Parse(DeploymentIdSchema, 'dep-1');
 export const HOST_ID = Value.Parse(HostIdSchema, 'host-1');
@@ -97,6 +99,7 @@ export function desiredInstance(overrides: Partial<DesiredInstance> = {}): Desir
     deploymentId: DEPLOYMENT_ID,
     volumeId: VOLUME_ID,
     desiredState: 'running',
+    activationGroup: ACTIVATION_GROUP_ID,
     artifact: { ...artifact(), kind: 'executable' },
     config: {
       access: { kind: 'public' },
@@ -148,7 +151,9 @@ export function desiredExport(overrides: Partial<DesiredExport> = {}): DesiredEx
 export function desiredState(overrides: Partial<HostDesiredState> = {}): HostDesiredState {
   return {
     hostId: HOST_ID,
-    activationGroups: [],
+    activationGroups: overrides.instances?.length
+      ? [{ id: ACTIVATION_GROUP_ID, maxActive: 2, eviction: { kind: 'lru' } }]
+      : [],
     volumes: [],
     instances: [],
     checkpoints: [],

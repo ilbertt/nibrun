@@ -227,7 +227,7 @@ jobs:
         run: bun run --filter @repo/internal-scripts publish-nibrunner-guest-image
 
   deploy-nibrunner-host:
-    needs: [terraform, publish-agent, publish-nibrunner-guest-image]
+    needs: [terraform, publish-agent, publish-nibrunner-guest-image, deploy-api]
     runs-on: ubuntu-latest
     env:
       NIBRUNNER_HOST_INSTANCE_ID: ${{ fromJSON(needs.terraform.outputs.values).nibrunner_host_instance_id }}
