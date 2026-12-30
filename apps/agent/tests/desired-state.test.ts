@@ -14,13 +14,19 @@ import {
 import { s3Storage } from '#tests/support/s3-storage.ts';
 
 test.each(['on-request', 'running', 'stopped'] as const)(
-  '%s instances keep their activation mode without joining a group',
+  '%s instances keep their activation mode, group membership and API-supplied limit',
   (mode) => {
-    const desired = desiredState({ instances: [desiredInstance({ desiredState: mode })] });
-    const converted = nibrunnerDesiredState({ desired, revision: 'ungrouped' });
-    expect(converted).not.toHaveProperty('activationGroups');
+    const instance = desiredInstance({ desiredState: mode });
+    const desired = desiredState({
+      activationGroups: [
+        { id: instance.activationGroup, maxActive: 20, eviction: { kind: 'lru' } },
+      ],
+      instances: [instance],
+    });
+    const converted = nibrunnerDesiredState({ desired, revision: 'grouped' });
+    expect(converted.activationGroups).toEqual(desired.activationGroups);
     expect(converted.instances[0]?.desiredState).toBe(mode);
-    expect(converted.instances[0]).not.toHaveProperty('activationGroup');
+    expect(converted.instances[0]?.activationGroup).toBe(instance.activationGroup);
   },
 );
 
