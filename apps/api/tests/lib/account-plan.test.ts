@@ -9,9 +9,30 @@ test('included always-on slots already count toward the base awake limit', () =>
 });
 
 test.each([
+  { planId: 'free', apps: 20, awake: 20, alwaysOn: 0 },
+  { planId: 'hobby', apps: null, awake: 24, alwaysOn: 1 },
+  { planId: 'pro', apps: null, awake: 34, alwaysOn: 5 },
+] as const)(
+  'extra app slots increase awake capacity on $planId',
+  ({ planId, apps, awake, alwaysOn }) => {
+    const limits = selectionLimits({
+      planId,
+      addOns: { alwaysOn: 0, memoryMib: 0 },
+      benefits: {
+        extra_apps: 19,
+        extra_always_on: 0,
+        extra_memory_mib: 0,
+        extra_custom_domains: 0,
+      },
+    });
+    expect(limits).toMatchObject({ apps, awake, alwaysOn });
+  },
+);
+
+test.each([
   { status: 'active', awake: 8, alwaysOn: 4 },
   { status: 'trialing', awake: 6, alwaysOn: 2 },
-  { status: 'canceled', awake: 2, alwaysOn: 1 },
+  { status: 'canceled', awake: 1, alwaysOn: 1 },
 ] as const)(
   'only eligible always-on extras increase awake capacity: $status',
   ({ status, awake, alwaysOn }) => {

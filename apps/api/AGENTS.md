@@ -168,7 +168,9 @@ reads stay on 2026-10. Set integer metadata on the benefit, not on the customer:
 `extra_custom_domains` (additional hostnames per app). Each benefit ID counts once.
 Plain Free needs no Polar customer or subscription. Set `POLAR_FREE_PRODUCT_ID` to
 enable paid extras on Free. Every product uses one base unit ($0 on Free), plus
-one unit per purchased always-on slot or 256 MiB. Paid plans allow unlimited apps.
+one unit per purchased always-on slot or 256 MiB. Each `extra_apps` slot lets one more
+app be awake at once. Free uses that same limit for creation. Paid plans allow unlimited
+apps and add extra always-on slots to their awake limit.
 
 Deploy 0103 first and reconcile Polar before retiring the legacy columns. Review
 zero-app blocks separately. A per-app domain exception cannot be silently converted
