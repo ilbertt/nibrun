@@ -112,6 +112,24 @@ export interface ISelectDesiredDeploymentsResult {
     access_jwks_url: IAppConfigsColumns["access_jwks_url"];
 }
 
+/** Result of query `SelectDesiredActivationGroups`. */
+export interface ISelectDesiredActivationGroupsResult {
+    /** The app whose latest execution owns the assignment. */
+    app_id: IAppsColumns["id"];
+    group_id: IProfilesColumns["id"];
+    plan_id: ISubscriptionsColumns["plan_id"] | null;
+    status: ISubscriptionsColumns["status"] | null;
+    current_period_end: ISubscriptionsColumns["current_period_end"] | null;
+    ends_at: ISubscriptionsColumns["ends_at"];
+    cancel_at_period_end: ISubscriptionsColumns["cancel_at_period_end"] | null;
+    purchased_always_on: ISubscriptionsColumns["purchased_always_on"] | null;
+    purchased_memory_mib: ISubscriptionsColumns["purchased_memory_mib"] | null;
+    extra_apps: IPolarBenefitsColumns["extra_apps"] | null;
+    extra_always_on: IPolarBenefitsColumns["extra_always_on"] | null;
+    extra_memory_mib: IPolarBenefitsColumns["extra_memory_mib"] | null;
+    extra_custom_domains: IPolarBenefitsColumns["extra_custom_domains"] | null;
+}
+
 /** Result of query `SelectDesiredVolumes`. */
 export interface ISelectDesiredVolumesResult {
     /** The app whose latest execution owns the assignment. */
@@ -1618,6 +1636,7 @@ export interface Queries {
     SelectActiveSessionHost: ISelectActiveSessionHostResult;
     SelectRetainedDeploymentArtifacts: ISelectRetainedDeploymentArtifactsResult;
     SelectDesiredDeployments: ISelectDesiredDeploymentsResult;
+    SelectDesiredActivationGroups: ISelectDesiredActivationGroupsResult;
     SelectDesiredVolumes: ISelectDesiredVolumesResult;
     SelectDesiredHostnames: ISelectDesiredHostnamesResult;
     SelectDesiredEnvironment: ISelectDesiredEnvironmentResult;

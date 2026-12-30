@@ -5,12 +5,25 @@ import type { BillingSelection } from '#lib/api/billing.ts';
 import type { Benefits } from '#lib/polar/benefits.ts';
 import type { SubscriptionRow } from '#repositories/subscriptions.repository.ts';
 
+type CapacitySubscription = Pick<
+  SubscriptionRow,
+  | 'plan_id'
+  | 'status'
+  | 'current_period_end'
+  | 'ends_at'
+  | 'cancel_at_period_end'
+  | 'purchased_always_on'
+  | 'purchased_memory_mib'
+>;
+
+type LeftJoined<Row> = { [K in keyof Row]: Row[K] | null };
+
 export function accountCapacity({
   subscription,
   benefits,
 }: {
-  subscription: SubscriptionRow | null;
-  benefits: Benefits | null;
+  subscription: LeftJoined<CapacitySubscription> | null;
+  benefits: LeftJoined<Benefits> | null;
 }) {
   const billing = currentBilling(subscription);
   const paid = billing.subscription && subscription?.status === 'active' ? subscription : null;
@@ -30,7 +43,7 @@ export function selectionLimits({
   planId,
   addOns,
   benefits,
-}: BillingSelection & { benefits: Benefits | null }) {
+}: BillingSelection & { benefits: LeftJoined<Benefits> | null }) {
   const plan = PRICING_PLANS[planId];
   const extraAlwaysOn = (benefits?.extra_always_on ?? 0) + addOns.alwaysOn;
   return {
@@ -42,10 +55,11 @@ export function selectionLimits({
   };
 }
 
-export function currentBilling(subscription: SubscriptionRow | null) {
+export function currentBilling(subscription: LeftJoined<CapacitySubscription> | null) {
   const now = Date.now();
   if (
-    !subscription ||
+    !subscription?.plan_id ||
+    !subscription.current_period_end ||
     !Value.Check(CurrentSubscriptionStatusSchema, subscription.status) ||
     subscription.current_period_end.getTime() <= now ||
     (subscription.ends_at && subscription.ends_at.getTime() <= now)
@@ -57,7 +71,7 @@ export function currentBilling(subscription: SubscriptionRow | null) {
     subscription: {
       status: subscription.status,
       currentPeriodEnd: subscription.current_period_end.toISOString(),
-      cancelAtPeriodEnd: subscription.cancel_at_period_end,
+      cancelAtPeriodEnd: subscription.cancel_at_period_end ?? false,
     },
   };
 }
