@@ -50,7 +50,7 @@ test('Free benefits belong to the account while usage follows the selected app',
       allocated: { alwaysOn: 1, memoryMib: 0 },
       available: { alwaysOn: 0, memoryMib: 256 },
     },
-    limits: { apps: 8, awake: 1, alwaysOn: 1, customDomains: 2, extraMemoryMib: 256 },
+    limits: { apps: 8, awake: 2, alwaysOn: 1, customDomains: 2, extraMemoryMib: 256 },
     features: { customDomains: true, customBuckets: true },
     allocations: [{ appId, alwaysOn: true, memoryMib: 256 }],
   });
@@ -92,7 +92,7 @@ test('a scheduled cancellation keeps paid access until the earlier of the period
     planId: 'pro',
     addOns: { alwaysOn: 0, memoryMib: 0 },
     monthlyUsd: 15,
-    limits: { alwaysOn: 6 },
+    limits: { awake: 16, alwaysOn: 6 },
     subscription: { cancelAtPeriodEnd: true },
   });
   expect(await service.get({ ownerId })).toEqual({
@@ -110,7 +110,7 @@ test('a scheduled cancellation keeps paid access until the earlier of the period
       allocated: { alwaysOn: 0, memoryMib: 0 },
       available: { alwaysOn: 6, memoryMib: 0 },
     },
-    limits: { apps: null, awake: 15, alwaysOn: 6, customDomains: 2, extraMemoryMib: 0 },
+    limits: { apps: null, awake: 16, alwaysOn: 6, customDomains: 2, extraMemoryMib: 0 },
     features: { customDomains: true, customBuckets: false },
     allocations: [],
   });

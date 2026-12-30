@@ -32,10 +32,11 @@ export function selectionLimits({
   benefits,
 }: BillingSelection & { benefits: Benefits | null }) {
   const plan = PRICING_PLANS[planId];
+  const extraAlwaysOn = (benefits?.extra_always_on ?? 0) + addOns.alwaysOn;
   return {
     apps: plan.apps === null ? null : plan.apps + (benefits?.extra_apps ?? 0),
-    awake: plan.awake,
-    alwaysOn: plan.alwaysOn + (benefits?.extra_always_on ?? 0) + addOns.alwaysOn,
+    awake: plan.awake + extraAlwaysOn,
+    alwaysOn: plan.alwaysOn + extraAlwaysOn,
     customDomains: plan.customDomains + (benefits?.extra_custom_domains ?? 0),
     extraMemoryMib: (benefits?.extra_memory_mib ?? 0) + addOns.memoryMib,
   };

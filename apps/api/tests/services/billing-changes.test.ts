@@ -138,7 +138,7 @@ test('a preview preserves omitted RAM and projects capacity without changing bil
     addOns: { memoryMib: 256, alwaysOn: 2 },
     monthlyUsd: 8,
     expected: { planId: 'hobby', addOns: buy.addOns },
-    limits: { alwaysOn: 3, extraMemoryMib: 256 },
+    limits: { awake: 7, alwaysOn: 3, extraMemoryMib: 256 },
     checkoutRequired: false,
   });
   expect(user.row).toEqual(before);
@@ -159,7 +159,7 @@ test('a plan change with a different mix retains the quantity and invoices the n
   const requested = { planId: 'pro', addOns: { alwaysOn: 0, memoryMib: 512 } } as const;
   expect(await user.change({ ...requested, preview: true })).toMatchObject({
     monthlyUsd: 17,
-    limits: { alwaysOn: 5, extraMemoryMib: 512 },
+    limits: { awake: 15, alwaysOn: 5, extraMemoryMib: 512 },
   });
   await user.change({
     ...requested,
