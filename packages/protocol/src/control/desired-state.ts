@@ -81,7 +81,7 @@ export const DesiredInstanceSchema = Type.Object({
   deploymentId: DeploymentIdSchema,
   volumeId: VolumeIdSchema,
   desiredState: DesiredInstanceStateSchema,
-  activationGroup: Type.Optional(ActivationGroupIdSchema),
+  activationGroup: ActivationGroupIdSchema,
   // Only ever read for an `on-request` instance, and optional so a host is told nothing about
   // one it cannot act on — and so an api that predates this leaves a host on its own default
   // rather than stopping it converging.

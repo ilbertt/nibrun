@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { Value } from '@sinclair/typebox/value';
 import {
+  ActivationGroupIdSchema,
   AppIdSchema,
   DeploymentIdSchema,
   DesiredStateResponseSchema,
@@ -61,9 +62,10 @@ function hexDigest(length: number = SHA256_HEX_LENGTH) {
 }
 
 function desiredState(): HostDesiredState {
+  const activationGroup = Value.Parse(ActivationGroupIdSchema, 'group_1');
   return {
     hostId: Value.Parse(HostIdSchema, 'host_1'),
-    activationGroups: [],
+    activationGroups: [{ id: activationGroup, maxActive: 1, eviction: { kind: 'lru' } }],
     volumes: [
       {
         volumeId: Value.Parse(VolumeIdSchema, 'vol_1'),
@@ -78,6 +80,7 @@ function desiredState(): HostDesiredState {
         deploymentId: Value.Parse(DeploymentIdSchema, 'dep_1'),
         volumeId: Value.Parse(VolumeIdSchema, 'vol_1'),
         desiredState: 'running',
+        activationGroup,
         artifact: {
           kind: 'executable',
           digest: hexDigest() as never,
@@ -106,7 +109,7 @@ function desiredState(): HostDesiredState {
 }
 
 test('desired state includes activation groups even when the host has no members', () => {
-  const state = desiredState();
+  const state = { ...desiredState(), activationGroups: [], instances: [] };
   expect(Value.Check(DesiredStateResponseSchema, state)).toBe(true);
   const { activationGroups, ...missingGroups } = state;
   expect(Value.Check(DesiredStateResponseSchema, missingGroups)).toBe(false);
@@ -114,13 +117,7 @@ test('desired state includes activation groups even when the host has no members
 
 test('desired state validates LRU groups and instance memberships', () => {
   const state = desiredState();
-  const group = { id: 'group_1', maxActive: 1, eviction: { kind: 'lru' } };
-  const grouped = {
-    ...state,
-    activationGroups: [group],
-    instances: state.instances.map((instance) => ({ ...instance, activationGroup: group.id })),
-  };
-  expect(Value.Check(DesiredStateResponseSchema, grouped)).toBe(true);
+  expect(Value.Check(DesiredStateResponseSchema, state)).toBe(true);
   for (const invalid of [
     { id: '' },
     { maxActive: 0 },
@@ -130,17 +127,25 @@ test('desired state validates LRU groups and instance memberships', () => {
   ]) {
     expect(
       Value.Check(DesiredStateResponseSchema, {
-        ...grouped,
-        activationGroups: [{ ...group, ...invalid }],
+        ...state,
+        activationGroups: [{ ...state.activationGroups[0], ...invalid }],
       }),
     ).toBe(false);
   }
   expect(
     Value.Check(DesiredStateResponseSchema, {
-      ...grouped,
+      ...state,
       instances: [{ ...state.instances[0], activationGroup: null }],
     }),
   ).toBe(false);
+});
+
+test('even a stopped instance requires an activation group', () => {
+  const state = desiredState();
+  const stopped = { ...state.instances[0], desiredState: 'stopped' };
+  const { activationGroup, ...ungrouped } = stopped;
+  expect(Value.Check(DesiredStateResponseSchema, { ...state, instances: [stopped] })).toBe(true);
+  expect(Value.Check(DesiredStateResponseSchema, { ...state, instances: [ungrouped] })).toBe(false);
 });
 
 test('desired instances require access in config', () => {
