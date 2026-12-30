@@ -12,6 +12,7 @@ export const setupPageScript = `(() => {
 
   for (const controls of document.querySelectorAll('[data-copy-controls]')) {
     const button = controls.querySelector('button');
+    const label = button.textContent;
     const status = controls.querySelector('[role="status"]');
     const skill = controls.closest('[data-mcp-skill]')?.querySelector('textarea');
     if (!navigator.clipboard && !skill) continue;
@@ -19,7 +20,7 @@ export const setupPageScript = `(() => {
     controls.hidden = false;
     button.addEventListener('click', async () => {
       clearTimeout(reset);
-      button.textContent = 'Copy';
+      button.textContent = label;
       status.textContent = '';
       try {
         await navigator.clipboard.writeText(button.dataset.copy);
@@ -29,7 +30,7 @@ export const setupPageScript = `(() => {
         button.textContent = 'Copied';
         reset = setTimeout(() => {
           status.textContent = '';
-          button.textContent = 'Copy';
+          button.textContent = label;
         }, 1500);
       } catch {
         if (skill) {

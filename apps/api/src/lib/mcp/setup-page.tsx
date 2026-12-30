@@ -255,12 +255,22 @@ function CopyableCode({ value, label }: { value: string; label: string }) {
   return (
     <div className="code-surface flex min-w-0 max-w-full items-center justify-between gap-2 py-2 pr-2 pl-3 text-start sm:shrink-0">
       <code className="wrap-anywhere min-w-0 font-mono text-xs sm:text-sm">{value}</code>
-      <CopyControls value={value} label={label} />
+      <CopyControls value={value} label={label}>
+        Copy
+      </CopyControls>
     </div>
   );
 }
 
-function CopyControls({ value, label }: { value: string; label: string }) {
+function CopyControls({
+  value,
+  label,
+  children,
+}: {
+  value: string;
+  label: string;
+  children: string;
+}) {
   return (
     <div data-copy-controls hidden>
       <Button
@@ -272,7 +282,7 @@ function CopyControls({ value, label }: { value: string; label: string }) {
         aria-label={`Copy ${label}`}
         title={`Copy ${label}`}
       >
-        Copy
+        {children}
       </Button>
       <span className="sr-only" role="status" />
     </div>
@@ -290,15 +300,17 @@ function SkillCatalog() {
           <li
             key={uri}
             data-mcp-skill={frontmatter.name}
-            className="group/skill relative [&_summary]:pr-22"
+            className="group/skill relative min-[360px]:[&_summary]:pr-34"
           >
             <CatalogEntry
               kind="skill"
               name={frontmatter.name}
               description={frontmatter.description}
             />
-            <div className="absolute top-5 right-0 group-has-open/skill:top-2 sm:top-6 sm:group-has-open/skill:top-3">
-              <CopyControls value={text} label={`${frontmatter.name} SKILL.md`} />
+            <div className="top-5 right-0 group-has-open/skill:top-2 max-[360px]:pb-3 max-[360px]:pl-11 sm:top-6 sm:group-has-open/skill:top-3 min-[360px]:absolute">
+              <CopyControls value={text} label={`SKILL.md for ${frontmatter.name}`}>
+                Copy SKILL.md
+              </CopyControls>
             </div>
             <textarea
               hidden
