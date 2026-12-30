@@ -33,7 +33,7 @@ test('billing only exposes the signed-in owner’s subscription and recurring su
       currentPeriodEnd: '2099-01-01T00:00:00Z',
       cancelAtPeriodEnd: false,
     },
-    limits: { apps: null, awake: 5, alwaysOn: 2, customDomains: 2, extraMemoryMib: 256 },
+    limits: { apps: null, awake: 6, alwaysOn: 2, customDomains: 2, extraMemoryMib: 256 },
   } as const;
   const get = spyOn(AccountServicePlugin.decorator.accountService, 'billing').mockResolvedValue(
     current,
