@@ -3,7 +3,6 @@ import { Value } from '@sinclair/typebox/value';
 import {
   AppIdSchema,
   DeploymentIdSchema,
-  DesiredStateRequestSchema,
   DesiredStateResponseSchema,
   DIRECTORY_ENTRY_LIMIT,
   DirectoryListingSchema,
@@ -64,6 +63,7 @@ function hexDigest(length: number = SHA256_HEX_LENGTH) {
 function desiredState(): HostDesiredState {
   return {
     hostId: Value.Parse(HostIdSchema, 'host_1'),
+    activationGroups: [],
     volumes: [
       {
         volumeId: Value.Parse(VolumeIdSchema, 'vol_1'),
@@ -105,15 +105,15 @@ function desiredState(): HostDesiredState {
   };
 }
 
-test('activation groups are optional on both sides of a desired-state poll', () => {
+test('desired state includes activation groups even when the host has no members', () => {
   const state = desiredState();
-  expect(Value.Check(DesiredStateRequestSchema, {})).toBe(true);
-  expect(Value.Check(DesiredStateRequestSchema, { supportsLruActivationGroups: true })).toBe(true);
-  expect(Value.Check(DesiredStateRequestSchema, { supportsLruActivationGroups: 'yes' })).toBe(
-    false,
-  );
   expect(Value.Check(DesiredStateResponseSchema, state)).toBe(true);
+  const { activationGroups, ...missingGroups } = state;
+  expect(Value.Check(DesiredStateResponseSchema, missingGroups)).toBe(false);
+});
 
+test('desired state validates LRU groups and instance memberships', () => {
+  const state = desiredState();
   const group = { id: 'group_1', maxActive: 1, eviction: { kind: 'lru' } };
   const grouped = {
     ...state,

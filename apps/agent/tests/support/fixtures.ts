@@ -148,6 +148,7 @@ export function desiredExport(overrides: Partial<DesiredExport> = {}): DesiredEx
 export function desiredState(overrides: Partial<HostDesiredState> = {}): HostDesiredState {
   return {
     hostId: HOST_ID,
+    activationGroups: [],
     volumes: [],
     instances: [],
     checkpoints: [],

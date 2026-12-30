@@ -39,6 +39,7 @@ function desiredVolume(overrides: Record<string, unknown> = {}) {
 function desiredState(volume: ReturnType<typeof desiredVolume>) {
   return {
     hostId: 'host-1',
+    activationGroups: [],
     volumes: [volume],
     instances: [],
     checkpoints: [],

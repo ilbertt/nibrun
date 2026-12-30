@@ -31,6 +31,7 @@ const IN_FLIGHT: Duration.DurationInput = '20 millis';
 
 const VALID_DESIRED_STATE = {
   hostId: 'host-1',
+  activationGroups: [],
   volumes: [],
   instances: [],
   checkpoints: [],

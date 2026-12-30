@@ -100,6 +100,7 @@ test('a standby host receives no apps, volumes or exports', async () => {
     await repository().desiredState({ hostId: STANDBY_HOST, retainedDeploymentsPerApp: 2 }),
   ).toEqual({
     hostId: STANDBY_HOST,
+    activationGroups: [],
     retainedArtifactDigests: [],
     instances: [],
     volumes: [],
@@ -120,18 +121,12 @@ test('one host-local group per owner tracks capacity changes without redeploymen
   await grant({ sql, ownerId, benefits: { extra_always_on: 1 } });
   await sql`UPDATE nibrun.subscriptions SET purchased_always_on = 2 WHERE owner_id = ${ownerId}`;
 
-  const input = { hostId, retainedDeploymentsPerApp: 2 };
-  const legacy = await repository().desiredState(input);
-  expect(legacy).not.toHaveProperty('activationGroups');
-  for (const instance of legacy.instances) {
-    expect(instance).not.toHaveProperty('activationGroup');
-  }
   function poll() {
-    return repository().desiredState({ ...input, includeActivationGroups: true });
+    return repository().desiredState({ hostId, retainedDeploymentsPerApp: 2 });
   }
   const desired = await poll();
   expect(Value.Check(HostDesiredStateSchema, desired)).toBe(true);
-  const [paidGroup, freeGroup] = desired.activationGroups ?? [];
+  const [paidGroup, freeGroup] = desired.activationGroups;
   expect(desired.activationGroups).toHaveLength(2);
   if (!paidGroup || !freeGroup) {
     throw new Error('Expected both owners to have an activation group.');
