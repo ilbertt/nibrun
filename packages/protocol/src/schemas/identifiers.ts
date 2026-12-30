@@ -1,5 +1,10 @@
 import { type Identifier, identifierSchema } from '#lib/wire.ts';
 
+export type ActivationGroupId = Identifier<'ActivationGroupId'>;
+export const ActivationGroupIdSchema = identifierSchema<ActivationGroupId>(
+  'One group of instances sharing awake capacity on a host.',
+);
+
 // Also the microVM's: an app runs one, so the two never differ and a second id for it would be
 // the same value under another name.
 export type AppId = Identifier<'AppId'>;

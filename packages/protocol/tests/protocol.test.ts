@@ -3,6 +3,7 @@ import { Value } from '@sinclair/typebox/value';
 import {
   AppIdSchema,
   DeploymentIdSchema,
+  DesiredStateRequestSchema,
   DesiredStateResponseSchema,
   DIRECTORY_ENTRY_LIMIT,
   DirectoryListingSchema,
@@ -103,6 +104,44 @@ function desiredState(): HostDesiredState {
     exports: [],
   };
 }
+
+test('activation groups are optional on both sides of a desired-state poll', () => {
+  const state = desiredState();
+  expect(Value.Check(DesiredStateRequestSchema, {})).toBe(true);
+  expect(Value.Check(DesiredStateRequestSchema, { supportsLruActivationGroups: true })).toBe(true);
+  expect(Value.Check(DesiredStateRequestSchema, { supportsLruActivationGroups: 'yes' })).toBe(
+    false,
+  );
+  expect(Value.Check(DesiredStateResponseSchema, state)).toBe(true);
+
+  const group = { id: 'group_1', maxActive: 1, eviction: { kind: 'lru' } };
+  const grouped = {
+    ...state,
+    activationGroups: [group],
+    instances: state.instances.map((instance) => ({ ...instance, activationGroup: group.id })),
+  };
+  expect(Value.Check(DesiredStateResponseSchema, grouped)).toBe(true);
+  for (const invalid of [
+    { id: '' },
+    { maxActive: 0 },
+    { maxActive: 1.5 },
+    { maxActive: Number.MAX_SAFE_INTEGER },
+    { eviction: { kind: 'random' } },
+  ]) {
+    expect(
+      Value.Check(DesiredStateResponseSchema, {
+        ...grouped,
+        activationGroups: [{ ...group, ...invalid }],
+      }),
+    ).toBe(false);
+  }
+  expect(
+    Value.Check(DesiredStateResponseSchema, {
+      ...grouped,
+      instances: [{ ...state.instances[0], activationGroup: null }],
+    }),
+  ).toBe(false);
+});
 
 test('desired instances require access in config', () => {
   const state = desiredState();

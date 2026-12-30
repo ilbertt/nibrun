@@ -42,24 +42,10 @@ export const AGENT_ROUTES = {
   sqliteQueryResult: '/sqlite-query-result',
 } as const;
 
-/**
- * Nothing, and deliberately: a host asking what it should be running has nothing to tell the
- * control plane to get an answer.
- *
- * It used to carry what the host already had, so the reply could be `unchanged` instead of the
- * state. Deciding that costs the control plane a read of everything the state is made of, which
- * is what it was trying not to send — and the host holds the last state anyway, so it can see
- * for itself whether the one that arrived differs. The comparison belongs to the only party that
- * knows what it converged on.
- *
- * No `waitSeconds` yet, which is a deferral rather than a decision against long-polling. Holding
- * the request is what stops notice-latency and request rate being the same dial — `minIntervalMs`
- * is currently both, so buying a faster deploy means paying for it in polls from every host. What
- * it needs is something able to wake a held request, so it arrives with the `NOTIFY` beside the
- * write that changes desired state, and not before: until then it would register a waiter nothing
- * exists to notify.
- */
-export const DesiredStateRequestSchema = Type.Object({});
+export const DesiredStateRequestSchema = Type.Object({
+  // Both the bridge and its local engine must support the policy before the API can send groups.
+  supportsLruActivationGroups: Type.Optional(Type.Boolean()),
+});
 export type DesiredStateRequest = typeof DesiredStateRequestSchema.static;
 export const DesiredStateResponseSchema = HostDesiredStateSchema;
 export type DesiredStateResponse = typeof DesiredStateResponseSchema.static;

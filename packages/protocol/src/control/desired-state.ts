@@ -9,6 +9,7 @@ import {
   TenantEnvironmentSchema,
 } from '#schemas/app.ts';
 import {
+  ActivationGroupIdSchema,
   AppIdSchema,
   CheckpointIdSchema,
   DeploymentIdSchema,
@@ -66,11 +67,21 @@ export const DesiredRuntimeArtifactSchema = Type.Union([
 ]);
 export type DesiredRuntimeArtifact = typeof DesiredRuntimeArtifactSchema.static;
 
+const MAX_ACTIVE_INSTANCES = 0xffff_ffff;
+
+export const DesiredActivationGroupSchema = Type.Object({
+  id: ActivationGroupIdSchema,
+  maxActive: Type.Integer({ minimum: 1, maximum: MAX_ACTIVE_INSTANCES }),
+  eviction: Type.Object({ kind: Type.Literal('lru') }),
+});
+export type DesiredActivationGroup = typeof DesiredActivationGroupSchema.static;
+
 export const DesiredInstanceSchema = Type.Object({
   appId: AppIdSchema,
   deploymentId: DeploymentIdSchema,
   volumeId: VolumeIdSchema,
   desiredState: DesiredInstanceStateSchema,
+  activationGroup: Type.Optional(ActivationGroupIdSchema),
   // Only ever read for an `on-request` instance, and optional so a host is told nothing about
   // one it cannot act on — and so an api that predates this leaves a host on its own default
   // rather than stopping it converging.
@@ -167,6 +178,7 @@ export type DesiredExport = typeof DesiredExportSchema.static;
  */
 export const HostDesiredStateSchema = Type.Object({
   hostId: HostIdSchema,
+  activationGroups: Type.Optional(Type.Array(DesiredActivationGroupSchema)),
   volumes: Type.Array(DesiredVolumeSchema),
   instances: Type.Array(DesiredInstanceSchema),
   checkpoints: Type.Array(DesiredCheckpointSchema),
