@@ -52,6 +52,10 @@ export function renderMcpSetupPage(stylesheets: readonly string[]): string {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta
+          name="description"
+          content="Connect your agent to nibrun with the Model Context Protocol and explore available skills and tools."
+        />
         <title>{TITLE}</title>
         <link rel="canonical" href={ENDPOINT} />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -117,9 +121,6 @@ function SetupHero() {
       <h1 className="text-balance font-semibold text-[min(9.4vw,3.75rem)] leading-none tracking-tight">
         Connect your agent<span className="text-primary">.</span>
       </h1>
-      <p className="max-w-lg text-balance text-muted-foreground sm:text-lg">
-        Deploy apps, check logs, and query your database from the chat you already use.
-      </p>
     </div>
   );
 }
@@ -154,116 +155,99 @@ function ClientSetup() {
               )}
               {client.name}
             </label>
-            <div className="panel-face order-last col-span-full mt-2 hidden min-w-0 flex-col items-start justify-between gap-4 rounded-4xl border bg-card p-5 group-has-checked:flex sm:mt-3 sm:flex-row sm:items-center sm:gap-8 sm:p-7">
-              <ClientInstructions name={client.name} />
+            <div className="panel-face order-last col-span-full mt-2 hidden min-h-24 min-w-0 flex-col items-center justify-center gap-2 rounded-4xl border bg-card px-3 py-5 group-has-checked:flex sm:mt-3 sm:px-6">
+              <ClientAction name={client.name} />
             </div>
           </div>
         ))}
       </fieldset>
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="font-semibold">MCP server URL</h2>
-          <p className="text-muted-foreground text-sm">
-            For any Model Context Protocol client that supports remote HTTP servers.
-          </p>
-        </div>
-        <CopyableCode value={ENDPOINT} label="server URL" />
-      </div>
     </section>
   );
 }
 
-function ClientInstructions({ name }: { name: string }) {
-  const { step, command, link } = connectionInstructions(name);
-  return (
-    <>
-      <div className="grid w-full min-w-0 gap-2">
-        <h2 className="font-semibold text-xl tracking-tight">
-          {name === OTHER_AGENT ? 'Connect another agent' : `Connect ${name}`}
-        </h2>
-        <p className="text-muted-foreground text-sm">{step} Sign in to nibrun to approve access.</p>
-        {command && <CopyableCode value={command} label="command" />}
-      </div>
-      {link && (
-        <Button size="lg" nativeButton={false} render={<a href={link.href} />}>
-          {link.label}
-        </Button>
-      )}
-    </>
-  );
-}
-
-function connectionInstructions(name: string) {
+function ClientAction({ name }: { name: string }) {
   switch (name) {
-    case OTHER_AGENT:
-      return {
-        step: 'In your agent’s MCP settings, add a remote HTTP server named nibrun. Paste the URL below and choose OAuth if prompted.',
-      };
     case 'ChatGPT':
-      return {
-        step: 'Open the nibrun app in ChatGPT and select Connect.',
-        link: {
-          label: 'Open in ChatGPT',
-          href: 'https://chatgpt.com/plugins/plugin_asdk_app_6adb2f973720819180a2f5f120acf928',
-        },
-      };
+      return (
+        <ConnectLink
+          label="Open in ChatGPT"
+          href="https://chatgpt.com/plugins/plugin_asdk_app_6adb2f973720819180a2f5f120acf928"
+        />
+      );
     case 'Claude':
-      return {
-        step: 'Add nibrun as a custom connector in Claude.',
-        link: { label: 'Add to Claude', href: CLAUDE_CONNECTOR.href },
-      };
+      return <ConnectLink label="Add to Claude" href={CLAUDE_CONNECTOR.href} />;
     case 'Cursor': {
       const params = new URLSearchParams({
         name: PRODUCT_NAME,
         config: btoa(JSON.stringify({ url: ENDPOINT })),
       });
-      return {
-        step: 'Open Cursor and confirm the installation of the nibrun MCP server.',
-        link: {
-          label: 'Add to Cursor',
-          href: `cursor://anysphere.cursor-deeplink/mcp/install?${params}`,
-        },
-      };
+      return (
+        <ConnectLink
+          label="Add to Cursor"
+          href={`cursor://anysphere.cursor-deeplink/mcp/install?${params}`}
+        />
+      );
     }
     case 'Claude Code':
-      return {
-        step: 'Run this command in your terminal, then open /mcp in Claude Code and select nibrun.',
-        command: `claude mcp add --transport http ${PRODUCT_NAME} ${ENDPOINT}`,
-      };
+      return (
+        <SetupCommand
+          command={`claude mcp add --transport http ${PRODUCT_NAME} ${ENDPOINT}`}
+          next={`/mcp → ${PRODUCT_NAME}`}
+        />
+      );
     case 'Gemini CLI':
-      return {
-        step: 'Run this command in your terminal, then use /mcp auth nibrun in Gemini CLI.',
-        command: `gemini mcp add --transport http ${PRODUCT_NAME} ${ENDPOINT}`,
-      };
-    case 'GitHub Copilot':
-      return {
-        step: 'In VS Code, run “MCP: Add Server” from the Command Palette, choose HTTP, and paste the URL below.',
-      };
+      return (
+        <SetupCommand
+          command={`gemini mcp add --transport http ${PRODUCT_NAME} ${ENDPOINT}`}
+          next={`/mcp auth ${PRODUCT_NAME}`}
+        />
+      );
     case 'Hermes Agent':
-      return {
-        step: 'Run this command in your terminal to add nibrun to Hermes.',
-        command: `hermes mcp add ${PRODUCT_NAME} --url ${ENDPOINT} --auth oauth`,
-      };
+      return (
+        <SetupCommand
+          command={`hermes mcp add ${PRODUCT_NAME} --url ${ENDPOINT} --auth oauth`}
+          next={undefined}
+        />
+      );
     case 'OpenClaw':
-      return {
-        step: 'Run this command in your terminal, then run openclaw mcp login nibrun.',
-        command: `openclaw mcp add ${PRODUCT_NAME} --url ${ENDPOINT} --transport streamable-http --auth oauth`,
-      };
+      return (
+        <SetupCommand
+          command={`openclaw mcp add ${PRODUCT_NAME} --url ${ENDPOINT} --transport streamable-http --auth oauth`}
+          next={`openclaw mcp login ${PRODUCT_NAME}`}
+        />
+      );
     case 'OmO':
     case 'OpenCode':
-      return {
-        step: 'Add nibrun to OpenCode, then run opencode mcp auth nibrun.',
-        command: `opencode mcp add ${PRODUCT_NAME} --url ${ENDPOINT}`,
-      };
-    case 'Pi':
-      return {
-        step: 'Use a Pi extension that supports remote MCP servers and OAuth, then add nibrun with the URL below.',
-      };
+      return (
+        <SetupCommand
+          command={`opencode mcp add ${PRODUCT_NAME} --url ${ENDPOINT}`}
+          next={`opencode mcp auth ${PRODUCT_NAME}`}
+        />
+      );
     default:
-      return {
-        step: `In ${name}’s MCP settings, add nibrun as a remote HTTP server using the URL below.`,
-      };
+      return <CopyableCode value={ENDPOINT} label="server URL" />;
   }
+}
+
+function ConnectLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Button size="lg" nativeButton={false} render={<a href={href} />}>
+      {label}
+    </Button>
+  );
+}
+
+function SetupCommand({ command, next }: { command: string; next: string | undefined }) {
+  return (
+    <>
+      <CopyableCode value={command} label="command" />
+      {next && (
+        <span className="text-muted-foreground text-sm">
+          Then <code>{next}</code>
+        </span>
+      )}
+    </>
+  );
 }
 
 function CopyableCode({ value, label }: { value: string; label: string }) {

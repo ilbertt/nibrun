@@ -304,6 +304,7 @@ test.each(['text/html', 'text/html,application/xhtml+xml,*/*;q=0.8'])(
     const links: URL[] = [];
     const agents: string[] = [];
     const icons: string[] = [];
+    const copyValues = new Map<string, string>();
     new HTMLRewriter()
       .on('#setup input[name="agent"]', {
         element(input) {
@@ -313,6 +314,11 @@ test.each(['text/html', 'text/html,application/xhtml+xml,*/*;q=0.8'])(
       .on('#setup img[src]', {
         element(img) {
           icons.push(img.getAttribute('src')!);
+        },
+      })
+      .on('#setup fieldset [data-copy]', {
+        element(button) {
+          copyValues.set(agents.at(-1)!, button.getAttribute('data-copy')!);
         },
       })
       .on('#setup a[href]', {
@@ -327,8 +333,7 @@ test.each(['text/html', 'text/html,application/xhtml+xml,*/*;q=0.8'])(
     }
     expect(agents).toContain('Claude Code');
     expect(agents).toContain('Other agent');
-    expect(html).toContain('add a remote HTTP server named nibrun');
-    expect(html).toContain(`data-copy="${MCP_RESOURCE.href}"`);
+    expect(copyValues.get('Other agent')).toBe(MCP_RESOURCE.href);
     expect(links.map((link) => link.href)).toContain(
       'https://chatgpt.com/plugins/plugin_asdk_app_6adb2f973720819180a2f5f120acf928',
     );
