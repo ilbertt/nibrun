@@ -1,0 +1,76 @@
+rule_files:
+  - billing.rules.yml
+evaluation_interval: 30s
+tests:
+  - name: Healthy traffic and short retries do not page
+    interval: 1m
+    input_series:
+      - series: 'up{job="nibrun-billing"}'
+        values: '1x45'
+      - series: nibrun_billing_oldest_pending_seconds
+        values: '0+60x15 0x29'
+      - series: nibrun_billing_reconcile_last_success_timestamp_seconds
+        values: '0 60x14 960x14 1860x14'
+      - series: nibrun_billing_webhook_failures_total
+        values: '0 1 2x43'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: BillingDeliveryStuck
+        exp_alerts: []
+      - eval_time: 45m
+        alertname: BillingReconciliationStale
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: BillingWebhookFailures
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: BillingMetricsUnavailable
+        exp_alerts: []
+  - name: Sustained failures fire and clear after recovery
+    interval: 1m
+    input_series:
+      - series: 'up{job="nibrun-billing"}'
+        values: '0x6 1x40'
+      - series: nibrun_billing_oldest_pending_seconds
+        values: '0+60x24 0x21'
+      - series: nibrun_billing_reconcile_last_success_timestamp_seconds
+        values: '60x42 2580x3'
+      - series: nibrun_billing_webhook_failures_total
+        values: '0x4 1 2 3x38'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: BillingMetricsUnavailable
+        exp_alerts:
+          - exp_labels: { job: nibrun-billing, severity: critical }
+            exp_annotations:
+              summary: Check the private API metrics listener and database connectivity.
+      - eval_time: 24m
+        alertname: BillingDeliveryStuck
+        exp_alerts:
+          - exp_labels: { severity: critical }
+            exp_annotations:
+              summary: A Polar delivery is still pending after the retry window. Check reconciliation logs.
+      - eval_time: 42m
+        alertname: BillingReconciliationStale
+        exp_alerts:
+          - exp_labels: { severity: critical }
+            exp_annotations:
+              summary: No recent complete Polar sync. Check provider access and customer refresh failures.
+      - eval_time: 8m
+        alertname: BillingWebhookFailures
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations:
+              summary: Repeated Polar webhook failures. Check signatures, API logs and delivery responses.
+      - eval_time: 45m
+        alertname: BillingReconciliationStale
+        exp_alerts: []
+      - eval_time: 45m
+        alertname: BillingDeliveryStuck
+        exp_alerts: []
+      - eval_time: 45m
+        alertname: BillingWebhookFailures
+        exp_alerts: []
+      - eval_time: 45m
+        alertname: BillingMetricsUnavailable
+        exp_alerts: []

@@ -1,0 +1,32 @@
+groups:
+  - name: nibrun-billing
+    rules:
+      - alert: BillingMetricsUnavailable
+        expr: up{job="nibrun-billing"} == 0 or absent(up{job="nibrun-billing"})
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: Check the private API metrics listener and database connectivity.
+      - alert: BillingDeliveryStuck
+        expr: nibrun_billing_oldest_pending_seconds > 1200
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: A Polar delivery is still pending after the retry window. Check reconciliation logs.
+      - alert: BillingReconciliationStale
+        expr: |
+          (time() - nibrun_billing_reconcile_last_success_timestamp_seconds > 2100)
+          or (nibrun_billing_reconcile_last_success_timestamp_seconds == 0)
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: No recent complete Polar sync. Check provider access and customer refresh failures.
+      - alert: BillingWebhookFailures
+        expr: increase(nibrun_billing_webhook_failures_total[10m]) >= 3
+        labels:
+          severity: warning
+        annotations:
+          summary: Repeated Polar webhook failures. Check signatures, API logs and delivery responses.
