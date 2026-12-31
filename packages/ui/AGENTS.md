@@ -10,6 +10,9 @@ component that is already here means a merge, which is a fair price: the CLI has
 run a handful of times in this project's life, and styling a component from a distance
 costs more. Biome lints these files like any other.
 
+The root `minimatch` override supplies security fixes outside the range requested by
+`@ts-morph/common`. Recheck it when upgrading shadcn.
+
 Put a component's own look and behaviour in the component. `globals.css` holds what is
 genuinely the theme — the palette, the radius, the type, and utilities more than one
 component wears — and stops there. A rule in the stylesheet that reaches for a component
