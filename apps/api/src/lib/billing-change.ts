@@ -49,6 +49,14 @@ function checkConfirmation({
   }
 }
 
+function editableCapacity(state: BillingState) {
+  const capacity = accountCapacity(state);
+  if (capacity.recoveryStatus) {
+    throw new ConflictError('Manage your existing subscription in the billing portal.');
+  }
+  return capacity;
+}
+
 export function projectBilling({
   state,
   change,
@@ -61,7 +69,7 @@ export function projectBilling({
   if (!change.planId && !change.addOns) {
     throw new BadRequestError('Specify a plan or add-ons.');
   }
-  const { billing, purchased } = accountCapacity(state);
+  const { billing, purchased } = editableCapacity(state);
   const expected = { planId: billing.planId, addOns: purchased };
   const target = {
     planId: change.planId ?? billing.planId,

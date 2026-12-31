@@ -182,6 +182,11 @@ the larger of saved and deployed memory above the base. Change `config.memoryMib
 with an app PATCH and redeploy to apply it. Rollback preserves the saved memory.
 An app over the new RAM allowance stays suspended until resized or covered again.
 
+`GET /api/billing` reports `recoveryStatus` separately from effective access.
+`past_due` and `paused` owners keep Free limits plus independent grants. Send
+them to the owner-scoped billing portal rather than starting another checkout.
+Paid capacity returns only after a confirmed subscription refresh.
+
 `GET /api/billing` returns the owner's current subscription, extra purchases, limits
 and recurring subtotal. Send `PATCH /api/billing` a JSON body with `preview: true`
 and the proposed `planId` or partial `addOns`. Omitted values stay unchanged. For

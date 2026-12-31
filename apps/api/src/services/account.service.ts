@@ -15,10 +15,12 @@ export class AccountService extends Service {
   }
 
   async billing(ownerId: OwnerId) {
-    const { billing, purchased, limits } = await this.repos.subscriptions.capacity(ownerId);
+    const { billing, purchased, limits, recoveryStatus } =
+      await this.repos.subscriptions.capacity(ownerId);
     return {
       ...monthlyPrice({ planId: billing.planId, addOns: purchased }),
       subscription: billing.subscription,
+      recoveryStatus,
       limits,
     };
   }

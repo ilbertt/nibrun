@@ -78,6 +78,35 @@ test('extra memory use does not create an always-on slot', async () => {
   });
 });
 
+test('subscription recovery is visible without granting unpaid capacity and clears on payment', async () => {
+  const { ownerId } = await createDeployedApp({ sql, name: 'recovery', hostId: TEST_HOST_ID });
+  expect((await service.billing(ownerId)).recoveryStatus).toBeNull();
+  await sql`INSERT INTO nibrun.subscriptions
+    (owner_id, polar_customer_id, polar_subscription_id, plan_id, status,
+     current_period_end, cancel_at_period_end, observed_at, purchased_memory_mib)
+    VALUES (${ownerId}, gen_random_uuid(), gen_random_uuid(), 'pro', 'past_due',
+            now() + interval '1 month', false, now(), 512)`;
+  for (const status of ['past_due', 'paused']) {
+    await sql`UPDATE nibrun.subscriptions SET status = ${status} WHERE owner_id = ${ownerId}`;
+    expect(await service.billing(ownerId)).toMatchObject({
+      planId: 'free',
+      recoveryStatus: status,
+      subscription: null,
+      monthlyUsd: 0,
+      limits: { apps: 1, extraMemoryMib: 0 },
+    });
+  }
+  await sql`UPDATE nibrun.subscriptions SET status = 'active' WHERE owner_id = ${ownerId}`;
+  expect(await service.billing(ownerId)).toMatchObject({
+    planId: 'pro',
+    recoveryStatus: null,
+    subscription: { status: 'active' },
+    limits: { apps: null, extraMemoryMib: 512 },
+  });
+  await sql`UPDATE nibrun.subscriptions SET status = 'canceled' WHERE owner_id = ${ownerId}`;
+  expect((await service.billing(ownerId)).recoveryStatus).toBeNull();
+});
+
 test('a scheduled cancellation keeps paid access until the earlier of the period or access end', async () => {
   const { ownerId } = await createDeployedApp({ sql, name: 'paid', hostId: TEST_HOST_ID });
   const periodEnd = new Date();

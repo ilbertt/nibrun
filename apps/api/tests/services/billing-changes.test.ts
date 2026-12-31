@@ -127,6 +127,17 @@ async function buyer({
   };
 }
 
+test.each(['past_due', 'paused'])(
+  '%s customers must recover instead of starting another checkout',
+  async (status) => {
+    const user = await buyer({ name: `recover-${status.replace('_', '-')}` });
+    user.row.status = status;
+    await user.refresh();
+    await expect(user.change({ preview: true, planId: 'pro' })).rejects.toThrow('billing portal');
+    expect(user.invoices).toEqual([]);
+  },
+);
+
 test('a preview preserves omitted RAM and projects capacity without changing billing', async () => {
   const user = await buyer({ name: 'preview' });
   await user.change(buy);

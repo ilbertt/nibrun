@@ -1,6 +1,7 @@
 import type { PlanId } from '@repo/global-constants';
 import { Value } from '@sinclair/typebox/value';
 import { CurrentSubscriptionStatusSchema } from '#lib/api/account.ts';
+import { RecoveryStatusSchema } from '#lib/api/billing.ts';
 import type { OwnerId } from '#lib/api/identifiers.ts';
 import { BadGatewayError } from '#lib/errors.ts';
 import { benefitTotals } from '#lib/polar/benefits.ts';
@@ -38,6 +39,10 @@ function preferred({
 }) {
   if (isCurrent(candidate) !== isCurrent(previous)) {
     return isCurrent(candidate);
+  }
+  const needsRecovery = Value.Check(RecoveryStatusSchema, candidate.status);
+  if (needsRecovery !== Value.Check(RecoveryStatusSchema, previous.status)) {
+    return needsRecovery;
   }
   return Date.parse(candidate.created_at) > Date.parse(previous.created_at);
 }
