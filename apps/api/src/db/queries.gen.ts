@@ -1422,6 +1422,14 @@ export interface ILockProfileForAdmissionResult {
     owner_id: IProfilesColumns["owner_id"];
 }
 
+/** Result of query `PolarBillingHealth`. */
+export interface IPolarBillingHealthResult {
+    pending: number;
+    oldest_seconds: number;
+    past_due: number;
+    paused: number;
+}
+
 /** Result of query `PendingPolarCustomers`. */
 export interface IPendingPolarCustomersResult {
     owner_id: IPolarEventsColumns["owner_id"];
@@ -1749,6 +1757,7 @@ export interface Queries {
     SuspendExcessApps: ISuspendExcessAppsResult;
     SuspendExcessMemory: ISuspendExcessMemoryResult;
     LockProfileForAdmission: ILockProfileForAdmissionResult;
+    PolarBillingHealth: IPolarBillingHealthResult;
     PendingPolarCustomers: IPendingPolarCustomersResult;
     PolarEventCutoff: IPolarEventCutoffResult;
     CompleteReconciledPolarEvents: ICompleteReconciledPolarEventsResult;

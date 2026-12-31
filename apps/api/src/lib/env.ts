@@ -3,6 +3,7 @@ import { type PolarConfig, type PolarEnvironment, polarConfig } from '#lib/polar
 interface CustomProcessEnv extends PolarEnvironment {
   // Entries here must match the .env.example file
   readonly PORT?: string;
+  readonly BILLING_METRICS_PORT?: string;
   readonly AGENT_SOCKET?: string;
   readonly BASE_URL?: string;
   readonly DATABASE_URL: string;
@@ -57,6 +58,7 @@ function optional({
 type Env = {
   polar: PolarConfig | null;
   PORT: number;
+  BILLING_METRICS_PORT: number | undefined;
   AGENT_SOCKET: string | undefined;
   BASE_URL: URL;
   DATABASE_URL: string;
@@ -93,6 +95,9 @@ function loadEnv(): Env {
       POLAR_PRO_PRODUCT_ID: process.env.POLAR_PRO_PRODUCT_ID,
     }),
     AGENT_SOCKET: process.env.AGENT_SOCKET,
+    BILLING_METRICS_PORT: process.env.BILLING_METRICS_PORT
+      ? Number(process.env.BILLING_METRICS_PORT)
+      : undefined,
     PORT: Number(optional({ name: 'PORT', defaultValue: DEFAULT_PORT })),
     BASE_URL: new URL(optional({ name: 'BASE_URL', defaultValue: DEFAULT_BASE_URL })),
     DATABASE_URL: required('DATABASE_URL'),
