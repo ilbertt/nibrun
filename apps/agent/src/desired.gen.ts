@@ -1,5 +1,5 @@
 /**
- * Generated from https://raw.githubusercontent.com/ilbertt/nibrunner/v2026.12.4/crates/protocol/schema/desired.schema.json
+ * Generated from https://raw.githubusercontent.com/ilbertt/nibrunner/v2026.12.5/crates/protocol/schema/desired.schema.json
  * Run bun run --filter @repo/internal-scripts generate-nibrunner-types; do not edit.
  */
 
@@ -41,6 +41,17 @@ export type DesiredInstance = {
     | {
         kind: 'public';
         [k: string]: unknown;
+      }
+    | {
+        kind: 'basic';
+        /**
+         * A bcrypt hash with cost 10 through 12.
+         */
+        passwordHash: string;
+        /**
+         * A nonblank username of up to 255 UTF-8 bytes without colons or control characters.
+         */
+        username: string;
       }
     | {
         audiences: string[];
