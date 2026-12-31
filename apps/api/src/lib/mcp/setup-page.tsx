@@ -2,7 +2,6 @@ import { MCP_SERVER_CARD_PATH, PRODUCT_NAME, WWW_SITE } from '@repo/global-const
 import { Button } from '@repo/ui/components/button';
 import { Input } from '@repo/ui/components/input';
 import { BrandMark } from '@repo/ui/custom/brand-mark';
-import { McpCatalogIcon } from '@repo/ui/custom/mcp-catalog-icon';
 import { McpMark } from '@repo/ui/custom/mcp-mark';
 import { NibrunMark } from '@repo/ui/custom/nibrun-mark';
 import { PageBackdrop } from '@repo/ui/custom/page-backdrop';
@@ -12,6 +11,7 @@ import { PROVIDERS } from '@repo/ui/lib/providers';
 import { cn } from '@repo/ui/lib/utils';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MCP_RESOURCE } from '#lib/mcp/auth.ts';
+import { MCP_SERVER_INFO } from '#lib/mcp/server-info.ts';
 import { setupPageScript } from '#lib/mcp/setup-page-script.ts';
 import { MCP_SKILLS } from '#lib/mcp/skills.ts';
 import { MCP_TOOLS } from '#lib/mcp/tools/registry.ts';
@@ -98,6 +98,7 @@ export function renderMcpSetupPage(stylesheets: readonly string[]): string {
         <main className="mx-auto w-full max-w-4xl px-4 pb-16 sm:px-6">
           <SetupHero />
           <ClientSetup />
+          <ServerDetails />
           <SkillCatalog />
           <ToolCatalog />
         </main>
@@ -255,12 +256,22 @@ function CopyableCode({ value, label }: { value: string; label: string }) {
   return (
     <div className="code-surface flex min-w-0 max-w-full items-center justify-between gap-2 py-2 pr-2 pl-3 text-start sm:shrink-0">
       <code className="wrap-anywhere min-w-0 font-mono text-xs sm:text-sm">{value}</code>
-      <CopyControls value={value} label={label} />
+      <CopyControls value={value} label={label}>
+        Copy
+      </CopyControls>
     </div>
   );
 }
 
-function CopyControls({ value, label }: { value: string; label: string }) {
+function CopyControls({
+  value,
+  label,
+  children,
+}: {
+  value: string;
+  label: string;
+  children: string;
+}) {
   return (
     <div data-copy-controls hidden>
       <Button
@@ -272,10 +283,31 @@ function CopyControls({ value, label }: { value: string; label: string }) {
         aria-label={`Copy ${label}`}
         title={`Copy ${label}`}
       >
-        Copy
+        {children}
       </Button>
       <span className="sr-only" role="status" />
     </div>
+  );
+}
+
+function ServerDetails() {
+  return (
+    <section aria-labelledby="server-details-title" className="pb-10">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-border/20 border-b pb-4">
+        <h2 id="server-details-title" className="font-medium text-2xl max-[360px]:text-xl">
+          MCP server details
+        </h2>
+        <a
+          className="text-muted-foreground text-sm underline underline-offset-4 hover:text-foreground"
+          href={MCP_SERVER_CARD_PATH}
+        >
+          Server card
+        </a>
+      </div>
+      <p className="mt-4 text-pretty text-muted-foreground text-sm sm:text-base">
+        {MCP_SERVER_INFO.description}
+      </p>
+    </section>
   );
 }
 
@@ -290,15 +322,13 @@ function SkillCatalog() {
           <li
             key={uri}
             data-mcp-skill={frontmatter.name}
-            className="group/skill relative [&_summary]:pr-22"
+            className="group/skill relative min-[360px]:[&_summary]:pr-34"
           >
-            <CatalogEntry
-              title={frontmatter.name}
-              description={frontmatter.description}
-              toolName={undefined}
-            />
-            <div className="absolute top-5 right-0 group-has-open/skill:top-2 sm:top-6 sm:group-has-open/skill:top-3">
-              <CopyControls value={text} label={`${frontmatter.name} SKILL.md`} />
+            <CatalogEntry name={frontmatter.name} description={frontmatter.description} />
+            <div className="top-5 right-0 group-has-open/skill:top-2 max-[360px]:pb-3 sm:top-6 sm:group-has-open/skill:top-3 min-[360px]:absolute">
+              <CopyControls value={text} label={`SKILL.md for ${frontmatter.name}`}>
+                Copy SKILL.md
+              </CopyControls>
             </div>
             <textarea
               hidden
@@ -325,44 +355,24 @@ function ToolCatalog() {
         </div>
       </div>
       <ul className="mt-3">
-        {MCP_TOOLS.map(({ name, config: { title, description } }) => (
+        {MCP_TOOLS.map(({ name, config: { description } }) => (
           <li key={name} data-mcp-tool={name}>
-            <CatalogEntry title={title} description={description} toolName={name} />
+            <CatalogEntry name={name} description={description} />
           </li>
         ))}
       </ul>
       <p className="text-muted-foreground text-sm" role="status" data-no-tools />
-      <a
-        className="mt-6 inline-block text-muted-foreground text-sm underline underline-offset-4 hover:text-foreground"
-        href={MCP_SERVER_CARD_PATH}
-      >
-        MCP server card
-      </a>
     </section>
   );
 }
 
-function CatalogEntry({
-  title,
-  description,
-  toolName,
-}: {
-  title: string;
-  description: string;
-  toolName: string | undefined;
-}) {
+function CatalogEntry({ name, description }: { name: string; description: string }) {
   return (
-    <details className="group rounded-4xl open:bg-muted/70 hover:bg-muted/70">
-      <summary className="flex cursor-pointer list-none items-center gap-3 px-2 py-3 group-open:pb-1 sm:gap-4 sm:px-3 [&::-webkit-details-marker]:hidden">
-        <McpCatalogIcon kind={toolName ? 'tool' : 'skill'} />
+    <details className="group -mx-2 rounded-4xl px-2 open:bg-muted/70 hover:bg-muted/70">
+      <summary className="flex cursor-pointer list-none items-center gap-3 py-3 group-open:pb-1 sm:gap-4 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="wrap-anywhere font-medium text-base sm:text-lg">{title}</span>
-            {toolName && (
-              <code className="wrap-anywhere rounded-xl border border-border/20 bg-card px-1.5 py-0.5 font-mono text-muted-foreground text-xs">
-                {toolName}
-              </code>
-            )}
+          <span data-catalog-name className="wrap-anywhere font-medium text-base sm:text-lg">
+            {name}
           </span>
           <span
             aria-hidden="true"
@@ -379,7 +389,7 @@ function CatalogEntry({
           <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" />
         </svg>
       </summary>
-      <p className="wrap-anywhere pr-6 pb-3 pl-11 text-muted-foreground text-sm sm:pl-13 sm:text-base">
+      <p className="wrap-anywhere pr-6 pb-3 text-muted-foreground text-sm sm:text-base">
         {description}
       </p>
     </details>

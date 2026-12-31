@@ -10,6 +10,7 @@ import {
   SERVER_INFO_META_KEY,
 } from '@modelcontextprotocol/server';
 import { DEFAULT_LOG_TIMERANGE, MCP_TOOL_NAMES } from '@repo/api-constants';
+import { MCP_SERVER_CARD_PATH } from '@repo/global-constants';
 import { AppIdSchema, DirectoryListingSchema, TenantLogRecordSchema } from '@repo/protocol';
 import { HranaStmtResultSchema, HranaStmtSchema } from '@repo/sqlite';
 import { PROVIDERS } from '@repo/ui/lib/providers';
@@ -354,13 +355,28 @@ test.each(['text/html', 'text/html,application/xhtml+xml,*/*;q=0.8'])(
   },
 );
 
+test('the setup page shows the server card description before the skills', async () => {
+  const page = await send({ url: MCP_URL, headers: { ...HEADERS, accept: 'text/html' } });
+  const card = await send({ url: `${ORIGIN}${MCP_SERVER_CARD_PATH}`, headers: HEADERS });
+  const { description } = await card.json();
+  const html = await page.text();
+  const details = html.split('MCP server details')[1]?.split('id="skills"')[0];
+  expect(details).toContain(Bun.escapeHTML(description));
+  expect(details).toContain(`href="${MCP_SERVER_CARD_PATH}"`);
+});
+
 test('the setup page offers the complete MCP resource for each skill to copy', async () => {
   const page = await send({ url: MCP_URL, headers: { ...HEADERS, accept: 'text/html' } });
   const copies = new Map<string, string>();
+  const labels: string[] = [];
   await new HTMLRewriter()
     .on('[data-mcp-skill] button[data-copy]', {
       element(button) {
+        labels.push('');
         copies.set(button.getAttribute('aria-label')!, button.getAttribute('data-copy')!);
+      },
+      text(chunk) {
+        labels[labels.length - 1] += chunk.text;
       },
     })
     .transform(page)
@@ -369,12 +385,15 @@ test('the setup page offers the complete MCP resource for each skill to copy', a
   const token = await accessToken();
   const { result } = await rpcBody(await rpc({ method: 'skills/list', token }));
   expect(copies.size).toBe(result.skills.length);
+  expect(labels).toEqual(result.skills.map(() => 'Copy SKILL.md'));
   for (const { uri, frontmatter } of result.skills) {
     const resource = await rpc({ method: 'resources/read', params: { uri }, token });
     const {
       result: { contents },
     } = await rpcBody(resource);
-    expect(copies.get(`Copy ${frontmatter.name} SKILL.md`)).toBe(Bun.escapeHTML(contents[0].text));
+    expect(copies.get(`Copy SKILL.md for ${frontmatter.name}`)).toBe(
+      Bun.escapeHTML(contents[0].text),
+    );
   }
 });
 
@@ -404,11 +423,11 @@ test('the public setup catalog shows the names and descriptions from skills/list
   );
 });
 
-test('the public setup catalog shows the tools/list names in code next to each title', async () => {
+test('the public setup catalog labels tools with their plain tools/list names', async () => {
   const page = await send({ url: MCP_URL, headers: { ...HEADERS, accept: 'text/html' } });
   const catalog: string[] = [];
   await new HTMLRewriter()
-    .on('[data-mcp-tool] summary code', {
+    .on('[data-mcp-tool] summary span[data-catalog-name]', {
       element() {
         catalog.push('');
       },
