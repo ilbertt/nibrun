@@ -138,6 +138,7 @@ export class SubscriptionSyncService extends Service {
     for (const { owner_id: ownerId, customer_id: customerId } of await events.pending(before)) {
       customers.set(customerId, ownerId);
     }
+    let failed = 0;
     for (const [customerId, externalId] of customers) {
       try {
         const ownerId = await owners.resolve({ externalId, customerId });
@@ -146,9 +147,11 @@ export class SubscriptionSyncService extends Service {
           await events.completeThrough({ ownerId, customerId, before });
         }
       } catch {
+        failed++;
         this.logger.error('Polar customer refresh failed; retrying on the next pass.');
       }
     }
+    return failed;
   }
 
   private async snapshot({

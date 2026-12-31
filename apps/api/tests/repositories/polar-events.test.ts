@@ -220,12 +220,14 @@ test('a later canceled checkout cannot hide an overdue subscription or its recov
     billing: { planId: 'free', subscription: null },
     recoveryStatus: 'past_due',
   });
+  expect(await events.health()).toMatchObject({ past_due: 1, pending: 0 });
   renewal.status = 'active';
   await deliver('subscription.active');
   expect(await subscriptions.capacity(ownerId)).toMatchObject({
     billing: { planId: 'hobby', subscription: { status: 'active' } },
     recoveryStatus: null,
   });
+  expect(await events.health()).toMatchObject({ past_due: 0, pending: 0 });
 });
 
 test('a complete scan recovers a failed delivery and discovers missed subscriptions', async () => {
@@ -285,8 +287,12 @@ test('a complete scan recovers a failed delivery and discovers missed subscripti
     return sql`SELECT owner_id FROM nibrun.polar_events WHERE processed_at IS NULL`;
   }
   expect(await outstanding()).toEqual([{ owner_id: 'retry' }]);
+  expect(await events.health()).toMatchObject({ pending: 1 });
+  expect(await sync.reconcile({ owners, events })).toBeGreaterThan(0);
+  expect(await events.pending(await events.cutoff())).toHaveLength(1);
   offline = false;
-  await sync.reconcile({ owners, events });
+  expect(await sync.reconcile({ owners, events })).toBe(0);
+  expect(await events.health()).toMatchObject({ pending: 0, oldest_seconds: 0 });
   expect(await outstanding()).toEqual([]);
   expect(
     await sql`SELECT owner_id FROM nibrun.subscriptions WHERE status = 'trialing' ORDER BY owner_id`,
