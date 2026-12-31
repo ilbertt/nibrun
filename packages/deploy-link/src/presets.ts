@@ -781,7 +781,7 @@ export const DEPLOY_PRESETS = {
   remark42: {
     isRecommended: false,
     projectUrl: 'https://github.com/umputun/remark42',
-    version: 'v1.19.0',
+    version: 'v1.20.0',
     markdownContent: remark42Page,
     category: DeployCategory.Communication,
     title: 'Remark42',
@@ -789,8 +789,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'remark42',
       binary:
-        'https://github.com/umputun/remark42/releases/download/v1.19.0/remark42.linux-amd64.tar.gz',
-      sha256: 'c9f0f07623e4dc9119dc4f91b5d3bb513322caa381dc1a33e8788816a738e12f',
+        'https://github.com/umputun/remark42/releases/download/v1.20.0/remark42.linux-amd64.tar.gz',
+      sha256: '664ed611f3377e8eb5fa53d510d5f50f56cc77d82bfcd21612be826c567c94c3',
       port: 8080,
       arg: ['server'],
       env: [
@@ -931,7 +931,7 @@ export const DEPLOY_PRESETS = {
   plaintext: {
     isRecommended: false,
     projectUrl: 'https://getplaintext.org/',
-    version: 'v0.1.33',
+    version: 'v0.1.34',
     markdownContent: plaintextPage,
     title: 'Plaintext',
     subtitle: 'A self-hosted password manager with end-to-end encrypted vaults.',
@@ -939,8 +939,8 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'plaintext',
       binary:
-        'https://github.com/backmeupplz/plaintext/releases/download/v0.1.33/plaintext-server-x86_64-unknown-linux-musl.tar.gz',
-      sha256: '48fc92f6c1baf0fd0a8b7f35240df8e33d154d37446b0740f4909f117f60b689',
+        'https://github.com/backmeupplz/plaintext/releases/download/v0.1.34/plaintext-server-x86_64-unknown-linux-musl.tar.gz',
+      sha256: '8400c5848905171fac6c7d7ed3d4a0bb65cad059a38129f4cb681955bf117cfa',
       port: 8080,
       env: [
         `PLAINTEXT_ADDR=0.0.0.0:${interpolableRuntimeValue(RUNTIME_VALUES.HTTP_PORT.name)}`,
