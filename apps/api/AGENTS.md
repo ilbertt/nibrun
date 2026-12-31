@@ -261,3 +261,13 @@ The public TCP listener mounts the API and root controllers. Only the Unix socke
 at `AGENT_SOCKET` serves the internal controller. Leave it unset for public-only
 local development. Use a dedicated directory with one API process as its sole writer
 so startup can remove a socket left behind by a crash.
+
+`BILLING_METRICS_PORT` enables a separate `GET /metrics` listener. Leave it
+unset outside Compose. Never publish the port or proxy it through Caddy.
+The listener is unauthenticated: every service on the shared Compose network
+can reach it, not just Prometheus. Keep owner, customer, subscription and event
+identifiers out of metric names, labels and error responses.
+
+Each scrape reads aggregate billing state from Postgres when Polar is enabled.
+Database errors return 503 rather than zero counts. Webhook failures and the
+last complete reconciliation time are process-local and reset on API restart.

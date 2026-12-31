@@ -228,8 +228,7 @@ user. Production publishes no Grafana host port.
 The operations dashboard and data source are file-provisioned under `infra/grafana/`.
 
 The **Billing** dashboard reads `ALERTS` and aggregate metrics from the same
-Prometheus. The API's separate metrics listener is only for the Compose network;
-never publish it or proxy it through Caddy. Alerts appear in Grafana only.
+Prometheus. Alerts appear in Grafana only.
 Check the metrics target and Postgres first when data is missing. For stuck
 events or a stale sync, check the API's Polar logs and provider availability.
 Reconciliation retries every 15 minutes. A partial failure does not count as a
