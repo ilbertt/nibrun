@@ -17,8 +17,9 @@ export function NibrunMark({ className }: { className: string }) {
     <svg viewBox="0 0 512 512" className={className} aria-hidden="true">
       <defs>
         <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor={GRADIENT_FROM} />
-          <stop offset="100%" stopColor={GRADIENT_TO} />
+          {/* Redact lowercases the stopColor attribute to stopcolor, but serializes styles as stop-color. */}
+          <stop offset="0%" style={{ stopColor: GRADIENT_FROM }} />
+          <stop offset="100%" style={{ stopColor: GRADIENT_TO }} />
         </linearGradient>
       </defs>
       <rect width="512" height="512" fill={`url(#${gradientId})`} />
