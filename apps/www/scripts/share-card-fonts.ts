@@ -4,7 +4,6 @@ import type { Font } from 'satori';
 export const SANS = 'Space Grotesk';
 export const MONO = 'Space Mono';
 
-// Static TrueType faces bypass Satori's WOFF decoder, which expects fflate's pre-0.8 API.
 const FONT_FILES = [
   {
     name: SANS,

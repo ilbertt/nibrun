@@ -55,15 +55,12 @@
   },
   "patchedDependencies": {
     "@libredb/studio@0.18.0": "packages/sqlite-explorer/patches/@libredb%2Fstudio@0.18.0.patch",
-    "@tanstack/redact@0.2.0": "patches/@tanstack%2Fredact@0.2.0.patch",
     "monaco-editor@0.57.0": "packages/sqlite-explorer/patches/monaco-editor@0.57.0.patch"
   },
   "overrides": {
     "@grpc/grpc-js": "1.14.7",
     "dompurify": "3.5.0",
-    "fflate": "0.8.3",
     "minimatch": "11.0.25",
-    "picomatch": "npm:@ryotsu/picomatch@4.0.7-a",
     "ws": "8.23.4"
   }
 }

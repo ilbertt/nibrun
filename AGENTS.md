@@ -84,8 +84,8 @@ CI also runs `bun check:security`, rejecting high and critical dependency adviso
 the full `bun audit` when updating dependencies; lower-severity findings remain actionable.
 Document temporary security overrides and vendored dependency patches in the owning package's
 `AGENTS.md`, and recheck them when upgrading the parent dependency.
-The current DOMPurify and fflate overrides replace vulnerable upstream pins. Monaco also
-needs the sanitizer import patch documented in `packages/sqlite-explorer/AGENTS.md`.
+Monaco needs both the DOMPurify override and the sanitizer import patch documented in
+`packages/sqlite-explorer/AGENTS.md`.
 
 Check `package.json` scripts (root and per-app) for other available commands.
 

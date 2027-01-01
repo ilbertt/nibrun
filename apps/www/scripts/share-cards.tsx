@@ -71,6 +71,7 @@ function Frame({ path, children }: { path: string; children: ReactNode }) {
       style={{
         display: 'flex',
         flexDirection: 'column',
+        boxSizing: 'border-box',
         width: '100%',
         height: '100%',
         padding: 72,
@@ -184,6 +185,7 @@ function Chip({ children, filled }: { children: string; filled: boolean }) {
       style={{
         display: 'flex',
         alignItems: 'center',
+        boxSizing: 'border-box',
         height: CHIP_HEIGHT,
         padding: '0 20px',
         border: `2px solid ${filled ? COLOR.primary : COLOR.border}`,
