@@ -107,12 +107,12 @@ const dashboardAppsAppIdLogsRoute = dashboardAppsAppIdLogsRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
+  '/': typeof dashboardIndexRoute
   '/deploy': typeof DeployRoute
   '/sqlite': typeof SqliteRoute
   '/consent': typeof authConsentRoute
   '/device': typeof authDeviceRoute
   '/login': typeof authLoginRoute
-  '/': typeof dashboardIndexRoute
   '/apps/$appId': typeof dashboardAppsAppIdRouteRouteWithChildren
   '/login/password': typeof authLoginPasswordRoute
   '/apps/': typeof dashboardAppsIndexRoute
@@ -123,12 +123,12 @@ export interface FileRoutesByFullPath {
   '/apps/$appId/': typeof dashboardAppsAppIdIndexRoute
 }
 export interface FileRoutesByTo {
+  '/': typeof dashboardIndexRoute
   '/deploy': typeof DeployRoute
   '/sqlite': typeof SqliteRoute
   '/consent': typeof authConsentRoute
   '/device': typeof authDeviceRoute
   '/login': typeof authLoginRoute
-  '/': typeof dashboardIndexRoute
   '/login/password': typeof authLoginPasswordRoute
   '/apps': typeof dashboardAppsIndexRoute
   '/apps/$appId/crons': typeof dashboardAppsAppIdCronsRoute
@@ -159,12 +159,12 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
+    | '/'
     | '/deploy'
     | '/sqlite'
     | '/consent'
     | '/device'
     | '/login'
-    | '/'
     | '/apps/$appId'
     | '/login/password'
     | '/apps/'
@@ -175,12 +175,12 @@ export interface FileRouteTypes {
     | '/apps/$appId/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/'
     | '/deploy'
     | '/sqlite'
     | '/consent'
     | '/device'
     | '/login'
-    | '/'
     | '/login/password'
     | '/apps'
     | '/apps/$appId/crons'
@@ -220,14 +220,14 @@ declare module '@tanstack/react-router' {
     '/(auth)': {
       id: '/(auth)'
       path: ''
-      fullPath: ''
+      fullPath: '/'
       preLoaderRoute: typeof authRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(dashboard)': {
       id: '/(dashboard)'
       path: ''
-      fullPath: ''
+      fullPath: '/'
       preLoaderRoute: typeof dashboardRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
