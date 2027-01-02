@@ -10,6 +10,7 @@ const { MCP_RESOURCE, MCP_SCOPE } = await import('#lib/mcp/auth.ts');
 const { OAUTH_ISSUER, OAUTH_JWKS_URL } = await import('#lib/auth/oauth-issuer.ts');
 const AUTH_URL = `${ORIGIN}/api/auth`;
 const CALLBACK = 'https://mcp-client.example/callback';
+const LOOPBACK_CALLBACK = 'http://localhost:8787/callback';
 const SCOPES = [MCP_SCOPE, 'offline_access'].join(' ');
 const VERIFIER_LENGTH = 64;
 const VERIFIER = 'v'.repeat(VERIFIER_LENGTH);
@@ -35,6 +36,31 @@ test('authorization server discovery advertises MCP account linking', async () =
     client_id_metadata_document_supported: true,
     code_challenge_methods_supported: ['S256'],
   });
+});
+
+test.each([
+  { callback: LOOPBACK_CALLBACK, type: 'native' },
+  { callback: CALLBACK, type: 'web' },
+])('dynamic registration infers $type for $callback', async ({ callback, type }) => {
+  const response = await sendJson({
+    method: 'POST',
+    url: `${AUTH_URL}/oauth2/register`,
+    body: { redirect_uris: [callback] },
+  });
+  expect(response.status, await response.clone().text()).toBe(StatusMap.Created);
+  expect(await response.json()).toMatchObject({
+    application_type: type,
+    redirect_uris: [callback],
+  });
+});
+
+test.each([
+  { application_type: 'web', redirect_uris: [LOOPBACK_CALLBACK] },
+  { redirect_uris: [LOOPBACK_CALLBACK, 'http://localhost.example/callback'] },
+])('dynamic registration rejects invalid redirects: %j', async (body) => {
+  const response = await sendJson({ method: 'POST', url: `${AUTH_URL}/oauth2/register`, body });
+  expect(response.status).toBe(StatusMap['Bad Request']);
+  expect(await response.json()).toMatchObject({ error: 'invalid_redirect_uri' });
 });
 
 test('MCP account linking does not enable machine credentials', async () => {
