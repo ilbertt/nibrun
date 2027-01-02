@@ -98,6 +98,7 @@ export function createAuth({
         grantTypes: ['authorization_code', 'refresh_token'],
         allowDynamicClientRegistration: true,
         allowUnauthenticatedClientRegistration: true,
+        clientRegistrationDefaultApplicationType: 'infer',
         allowPublicClientPrelogin: true,
         clientPrivileges() {
           return false;
