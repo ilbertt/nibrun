@@ -319,7 +319,7 @@ export const DEPLOY_PRESETS = {
   'libredb-studio': {
     isRecommended: false,
     projectUrl: 'https://github.com/libredb/libredb-studio',
-    version: '2.0.0',
+    version: '2.7.0',
     markdownContent: libredbStudioPage,
     category: DeployCategory.DeveloperTools,
     title: 'LibreDB Studio',
@@ -327,7 +327,7 @@ export const DEPLOY_PRESETS = {
     deployLink: {
       name: 'libredb-studio',
       image:
-        'ghcr.io/libredb/libredb-studio@sha256:d2c238af97da7b95ad3798b5ca491d347947161deb65d1c77f82ec220eb28d1b',
+        'ghcr.io/libredb/libredb-studio@sha256:217f649d4799bcd4242f652815b5891e2bc1112d905217d08a17c94ff2bddf62',
       program: '/usr/local/bin/node',
       'working-directory': '/app',
       port: 3000,
